@@ -36,7 +36,7 @@ await writeFile(join(versionB, 'THIRD_PARTY_NOTICES.txt'), (await readFile(join(
 await generateSW({
   globDirectory: versionB,
   swDest: join(versionB, 'sw.js'),
-  globPatterns: ['**/*.{html,js,css,png,jpg,jpeg,svg,json,txt,webmanifest}'],
+  globPatterns: ['**/*.{html,js,css,png,jpg,jpeg,webp,svg,json,txt,webmanifest}'],
   globIgnores: ['sw.js', 'workbox-*.js'],
   maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
   cacheId: 'digimon-journey',
@@ -52,7 +52,7 @@ let current = versionA;
 let failAsset = false;
 let transientFailures = 1;
 let noticesRequests = 0;
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/other/') {

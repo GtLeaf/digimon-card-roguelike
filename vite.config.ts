@@ -83,7 +83,7 @@ export default defineConfig({
       },
       workbox: {
         cacheId: 'digimon-journey',
-        globPatterns: ['**/*.{html,js,css,png,jpg,jpeg,svg,json,txt,webmanifest}'],
+        globPatterns: ['**/*.{html,js,css,png,jpg,jpeg,webp,svg,json,txt,webmanifest}'],
         globIgnores: ['**/tests/**', '**/previews/**', '**/*.map'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',

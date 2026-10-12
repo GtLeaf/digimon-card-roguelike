@@ -122,7 +122,7 @@ export function BattleScreen({
   return (
     <div className="battle-view">
       <div className={`battle-stage ${theme}`}>
-        <SceneDecor theme={theme} />
+        <SceneDecor theme={theme} battleBackground />
         <div className="battle-topline">
           <span>
             <Crosshair size={13} />

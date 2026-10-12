@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "created": "2026-10-12",
+  "generator": "built-in image_gen",
+  "status": "integrated into chapter battles; WebP precached for offline use",
+  "width": 1536,
+  "height": 1024,
+  "assets": [
+    {
+      "chapter": 1,
+      "name": "黄昏街道",
+      "theme": "city",
+      "file": "original/chapter-01-dusk-street-v1.png",
+      "source": "/Users/gtleaf/.codex/generated_images/01a0e18b-8b00-73c0-afa5-dc142718e002/exec-6f81c330-8169-4f86-9926-b20f96612303.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: standalone environment background for a mobile-friendly Digimon-inspired turn-based card RPG, chapter in a coordinated five-background set.\nCreate ONE complete landscape background, 1536x1024, 3:2 aspect ratio, full bleed. Do not create a collage, contact sheet, panels, mockup or UI.\nArt direction: restrained retro handheld RPG pixel art, simple large shapes, clearly visible consistent pixel clusters, limited palette, low detail and low contrast behind future sprites. Calm readable game environment, NOT lavish or flashy. Crisp pixel edges, no painterly brushwork, no photorealism, no 3D rendering, no noisy texture. Shared base palette charcoal teal #101D23 and #1C3037, muted mint #8DC9B4, warm restrained orange #EF9958.\nComposition: eye-level view of an empty battle arena with environmental scenery framing the far left and right. Broad uninterrupted walkable foreground occupies bottom 35%, relatively flat and dark. Middle center is quiet and spacious for enemy sprites; lower-left area quiet for player sprite. Set interesting silhouettes back in the distance. Top 15% subdued for overlaying intent indicators. Center 65% must remain usable when cropped for a phone battle viewport. No foreground objects obstructing battle positions. Background only, NO characters, NO creatures, NO silhouettes shaped as creatures, NO people, NO text, NO letters or numbers, NO signage lettering, NO logos, NO watermark, NO HUD, NO cards, NO borders, NO giant glowing orb. Light atmospheric depth, minimal glow.\n\nScene/backdrop: Chapter 1 — DUSK STREET. An empty modest Japanese urban side street at sunset at the boundary of a digital world. Low-rise building silhouettes and utility poles frame the sides, receding into distant muted city blocks. Wide open asphalt foreground, sparse simple road markings without writing. Dusty amber sunset strip low in a desaturated teal sky, a couple of dim orange windows. Very subtle sparse square data fragments near distant horizon. Nostalgic, quiet, grounded; no giant sun or moon, no neon signs, no dense electrical wiring.",
+      "sha256": "20d2a7128dd9815c3e00b74c01a95a381cc1fbcb0f840b8c5c52dd99d1004402",
+      "bytes": 1381685,
+      "runtime": {
+        "file": "public/backgrounds/chapter-01-dusk-street-v1.webp",
+        "bytes": 51006,
+        "sha256": "8bf213b0be6893078e44e4fa0faff33ec1b6a3095a1e3370aa4a78334f564d15",
+        "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"
+      }
+    },
+    {
+      "chapter": 2,
+      "name": "数据原野",
+      "theme": "forest",
+      "file": "original/chapter-02-data-wilderness-v1.png",
+      "source": "/Users/gtleaf/.codex/generated_images/01a0e18b-8b00-73c0-afa5-dc142718e002/exec-56ea4d8a-9a41-4c66-b23a-f4f6d9ec731d.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: standalone environment background for a mobile-friendly Digimon-inspired turn-based card RPG, chapter in a coordinated five-background set.\nCreate ONE complete landscape background, 1536x1024, 3:2 aspect ratio, full bleed. Do not create a collage, contact sheet, panels, mockup or UI.\nArt direction: restrained retro handheld RPG pixel art, simple large shapes, clearly visible consistent pixel clusters, limited palette, low detail and low contrast behind future sprites. Calm readable game environment, NOT lavish or flashy. Crisp pixel edges, no painterly brushwork, no photorealism, no 3D rendering, no noisy texture. Shared base palette charcoal teal #101D23 and #1C3037, muted mint #8DC9B4, warm restrained orange #EF9958.\nComposition: eye-level view of an empty battle arena with environmental scenery framing the far left and right. Broad uninterrupted walkable foreground occupies bottom 35%, relatively flat and dark. Middle center is quiet and spacious for enemy sprites; lower-left area quiet for player sprite. Set interesting silhouettes back in the distance. Top 15% subdued for overlaying intent indicators. Center 65% must remain usable when cropped for a phone battle viewport. No foreground objects obstructing battle positions. Background only, NO characters, NO creatures, NO silhouettes shaped as creatures, NO people, NO text, NO letters or numbers, NO signage lettering, NO logos, NO watermark, NO HUD, NO cards, NO borders, NO giant glowing orb. Light atmospheric depth, minimal glow.\n\nScene/backdrop: Chapter 2 — DATA WILDERNESS. Open grassy clearing in an otherworldly digital meadow, with low rolling hills and sparse angular tree silhouettes framing the edges in the distance. Broad flat muted teal-green earth foreground with minimal grass tufts. Distant pale mint geometric stone ruins partially concealed by foliage; very few tiny square data motes far away. Dark turquoise vegetation, dusty sage highlights, tranquil expansive atmosphere. No dense forest wall, no bright magical vortex or crystals in the central battle area.",
+      "sha256": "d25be84c49f9baa39e94b7a3a7bca7de22a19f1e035cc6286e440105c992badf",
+      "bytes": 1552689,
+      "runtime": {
+        "file": "public/backgrounds/chapter-02-data-wilderness-v1.webp",
+        "bytes": 82256,
+        "sha256": "58310d637e944060f4b98b7d417014181532f5e3793dfa743d770ed629d3bd48",
+        "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"
+      }
+    },
+    {
+      "chapter": 3,
+      "name": "钢铁回廊",
+      "theme": "steel",
+      "file": "original/chapter-03-steel-corridor-v1.png",
+      "source": "/Users/gtleaf/.codex/generated_images/01a0e18b-8b00-73c0-afa5-dc142718e002/exec-c33b413c-991f-4061-9e34-f09a494ccb20.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: standalone environment background for a mobile-friendly Digimon-inspired turn-based card RPG, chapter in a coordinated five-background set.\nCreate ONE complete landscape background, 1536x1024, 3:2 aspect ratio, full bleed. Do not create a collage, contact sheet, panels, mockup or UI.\nArt direction: restrained retro handheld RPG pixel art, simple large shapes, clearly visible consistent pixel clusters, limited palette, low detail and low contrast behind future sprites. Calm readable game environment, NOT lavish or flashy. Crisp pixel edges, no painterly brushwork, no photorealism, no 3D rendering, no noisy texture. Shared base palette charcoal teal #101D23 and #1C3037, muted mint #8DC9B4, warm restrained orange #EF9958.\nComposition: eye-level view of an empty battle arena with environmental scenery framing the far left and right. Broad uninterrupted walkable foreground occupies bottom 35%, relatively flat and dark. Middle center is quiet and spacious for enemy sprites; lower-left area quiet for player sprite. Set interesting silhouettes back in the distance. Top 15% subdued for overlaying intent indicators. Center 65% must remain usable when cropped for a phone battle viewport. No foreground objects obstructing battle positions. Background only, NO characters, NO creatures, NO silhouettes shaped as creatures, NO people, NO text, NO letters or numbers, NO signage lettering, NO logos, NO watermark, NO HUD, NO cards, NO borders, NO giant glowing orb. Light atmospheric depth, minimal glow.\n\nScene/backdrop: Chapter 3 — STEEL CORRIDOR. Wide deserted industrial transit hall in a digital factory. Heavy rectangular support columns and recessed machinery along the outer walls, simple overhead crossbeams receding into distance. Broad level dark steel floor with sparse panel seams, unobstructed central fight space. Charcoal blue-gray and deep teal metals, small muted amber safety lights recessed at sides, faint mint light in distant doorway. Powerful architectural silhouettes with few details, no machinery or railing crossing central floor, no readable hazard signs, no dramatic spotlight.",
+      "sha256": "730a2e4256b55befae02251d8053e10fd208c9d8a2127b3c3d14c660912e40d0",
+      "bytes": 1649829,
+      "runtime": {
+        "file": "public/backgrounds/chapter-03-steel-corridor-v1.webp",
+        "bytes": 39088,
+        "sha256": "fe7a3713a7c8af9b02e286ba2bae7d8d1d8d23675927fca11dcd817f4b4c71ec",
+        "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"
+      }
+    },
+    {
+      "chapter": 4,
+      "name": "暗域裂谷",
+      "theme": "abyss",
+      "file": "original/chapter-04-dark-rift-v1.png",
+      "source": "/Users/gtleaf/.codex/generated_images/01a0e18b-8b00-73c0-afa5-dc142718e002/exec-15f39d3f-d0b4-4338-a471-0dade005ea33.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: standalone environment background for a mobile-friendly Digimon-inspired turn-based card RPG, chapter in a coordinated five-background set.\nCreate ONE complete landscape background, 1536x1024, 3:2 aspect ratio, full bleed. Do not create a collage, contact sheet, panels, mockup or UI.\nArt direction: restrained retro handheld RPG pixel art, simple large shapes, clearly visible consistent pixel clusters, limited palette, low detail and low contrast behind future sprites. Calm readable game environment, NOT lavish or flashy. Crisp pixel edges, no painterly brushwork, no photorealism, no 3D rendering, no noisy texture. Shared base palette charcoal teal #101D23 and #1C3037, muted mint #8DC9B4, warm restrained orange #EF9958.\nComposition: eye-level view of an empty battle arena with environmental scenery framing the far left and right. Broad uninterrupted walkable foreground occupies bottom 35%, relatively flat and dark. Middle center is quiet and spacious for enemy sprites; lower-left area quiet for player sprite. Set interesting silhouettes back in the distance. Top 15% subdued for overlaying intent indicators. Center 65% must remain usable when cropped for a phone battle viewport. No foreground objects obstructing battle positions. Background only, NO characters, NO creatures, NO silhouettes shaped as creatures, NO people, NO text, NO letters or numbers, NO signage lettering, NO logos, NO watermark, NO HUD, NO cards, NO borders, NO giant glowing orb. Light atmospheric depth, minimal glow.\n\nScene/backdrop: Chapter 4 — DARK RIFT. Empty wide basalt battle terrace at the edge of a digital ravine, with jagged dark cliff silhouettes framing the far sides and distant layered rock walls fading into dusty red-black mist. The central and foreground terrace remains broad, level and fully traversable; the abyss is in the distance, NOT a hole through the playable foreground. Sparse narrow muted dark ember-red seams in far rocks, subdued teal rim accents, charcoal teal ground. Ominous stillness, simple silhouettes. No lava river, no flames, no red neon grid, no enormous glowing portal.",
+      "sha256": "8694b4dae9666c1a72d02878e17f354971c08711d7e25635a7ad64e12bbf2eba",
+      "bytes": 1777448,
+      "runtime": {
+        "file": "public/backgrounds/chapter-04-dark-rift-v1.webp",
+        "bytes": 54766,
+        "sha256": "b464143e5d2db8eb8a1c7c3108b8f954be77cbbf135fd69d03a190603412e24b",
+        "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"
+      }
+    },
+    {
+      "chapter": 5,
+      "name": "最终侵蚀区",
+      "theme": "void",
+      "file": "original/chapter-05-final-corruption-v1.png",
+      "source": "/Users/gtleaf/.codex/generated_images/01a0e18b-8b00-73c0-afa5-dc142718e002/exec-14d713f5-6cbd-41d5-9cc4-709eb986f06d.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: standalone environment background for a mobile-friendly Digimon-inspired turn-based card RPG, chapter in a coordinated five-background set.\nCreate ONE complete landscape background, 1536x1024, 3:2 aspect ratio, full bleed. Do not create a collage, contact sheet, panels, mockup or UI.\nArt direction: restrained retro handheld RPG pixel art, simple large shapes, clearly visible consistent pixel clusters, limited palette, low detail and low contrast behind future sprites. Calm readable game environment, NOT lavish or flashy. Crisp pixel edges, no painterly brushwork, no photorealism, no 3D rendering, no noisy texture. Shared base palette charcoal teal #101D23 and #1C3037, muted mint #8DC9B4, warm restrained orange #EF9958.\nComposition: eye-level view of an empty battle arena with environmental scenery framing the far left and right. Broad uninterrupted walkable foreground occupies bottom 35%, relatively flat and dark. Middle center is quiet and spacious for enemy sprites; lower-left area quiet for player sprite. Set interesting silhouettes back in the distance. Top 15% subdued for overlaying intent indicators. Center 65% must remain usable when cropped for a phone battle viewport. No foreground objects obstructing battle positions. Background only, NO characters, NO creatures, NO silhouettes shaped as creatures, NO people, NO text, NO letters or numbers, NO signage lettering, NO logos, NO watermark, NO HUD, NO cards, NO borders, NO giant glowing orb. Light atmospheric depth, minimal glow.\n\nScene/backdrop: Chapter 5 — FINAL CORRUPTION ZONE. An empty digital-world boundary being slowly erased: distant city and terrain silhouettes dissolve into a few large floating rectangular fragments, framed by dark angular structures at the outer edges. Broad stable flat dark platform across foreground with very sparse thin pale mint circuit seams. Distant broken geometric horizon, a restrained muted ivory and rust-red fissure in the far background that does not dominate the center. Deep desaturated teal, ash gray, muted off-white and sparse oxidized red. Quiet, eerie end-of-world scale, clearly distinct from factory and rocky ravine. Minimal fragmentation, no visual noise, no explosion, no central spherical core, no giant portal, no screen glitches or UI.",
+      "sha256": "b97db7f2d774493048b956143d3f1a6b7f12ed1980b85480e44dfd112253f728",
+      "bytes": 1761160,
+      "runtime": {
+        "file": "public/backgrounds/chapter-05-final-corruption-v1.webp",
+        "bytes": 78690,
+        "sha256": "17c6eae3fe1d5d0762c67bab7e89090286b6847aca49a03d9e34a6db707f7b0d",
+        "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"
+      }
+    }
+  ]
+}

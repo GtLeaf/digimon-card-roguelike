@@ -286,6 +286,28 @@ progress::-moz-progress-bar {
   pointer-events: none;
   background: linear-gradient(#16323a, #285050 70%, #192d34);
 }
+.scene-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  image-rendering: pixelated;
+}
+.illustrated-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    #101d2380 0%,
+    #101d2326 25%,
+    #101d231a 50%,
+    #101d2359 78%,
+    #101d23b3 100%
+  );
+}
 .scene-moon {
   position: absolute;
   left: 67%;

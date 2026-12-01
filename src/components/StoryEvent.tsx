@@ -22,15 +22,15 @@ export function StoryEventView({
 }) {
   const [pending, setPending] = useState<'risk' | 'safe' | null>(null);
   const event = storyEventFor(run);
-  const direct = ['training', 'supply', 'echo', 'shelter'].includes(event.id),
-    echo = event.id === 'echo';
+  const direct = event.interaction === 'direct',
+    mystery = event.presentation === 'mystery';
   const autoCard = run.deck.find((card) => !card.upgraded && card.id !== 'guard');
   const choice = event.choices.find((c) => c.id === pending),
     cards = choice ? eligibleEventCards(run, choice) : [];
   return (
     <div className="journey-screen event-screen">
       <JourneyHeader icon={<Radio />} title={event.title} eyebrow="AN UNEXPECTED SIGNAL">
-        {echo ? null : event.hint}
+        {mystery ? null : event.hint}
       </JourneyHeader>
       <JourneyResources run={run} />
       {run.eventResolved ? (
@@ -50,7 +50,7 @@ export function StoryEventView({
       ) : (
         <>
           <p className="journey-story">{event.story}</p>
-          {!echo && (
+          {!mystery && (
             <p className="journey-hint">
               {direct ? '只能选择一项，点击后直接执行。' : '只能选择一项，确认后继续旅程。'}
             </p>
@@ -70,8 +70,8 @@ export function StoryEventView({
                   <Radio size={20} />
                   <span>
                     <strong>{option.title}</strong>
-                    {!echo && <small>{option.text}</small>}
-                    {!echo && (
+                    {!mystery && <small>{option.text}</small>}
+                    {!mystery && (
                       <span className="journey-effect-tags">
                         {eventChoicePreview(run, option).map((text) => (
                           <span key={text}>{text}</span>

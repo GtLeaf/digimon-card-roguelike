@@ -22,7 +22,7 @@ import { CampView, ShopView, RewardView } from './components/JourneyScreens';
 import { StoryEventView } from './components/StoryEvent';
 import { BattleScreen } from './screens/BattleScreen';
 import { BlessingScreen } from './screens/BlessingScreen';
-import { RestScreen } from './screens/CampScreen';
+import { RestScreen } from './screens/RestScreen';
 import { TreasureScreen } from './screens/TreasureScreen';
 import { EvolutionScreen } from './screens/EvolutionScreen';
 import { ResultScreen } from './screens/ResultScreen';

@@ -5,7 +5,7 @@ import { ExplorationMap } from '../../src/components/ExplorationMap';
 import { CampView, RewardView } from '../../src/components/JourneyScreens';
 import { StoryEventView } from '../../src/components/StoryEvent';
 import { EvolutionScreen } from '../../src/screens/EvolutionScreen';
-import { RestScreen } from '../../src/screens/CampScreen';
+import { RestScreen } from '../../src/screens/RestScreen';
 import { emptySave, makeRun, reduceGame } from '../../src/game/engine';
 import { EVENTS } from '../../src/game/events';
 import type { Action } from '../../src/game/types';

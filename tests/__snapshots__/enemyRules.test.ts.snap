@@ -1,0 +1,3099 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`expanded enemy intent characterization > armageddemon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得10护盾，领域展开时无法被打断。",
+      "hits": 0,
+      "name": "暗黑领域",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 12,
+      "detail": "穿透：无视护盾，可用虚弱、提前击败或生命资源应对。",
+      "hits": 1,
+      "name": "全力破坏",
+      "pierce": true,
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 8,
+      "detail": "领域、破坏、咆哮三段循环。",
+      "hits": 2,
+      "name": "灭世咆哮",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得10护盾，领域展开时无法被打断。",
+      "hits": 0,
+      "name": "暗黑领域",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得10护盾，领域展开时无法被打断。",
+      "hits": 0,
+      "name": "暗黑领域",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 16,
+      "detail": "穿透：无视护盾，可用虚弱、提前击败或生命资源应对。",
+      "hits": 1,
+      "name": "全力破坏",
+      "pierce": true,
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 12,
+      "detail": "领域、破坏、咆哮三段循环。",
+      "hits": 2,
+      "name": "灭世咆哮",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得10护盾，领域展开时无法被打断。",
+      "hits": 0,
+      "name": "暗黑领域",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > barbamon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "自身每段攻击伤害＋1，可叠加；随后挥舞死亡诱惑。",
+      "hits": 0,
+      "name": "贪婪魔咒",
+      "shield": 0,
+      "strength": 1,
+      "strengthTarget": "self",
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 11,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "死亡诱惑",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 7,
+      "detail": "魔咒会持续推高魔王的所有攻击。",
+      "hits": 2,
+      "name": "暗狱殿业火",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "自身每段攻击伤害＋1，可叠加；随后挥舞死亡诱惑。",
+      "hits": 0,
+      "name": "贪婪魔咒",
+      "shield": 0,
+      "strength": 1,
+      "strengthTarget": "self",
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "自身每段攻击伤害＋1，可叠加；随后挥舞死亡诱惑。",
+      "hits": 0,
+      "name": "贪婪魔咒",
+      "shield": 0,
+      "strength": 1,
+      "strengthTarget": "self",
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 15,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "死亡诱惑",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 11,
+      "detail": "魔咒会持续推高魔王的所有攻击。",
+      "hits": 2,
+      "name": "暗狱殿业火",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "自身每段攻击伤害＋1，可叠加；随后挥舞死亡诱惑。",
+      "hits": 0,
+      "name": "贪婪魔咒",
+      "shield": 0,
+      "strength": 1,
+      "strengthTarget": "self",
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > belphemon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "沉睡中：获得16护盾，自身回复6生命，不攻击；第三回合觉醒爆发。",
+      "heal": 6,
+      "healTarget": "self",
+      "hits": 0,
+      "name": "沉睡",
+      "shield": 16,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "沉睡中：获得16护盾，自身回复6生命，不攻击；第三回合觉醒爆发。",
+      "heal": 6,
+      "healTarget": "self",
+      "hits": 0,
+      "name": "沉睡",
+      "shield": 16,
+      "type": "block",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 7,
+      "detail": "沉睡两回合后觉醒，三段咆哮倾泻怒火。",
+      "hits": 3,
+      "name": "觉醒咆哮",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "沉睡中：获得16护盾，自身回复6生命，不攻击；第三回合觉醒爆发。",
+      "heal": 6,
+      "healTarget": "self",
+      "hits": 0,
+      "name": "沉睡",
+      "shield": 16,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "沉睡中：获得16护盾，自身回复6生命，不攻击；第三回合觉醒爆发。",
+      "heal": 6,
+      "healTarget": "self",
+      "hits": 0,
+      "name": "沉睡",
+      "shield": 16,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "沉睡中：获得16护盾，自身回复6生命，不攻击；第三回合觉醒爆发。",
+      "heal": 6,
+      "healTarget": "self",
+      "hits": 0,
+      "name": "沉睡",
+      "shield": 16,
+      "type": "block",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 11,
+      "detail": "沉睡两回合后觉醒，三段咆哮倾泻怒火。",
+      "hits": 3,
+      "name": "觉醒咆哮",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "沉睡中：获得16护盾，自身回复6生命，不攻击；第三回合觉醒爆发。",
+      "heal": 6,
+      "healTarget": "self",
+      "hits": 0,
+      "name": "沉睡",
+      "shield": 16,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > betamon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "下一回合发动电击；本回合不攻击。",
+      "hits": 0,
+      "name": "电荷聚集",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 10,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "电击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 4,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "尾击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "下一回合发动电击；本回合不攻击。",
+      "hits": 0,
+      "name": "电荷聚集",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "下一回合发动电击；本回合不攻击。",
+      "hits": 0,
+      "name": "电荷聚集",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 14,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "电击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 8,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "尾击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "下一回合发动电击；本回合不攻击。",
+      "hits": 0,
+      "name": "电荷聚集",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > bishopchessmon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "所有存活同伴攻击伤害＋1；下回合治疗受伤最多的同伴。",
+      "hits": 0,
+      "name": "魔法阵展开",
+      "shield": 0,
+      "strength": 1,
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "为缺失生命最多的存活同伴回复10生命，不复活已击败单位。",
+      "heal": 10,
+      "hits": 0,
+      "name": "治愈魔导",
+      "shield": 0,
+      "type": "heal",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 7,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "魔导光弹",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "所有存活同伴攻击伤害＋1；下回合治疗受伤最多的同伴。",
+      "hits": 0,
+      "name": "魔法阵展开",
+      "shield": 0,
+      "strength": 1,
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "所有存活同伴攻击伤害＋1；下回合治疗受伤最多的同伴。",
+      "hits": 0,
+      "name": "魔法阵展开",
+      "shield": 0,
+      "strength": 1,
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "为缺失生命最多的存活同伴回复10生命，不复活已击败单位。",
+      "heal": 10,
+      "hits": 0,
+      "name": "治愈魔导",
+      "shield": 0,
+      "type": "heal",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 11,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "魔导光弹",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "所有存活同伴攻击伤害＋1；下回合治疗受伤最多的同伴。",
+      "hits": 0,
+      "name": "魔法阵展开",
+      "shield": 0,
+      "strength": 1,
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > chrysalimon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得12护盾，蜷缩蓄势。",
+      "hits": 0,
+      "name": "蛹壳硬化",
+      "shield": 12,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "硬化后下一回合触手连击。",
+      "hits": 1,
+      "name": "触手鞭打",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 4,
+      "detail": "硬化后下一回合触手连击。",
+      "hits": 2,
+      "name": "触手狂舞",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得12护盾，蜷缩蓄势。",
+      "hits": 0,
+      "name": "蛹壳硬化",
+      "shield": 12,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得12护盾，蜷缩蓄势。",
+      "hits": 0,
+      "name": "蛹壳硬化",
+      "shield": 12,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "硬化后下一回合触手连击。",
+      "hits": 1,
+      "name": "触手鞭打",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 8,
+      "detail": "硬化后下一回合触手连击。",
+      "hits": 2,
+      "name": "触手狂舞",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得12护盾，蜷缩蓄势。",
+      "hits": 0,
+      "name": "蛹壳硬化",
+      "shield": 12,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > clockmon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次干扰。",
+      "hits": 0,
+      "jam": 1,
+      "name": "时序干扰",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "指针冲击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "指针冲击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次干扰。",
+      "hits": 0,
+      "jam": 1,
+      "name": "时序干扰",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次干扰。",
+      "hits": 0,
+      "jam": 1,
+      "name": "时序干扰",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "指针冲击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "指针冲击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次干扰。",
+      "hits": 0,
+      "jam": 1,
+      "name": "时序干扰",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > core keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "加入2张故障牌，核心获得8护盾。",
+      "hits": 0,
+      "jam": 2,
+      "name": "数据删除",
+      "shield": 8,
+      "type": "debuff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 9,
+      "detail": "对搭档造成伤害。",
+      "hits": 2,
+      "name": "侵蚀光束",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "召唤1只复制代理体（最多2次）；场上存活敌人越多，终末脉冲越强。",
+      "hits": 0,
+      "name": "增殖",
+      "shield": 0,
+      "summon": [
+        "replica",
+      ],
+      "type": "buff",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 24,
+      "detail": "场上每多1个存活敌人伤害＋4（当前24）；增殖相位保留群攻牌应对。",
+      "hits": 1,
+      "name": "终末脉冲",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "加入2张故障牌，核心获得8护盾。",
+      "hits": 0,
+      "jam": 2,
+      "name": "数据删除",
+      "shield": 8,
+      "type": "debuff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "对搭档造成伤害。",
+      "hits": 2,
+      "name": "侵蚀光束",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "召唤1只复制代理体（最多2次）；场上存活敌人越多，终末脉冲越强。",
+      "hits": 0,
+      "name": "增殖",
+      "shield": 0,
+      "summon": [
+        "replica",
+      ],
+      "type": "buff",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 24,
+      "detail": "场上每多1个存活敌人伤害＋4（当前24）；增殖相位保留群攻牌应对。",
+      "hits": 1,
+      "name": "终末脉冲",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > daemon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "自身每段攻击伤害＋2，可叠加；愤怒每三回合积聚一次。",
+      "hits": 0,
+      "name": "愤怒积聚",
+      "shield": 0,
+      "strength": 2,
+      "strengthTarget": "self",
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 7,
+      "detail": "对搭档造成伤害。",
+      "hits": 2,
+      "name": "火焰扫荡",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 12,
+      "detail": "愤怒会持续推高魔王的所有攻击。",
+      "hits": 1,
+      "name": "炼狱爪",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "自身每段攻击伤害＋2，可叠加；愤怒每三回合积聚一次。",
+      "hits": 0,
+      "name": "愤怒积聚",
+      "shield": 0,
+      "strength": 2,
+      "strengthTarget": "self",
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "自身每段攻击伤害＋2，可叠加；愤怒每三回合积聚一次。",
+      "hits": 0,
+      "name": "愤怒积聚",
+      "shield": 0,
+      "strength": 2,
+      "strengthTarget": "self",
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 11,
+      "detail": "对搭档造成伤害。",
+      "hits": 2,
+      "name": "火焰扫荡",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 16,
+      "detail": "愤怒会持续推高魔王的所有攻击。",
+      "hits": 1,
+      "name": "炼狱爪",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "自身每段攻击伤害＋2，可叠加；愤怒每三回合积聚一次。",
+      "hits": 0,
+      "name": "愤怒积聚",
+      "shield": 0,
+      "strength": 2,
+      "strengthTarget": "self",
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > devimon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 10,
+      "detail": "回复本次造成的生命伤害，最多6点；完全格挡可阻止回复。",
+      "drain": 6,
+      "hits": 1,
+      "name": "生命吸取",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌，下回合发动重击。",
+      "hits": 0,
+      "jam": 1,
+      "name": "暗影干扰",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 13,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "暗影爪击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 10,
+      "detail": "回复本次造成的生命伤害，最多6点；完全格挡可阻止回复。",
+      "drain": 6,
+      "hits": 1,
+      "name": "生命吸取",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "回复本次造成的生命伤害，最多6点；完全格挡可阻止回复。",
+      "drain": 6,
+      "hits": 1,
+      "name": "生命吸取",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌，下回合发动重击。",
+      "hits": 0,
+      "jam": 1,
+      "name": "暗影干扰",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 13,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "暗影爪击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "回复本次造成的生命伤害，最多6点；完全格挡可阻止回复。",
+      "drain": 6,
+      "hits": 1,
+      "name": "生命吸取",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > diaboromon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "召唤1只库拉蒙（场上最多3个敌人，最多召唤2次）；库拉蒙被击败时自爆。优先清场可阻止召唤。",
+      "hits": 0,
+      "name": "集群增殖",
+      "shield": 0,
+      "summon": [
+        "kuramon",
+      ],
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 13,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "灾祸巨炮",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 8,
+      "detail": "两段咆哮；召唤间隙是输出窗口。",
+      "hits": 2,
+      "name": "失乐园",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "召唤1只库拉蒙（场上最多3个敌人，最多召唤2次）；库拉蒙被击败时自爆。优先清场可阻止召唤。",
+      "hits": 0,
+      "name": "集群增殖",
+      "shield": 0,
+      "summon": [
+        "kuramon",
+      ],
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "召唤1只库拉蒙（场上最多3个敌人，最多召唤2次）；库拉蒙被击败时自爆。优先清场可阻止召唤。",
+      "hits": 0,
+      "name": "集群增殖",
+      "shield": 0,
+      "summon": [
+        "kuramon",
+      ],
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 17,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "灾祸巨炮",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 12,
+      "detail": "两段咆哮；召唤间隙是输出窗口。",
+      "hits": 2,
+      "name": "失乐园",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "召唤1只库拉蒙（场上最多3个敌人，最多召唤2次）；库拉蒙被击败时自爆。优先清场可阻止召唤。",
+      "hits": 0,
+      "name": "集群增殖",
+      "shield": 0,
+      "summon": [
+        "kuramon",
+      ],
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > gekomon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "所有存活同伴攻击伤害＋1；下回合治疗受伤最多的同伴。",
+      "hits": 0,
+      "name": "鼓舞之歌",
+      "shield": 0,
+      "strength": 1,
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "为缺失生命最多的存活同伴回复8生命，不复活已击败单位。",
+      "heal": 8,
+      "hits": 0,
+      "name": "修复之歌",
+      "shield": 0,
+      "type": "heal",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 5,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "音波",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "所有存活同伴攻击伤害＋1；下回合治疗受伤最多的同伴。",
+      "hits": 0,
+      "name": "鼓舞之歌",
+      "shield": 0,
+      "strength": 1,
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "所有存活同伴攻击伤害＋1；下回合治疗受伤最多的同伴。",
+      "hits": 0,
+      "name": "鼓舞之歌",
+      "shield": 0,
+      "strength": 1,
+      "type": "buff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "为缺失生命最多的存活同伴回复8生命，不复活已击败单位。",
+      "heal": 8,
+      "hits": 0,
+      "name": "修复之歌",
+      "shield": 0,
+      "type": "heal",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "音波",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "所有存活同伴攻击伤害＋1；下回合治疗受伤最多的同伴。",
+      "hits": 0,
+      "name": "鼓舞之歌",
+      "shield": 0,
+      "strength": 1,
+      "type": "buff",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > gotsumon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得8护盾；之后两个回合以轻击为主。",
+      "hits": 0,
+      "name": "岩石硬化",
+      "shield": 8,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "岩石拳",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 4,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "硬化消退",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得8护盾；之后两个回合以轻击为主。",
+      "hits": 0,
+      "name": "岩石硬化",
+      "shield": 8,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得8护盾；之后两个回合以轻击为主。",
+      "hits": 0,
+      "name": "岩石硬化",
+      "shield": 8,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "岩石拳",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 8,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "硬化消退",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得8护盾；之后两个回合以轻击为主。",
+      "hits": 0,
+      "name": "岩石硬化",
+      "shield": 8,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > grandracmon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 8,
+      "detail": "双段水晶、吸血、雾化循环。",
+      "hits": 2,
+      "name": "水晶革命",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 7,
+      "detail": "回复本次造成的生命伤害，最多6点；完全格挡可阻止回复。",
+      "drain": 6,
+      "hits": 1,
+      "name": "吸血之眸",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "化身夜雾，获得10护盾。",
+      "hits": 0,
+      "name": "夜雾化身",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 8,
+      "detail": "双段水晶、吸血、雾化循环。",
+      "hits": 2,
+      "name": "水晶革命",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 12,
+      "detail": "双段水晶、吸血、雾化循环。",
+      "hits": 2,
+      "name": "水晶革命",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 11,
+      "detail": "回复本次造成的生命伤害，最多6点；完全格挡可阻止回复。",
+      "drain": 6,
+      "hits": 1,
+      "name": "吸血之眸",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "化身夜雾，获得10护盾。",
+      "hits": 0,
+      "name": "夜雾化身",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 12,
+      "detail": "双段水晶、吸血、雾化循环。",
+      "hits": 2,
+      "name": "水晶革命",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > infermon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次侵蚀。",
+      "hits": 0,
+      "jam": 1,
+      "name": "病毒侵蚀",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 12,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "地狱业火",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 5,
+      "detail": "侵蚀、重击、乱抓循环。",
+      "hits": 2,
+      "name": "疯狂乱抓",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次侵蚀。",
+      "hits": 0,
+      "jam": 1,
+      "name": "病毒侵蚀",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次侵蚀。",
+      "hits": 0,
+      "jam": 1,
+      "name": "病毒侵蚀",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 16,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "地狱业火",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "侵蚀、重击、乱抓循环。",
+      "hits": 2,
+      "name": "疯狂乱抓",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次侵蚀。",
+      "hits": 0,
+      "jam": 1,
+      "name": "病毒侵蚀",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > keeps interrupt, armor, rage and counter state behavior 1`] = `
+{
+  "brokenCannon": {
+    "damage": 14,
+    "detail": "装甲被击破，炮击伤害已降低。",
+    "hits": 1,
+    "name": "无限大炮",
+    "shield": 0,
+    "type": "attack",
+  },
+  "brokenCharge": {
+    "damage": 0,
+    "detail": "装甲已破，下一回合炮击降低为14。",
+    "hits": 0,
+    "name": "炮口充能",
+    "shield": 0,
+    "type": "buff",
+  },
+  "counters": [
+    {
+      "damage": 0,
+      "detail": "获得14护盾；蓄力观察你的攻势。",
+      "hits": 0,
+      "name": "防御架势",
+      "shield": 14,
+      "type": "block",
+    },
+    {
+      "damage": 0,
+      "detail": "获得14护盾；蓄力观察你的攻势。",
+      "hits": 0,
+      "name": "防御架势",
+      "shield": 14,
+      "type": "block",
+    },
+    {
+      "damage": 0,
+      "detail": "获得14护盾；蓄力观察你的攻势。",
+      "hits": 0,
+      "name": "防御架势",
+      "shield": 14,
+      "type": "block",
+    },
+    {
+      "damage": 0,
+      "detail": "获得14护盾；蓄力观察你的攻势。",
+      "hits": 0,
+      "name": "防御架势",
+      "shield": 14,
+      "type": "block",
+    },
+  ],
+  "rage": {
+    "damage": 5,
+    "detail": "狂暴中：生命低于一半后每回合改为两段连续攻击。",
+    "hits": 2,
+    "name": "幻影暴走",
+    "shield": 0,
+    "type": "attack",
+  },
+  "stoppedByCards": {
+    "damage": 0,
+    "detail": "本回合已造成18直接生命伤害，或用3张攻击牌造成生命伤害，重击取消。",
+    "hits": 0,
+    "name": "蓄力被打断",
+    "shield": 0,
+    "type": "block",
+  },
+  "stoppedByDamage": {
+    "damage": 0,
+    "detail": "本回合已造成18直接生命伤害，或用3张攻击牌造成生命伤害，重击取消。",
+    "hits": 0,
+    "name": "蓄力被打断",
+    "shield": 0,
+    "type": "block",
+  },
+}
+`;
+
+exports[`expanded enemy intent characterization > keeps summon limits, crowded boards and core pulse scaling 1`] = `
+[
+  {
+    "id": "machinedramon",
+    "intent": {
+      "damage": 0,
+      "detail": "获得16护盾；在炮击前击破这层护盾，可将下一次炮击从24降至14。",
+      "hits": 0,
+      "name": "装甲展开",
+      "shield": 16,
+      "type": "block",
+    },
+    "state": "summon-cap",
+  },
+  {
+    "id": "machinedramon",
+    "intent": {
+      "damage": 0,
+      "detail": "获得16护盾；在炮击前击破这层护盾，可将下一次炮击从24降至14。",
+      "hits": 0,
+      "name": "装甲展开",
+      "shield": 16,
+      "type": "block",
+    },
+    "state": "crowded",
+  },
+  {
+    "id": "diaboromon",
+    "intent": {
+      "damage": 0,
+      "detail": "场地已满或召唤次数用尽：改为获得12护盾。",
+      "hits": 0,
+      "name": "数据屏障",
+      "shield": 12,
+      "type": "block",
+    },
+    "state": "summon-cap",
+  },
+  {
+    "id": "diaboromon",
+    "intent": {
+      "damage": 0,
+      "detail": "场地已满或召唤次数用尽：改为获得12护盾。",
+      "hits": 0,
+      "name": "数据屏障",
+      "shield": 12,
+      "type": "block",
+    },
+    "state": "crowded",
+  },
+  {
+    "id": "core",
+    "intent": {
+      "damage": 0,
+      "detail": "场地已满或增殖次数用尽：改为获得10护盾。",
+      "hits": 0,
+      "name": "增殖受阻",
+      "shield": 10,
+      "type": "block",
+    },
+    "state": "summon-cap",
+  },
+  {
+    "id": "core",
+    "intent": {
+      "damage": 0,
+      "detail": "场地已满或增殖次数用尽：改为获得10护盾。",
+      "hits": 0,
+      "name": "增殖受阻",
+      "shield": 10,
+      "type": "block",
+    },
+    "state": "crowded",
+  },
+  {
+    "id": "core",
+    "intent": {
+      "damage": 32,
+      "detail": "场上每多1个存活敌人伤害＋4（当前32）；增殖相位保留群攻牌应对。",
+      "hits": 1,
+      "name": "终末脉冲",
+      "shield": 0,
+      "type": "attack",
+    },
+    "state": "crowded",
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > knightchessmonblack keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 5,
+      "detail": "每三回合迂回一次，随后刺击加重。",
+      "hits": 2,
+      "name": "马棋突刺",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "下一回合发动两段飞跃刺击。",
+      "hits": 0,
+      "name": "迂回走位",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 9,
+      "detail": "每三回合迂回一次，随后刺击加重。",
+      "hits": 2,
+      "name": "飞跃刺击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 5,
+      "detail": "每三回合迂回一次，随后刺击加重。",
+      "hits": 2,
+      "name": "马棋突刺",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "每三回合迂回一次，随后刺击加重。",
+      "hits": 2,
+      "name": "马棋突刺",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "下一回合发动两段飞跃刺击。",
+      "hits": 0,
+      "name": "迂回走位",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 13,
+      "detail": "每三回合迂回一次，随后刺击加重。",
+      "hits": 2,
+      "name": "飞跃刺击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "每三回合迂回一次，随后刺击加重。",
+      "hits": 2,
+      "name": "马棋突刺",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > knightchessmonwhite keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得8护盾，维持阵线。",
+      "hits": 0,
+      "name": "掩护阵型",
+      "shield": 8,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "白棋稳扎稳打，先守后攻。",
+      "hits": 1,
+      "name": "马棋枪击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "白棋稳扎稳打，先守后攻。",
+      "hits": 1,
+      "name": "马棋枪击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得8护盾，维持阵线。",
+      "hits": 0,
+      "name": "掩护阵型",
+      "shield": 8,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得8护盾，维持阵线。",
+      "hits": 0,
+      "name": "掩护阵型",
+      "shield": 8,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "白棋稳扎稳打，先守后攻。",
+      "hits": 1,
+      "name": "马棋枪击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "白棋稳扎稳打，先守后攻。",
+      "hits": 1,
+      "name": "马棋枪击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得8护盾，维持阵线。",
+      "hits": 0,
+      "name": "掩护阵型",
+      "shield": 8,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > knightmon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得10护盾。护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 0,
+      "name": "骑士守势",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 4,
+      "detail": "护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 2,
+      "name": "狂暴大剑",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 4,
+      "detail": "护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 2,
+      "name": "狂暴大剑",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得10护盾。护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 0,
+      "name": "骑士守势",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得10护盾。护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 0,
+      "name": "骑士守势",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 8,
+      "detail": "护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 2,
+      "name": "狂暴大剑",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 8,
+      "detail": "护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 2,
+      "name": "狂暴大剑",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得10护盾。护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 0,
+      "name": "骑士守势",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > kuramon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 5,
+      "detail": "被击败时自爆，对搭档造成8伤害；召唤者被击败后陷入失控（攻击伤害-2），继续战斗。",
+      "hits": 1,
+      "name": "数据啃噬",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 5,
+      "detail": "被击败时自爆，对搭档造成8伤害；召唤者被击败后陷入失控（攻击伤害-2），继续战斗。",
+      "hits": 1,
+      "name": "数据啃噬",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 5,
+      "detail": "被击败时自爆，对搭档造成8伤害；召唤者被击败后陷入失控（攻击伤害-2），继续战斗。",
+      "hits": 1,
+      "name": "数据啃噬",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 5,
+      "detail": "被击败时自爆，对搭档造成8伤害；召唤者被击败后陷入失控（攻击伤害-2），继续战斗。",
+      "hits": 1,
+      "name": "数据啃噬",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "被击败时自爆，对搭档造成8伤害；召唤者被击败后陷入失控（攻击伤害-2），继续战斗。",
+      "hits": 1,
+      "name": "数据啃噬",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "被击败时自爆，对搭档造成8伤害；召唤者被击败后陷入失控（攻击伤害-2），继续战斗。",
+      "hits": 1,
+      "name": "数据啃噬",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "被击败时自爆，对搭档造成8伤害；召唤者被击败后陷入失控（攻击伤害-2），继续战斗。",
+      "hits": 1,
+      "name": "数据啃噬",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "被击败时自爆，对搭档造成8伤害；召唤者被击败后陷入失控（攻击伤害-2），继续战斗。",
+      "hits": 1,
+      "name": "数据啃噬",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > leviamon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 13,
+      "detail": "回复本次造成的生命伤害，最多8点；完全格挡可阻止回复。",
+      "drain": 8,
+      "hits": 1,
+      "name": "深渊巨口",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得10护盾，深渊短暂平静。",
+      "hits": 0,
+      "name": "漩涡牢狱",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 8,
+      "detail": "吞噬、蛰伏、潮汐循环。",
+      "hits": 2,
+      "name": "末日潮汐",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 13,
+      "detail": "回复本次造成的生命伤害，最多8点；完全格挡可阻止回复。",
+      "drain": 8,
+      "hits": 1,
+      "name": "深渊巨口",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 17,
+      "detail": "回复本次造成的生命伤害，最多8点；完全格挡可阻止回复。",
+      "drain": 8,
+      "hits": 1,
+      "name": "深渊巨口",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得10护盾，深渊短暂平静。",
+      "hits": 0,
+      "name": "漩涡牢狱",
+      "shield": 10,
+      "type": "block",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 12,
+      "detail": "吞噬、蛰伏、潮汐循环。",
+      "hits": 2,
+      "name": "末日潮汐",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 17,
+      "detail": "回复本次造成的生命伤害，最多8点；完全格挡可阻止回复。",
+      "drain": 8,
+      "hits": 1,
+      "name": "深渊巨口",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > lilithmon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次魅惑。",
+      "hits": 0,
+      "jam": 1,
+      "name": "魅惑低语",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 8,
+      "detail": "穿透：无视护盾。回复本次造成的生命伤害，最多6点；用虚弱压低伤害可阻止回复。",
+      "drain": 6,
+      "hits": 1,
+      "name": "娜扎尔之爪",
+      "pierce": true,
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "魅惑、吸血、双段苦痛循环。",
+      "hits": 2,
+      "name": "幻影苦痛",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次魅惑。",
+      "hits": 0,
+      "jam": 1,
+      "name": "魅惑低语",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次魅惑。",
+      "hits": 0,
+      "jam": 1,
+      "name": "魅惑低语",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 12,
+      "detail": "穿透：无视护盾。回复本次造成的生命伤害，最多6点；用虚弱压低伤害可阻止回复。",
+      "drain": 6,
+      "hits": 1,
+      "name": "娜扎尔之爪",
+      "pierce": true,
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "魅惑、吸血、双段苦痛循环。",
+      "hits": 2,
+      "name": "幻影苦痛",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "向弃牌堆加入1张故障牌；行动前击败它可避免本次魅惑。",
+      "hits": 0,
+      "jam": 1,
+      "name": "魅惑低语",
+      "shield": 0,
+      "type": "debuff",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > machinedramon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得16护盾，并呼叫1只齿轮兽协防；在炮击前击破这层护盾，可将下一次炮击从24降至14。",
+      "hits": 0,
+      "name": "装甲展开",
+      "shield": 16,
+      "summon": [
+        "hagurumon",
+      ],
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "保留剩余装甲，下一回合炮击24；击破护盾可削弱炮击。",
+      "hits": 0,
+      "name": "炮口充能",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 24,
+      "detail": "装甲未被击破：24伤害；也可用护盾或虚弱应对。",
+      "hits": 1,
+      "name": "无限大炮",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得16护盾，并呼叫1只齿轮兽协防；在炮击前击破这层护盾，可将下一次炮击从24降至14。",
+      "hits": 0,
+      "name": "装甲展开",
+      "shield": 16,
+      "summon": [
+        "hagurumon",
+      ],
+      "type": "block",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得16护盾，并呼叫1只齿轮兽协防；在炮击前击破这层护盾，可将下一次炮击从24降至14。",
+      "hits": 0,
+      "name": "装甲展开",
+      "shield": 16,
+      "summon": [
+        "hagurumon",
+      ],
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "保留剩余装甲，下一回合炮击24；击破护盾可削弱炮击。",
+      "hits": 0,
+      "name": "炮口充能",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 24,
+      "detail": "装甲未被击破：24伤害；也可用护盾或虚弱应对。",
+      "hits": 1,
+      "name": "无限大炮",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得16护盾，并呼叫1只齿轮兽协防；在炮击前击破这层护盾，可将下一次炮击从24降至14。",
+      "hits": 0,
+      "name": "装甲展开",
+      "shield": 16,
+      "summon": [
+        "hagurumon",
+      ],
+      "type": "block",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > monodramon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 3,
+      "detail": "造成两段伤害；第三回合休整。",
+      "hits": 2,
+      "name": "连续突击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 3,
+      "detail": "造成两段伤害；第三回合休整。",
+      "hits": 2,
+      "name": "连续突击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "连续两回合攻击后休整，获得3护盾。",
+      "hits": 0,
+      "name": "突击间歇",
+      "shield": 3,
+      "type": "block",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 3,
+      "detail": "造成两段伤害；第三回合休整。",
+      "hits": 2,
+      "name": "连续突击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 7,
+      "detail": "造成两段伤害；第三回合休整。",
+      "hits": 2,
+      "name": "连续突击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 7,
+      "detail": "造成两段伤害；第三回合休整。",
+      "hits": 2,
+      "name": "连续突击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "连续两回合攻击后休整，获得3护盾。",
+      "hits": 0,
+      "name": "突击间歇",
+      "shield": 3,
+      "type": "block",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 7,
+      "detail": "造成两段伤害；第三回合休整。",
+      "hits": 2,
+      "name": "连续突击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > phantomon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 8,
+      "detail": "生命低于一半后进入狂暴，改为每回合两段攻击。",
+      "hits": 1,
+      "name": "灵魂收割",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 8,
+      "detail": "生命低于一半后进入狂暴，改为每回合两段攻击。",
+      "hits": 1,
+      "name": "灵魂收割",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "下一回合发动灵魂收割；生命低于一半后进入狂暴。",
+      "hits": 0,
+      "name": "死灵咒唱",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 8,
+      "detail": "生命低于一半后进入狂暴，改为每回合两段攻击。",
+      "hits": 1,
+      "name": "灵魂收割",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 12,
+      "detail": "生命低于一半后进入狂暴，改为每回合两段攻击。",
+      "hits": 1,
+      "name": "灵魂收割",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 12,
+      "detail": "生命低于一半后进入狂暴，改为每回合两段攻击。",
+      "hits": 1,
+      "name": "灵魂收割",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "下一回合发动灵魂收割；生命低于一半后进入狂暴。",
+      "hits": 0,
+      "name": "死灵咒唱",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 12,
+      "detail": "生命低于一半后进入狂暴，改为每回合两段攻击。",
+      "hits": 1,
+      "name": "灵魂收割",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > rookchessmon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得14护盾。护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 0,
+      "name": "城塞壁垒",
+      "shield": 14,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 9,
+      "detail": "护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 1,
+      "name": "城堡冲撞",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 2,
+      "name": "城堡滚压",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得14护盾。护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 0,
+      "name": "城塞壁垒",
+      "shield": 14,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得14护盾。护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 0,
+      "name": "城塞壁垒",
+      "shield": 14,
+      "type": "block",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 13,
+      "detail": "护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 1,
+      "name": "城堡冲撞",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 2,
+      "name": "城堡滚压",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得14护盾。护卫同伴：存活时，同伴受到的指定目标攻击由它承受。",
+      "hits": 0,
+      "name": "城塞壁垒",
+      "shield": 14,
+      "type": "block",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > seadramon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 13,
+      "detail": "重击后进入低输出回合，可以提前防御或施加虚弱。",
+      "hits": 1,
+      "name": "潮汐冲击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 4,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "退潮",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得5护盾，下回合再次发动潮汐冲击。",
+      "hits": 0,
+      "name": "水流屏障",
+      "shield": 5,
+      "type": "block",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 13,
+      "detail": "重击后进入低输出回合，可以提前防御或施加虚弱。",
+      "hits": 1,
+      "name": "潮汐冲击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 17,
+      "detail": "重击后进入低输出回合，可以提前防御或施加虚弱。",
+      "hits": 1,
+      "name": "潮汐冲击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 8,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "退潮",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得5护盾，下回合再次发动潮汐冲击。",
+      "hits": 0,
+      "name": "水流屏障",
+      "shield": 5,
+      "type": "block",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 17,
+      "detail": "重击后进入低输出回合，可以提前防御或施加虚弱。",
+      "hits": 1,
+      "name": "潮汐冲击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > skullgreymon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 9,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "骨爪",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "下一回合预定23伤害；可用重击或连续攻击打断。",
+      "hits": 0,
+      "name": "导弹锁定",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 23,
+      "detail": "本回合造成18直接生命伤害（0/18），或3张攻击牌命中生命（0/3），可取消重击。",
+      "hits": 1,
+      "name": "零式巡航导弹",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 9,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "骨爪",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "骨爪",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "下一回合预定23伤害；可用重击或连续攻击打断。",
+      "hits": 0,
+      "name": "导弹锁定",
+      "shield": 0,
+      "type": "buff",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 23,
+      "detail": "本回合造成18直接生命伤害（0/18），或3张攻击牌命中生命（0/3），可取消重击。",
+      "hits": 1,
+      "name": "零式巡航导弹",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 9,
+      "detail": "对搭档造成伤害。",
+      "hits": 1,
+      "name": "骨爪",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;
+
+exports[`expanded enemy intent characterization > vajramon keeps its complete turn and chapter matrix 1`] = `
+[
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "反击蓄能：本回合每张攻击牌命中生命，斩击每段伤害＋3（当前每段＋0，至多＋9）；多段命中只计一张。",
+      "hits": 2,
+      "name": "连续斩击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 0,
+      "detail": "获得14护盾；蓄力观察你的攻势。",
+      "hits": 0,
+      "name": "防御架势",
+      "shield": 14,
+      "type": "block",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "反击蓄能：本回合每张攻击牌命中生命，斩击每段伤害＋3（当前每段＋0，至多＋9）；多段命中只计一张。",
+      "hits": 2,
+      "name": "连续斩击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 0,
+    "intent": {
+      "damage": 6,
+      "detail": "反击蓄能：本回合每张攻击牌命中生命，斩击每段伤害＋3（当前每段＋0，至多＋9）；多段命中只计一张。",
+      "hits": 2,
+      "name": "连续斩击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "反击蓄能：本回合每张攻击牌命中生命，斩击每段伤害＋3（当前每段＋0，至多＋9）；多段命中只计一张。",
+      "hits": 2,
+      "name": "连续斩击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 1,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 0,
+      "detail": "获得14护盾；蓄力观察你的攻势。",
+      "hits": 0,
+      "name": "防御架势",
+      "shield": 14,
+      "type": "block",
+    },
+    "turn": 2,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "反击蓄能：本回合每张攻击牌命中生命，斩击每段伤害＋3（当前每段＋0，至多＋9）；多段命中只计一张。",
+      "hits": 2,
+      "name": "连续斩击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 3,
+  },
+  {
+    "chapter": 4,
+    "intent": {
+      "damage": 10,
+      "detail": "反击蓄能：本回合每张攻击牌命中生命，斩击每段伤害＋3（当前每段＋0，至多＋9）；多段命中只计一张。",
+      "hits": 2,
+      "name": "连续斩击",
+      "shield": 0,
+      "type": "attack",
+    },
+    "turn": 4,
+  },
+]
+`;

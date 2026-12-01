@@ -1,47 +1,21 @@
 import { lazy, Suspense, useCallback, useEffect, useReducer, useState } from 'react';
-import { Coins, Heart, Layers, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { GameModals } from './components/GameModals';
+import { HomeScreen } from './components/HomeScreen';
+import { offlineLabel } from './components/OfflineSettings';
+import { TopBar } from './components/TopBar';
 import { CHAPTERS } from './game/data';
 import { reduceGame } from './game/engine';
+import { commitImport } from './game/saveTransfer';
 import { loadSave, SAVE_KEY, writeSave } from './game/storage';
 import type { Action, Partner } from './game/types';
-import type { Pile } from './components/DeckViewer';
-import { DeckViewer } from './components/DeckViewer';
-import { EvolutionTree, EvolutionTracker } from './components/EvolutionTree';
-import { ItemCodex } from './components/ItemCodex';
-import { Modal } from './components/Modal';
-import { TopBar } from './components/TopBar';
-import type { ModalKind } from './components/TopBar';
-import { JourneySidebar } from './components/JourneySidebar';
-import { PartnerSidebar } from './components/PartnerSidebar';
-import { HelpView } from './components/HelpView';
-import { SettingsView } from './components/SettingsView';
-import { AbandonView } from './components/AbandonView';
 import { useBattleQueue } from './hooks/useBattleQueue';
-import { HomeScreen } from './components/HomeScreen';
-import { CampView, ShopView, RewardView } from './components/JourneyScreens';
-import { StoryEventView } from './components/StoryEvent';
-import { BattleScreen } from './screens/BattleScreen';
-import { BlessingScreen } from './screens/BlessingScreen';
-import { RestScreen } from './screens/RestScreen';
-import { TreasureScreen } from './screens/TreasureScreen';
-import { EvolutionScreen } from './screens/EvolutionScreen';
-import { ResultScreen } from './screens/ResultScreen';
+import { useGamePanels } from './hooks/useGamePanels';
 import { activateUpdate, dismissUpdate, ensureSingleWindow, useOffline } from './pwa/offline';
-import { offlineLabel } from './components/OfflineSettings';
-import { commitImport } from './game/saveTransfer';
+import { GameScreen } from './screens/GameScreen';
 
 const SupportCutIn = lazy(() =>
   import('./components/SupportCutIn').then((module) => ({ default: module.SupportCutIn })),
-);
-const ExplorationMap = lazy(() =>
-  import('./components/ExplorationMap').then((module) => ({ default: module.ExplorationMap })),
-);
-
-const CollectionView = lazy(() =>
-  import('./components/CollectionView').then((module) => ({ default: module.CollectionView })),
-);
-const Codex = lazy(() =>
-  import('./components/Codex').then((module) => ({ default: module.Codex })),
 );
 
 export default function App() {
@@ -57,14 +31,9 @@ function GameApp({ onRestored }: { onRestored: () => void }) {
     initial.save.run && initial.save.run.screen !== 'result' ? 'game' : 'home',
   );
   const [homePartner, setHomePartner] = useState<Partner>(initial.save.run?.partner ?? 'guilmon');
-  const [modal, setModal] = useState<ModalKind | null>(null);
-  // 从图鉴跳转进化树时定位到该形态；关闭弹窗后清除。
-  const [treeForm, setTreeForm] = useState<string | null>(null);
-  const [deckPile, setDeckPile] = useState<Pile>('deck');
+  const { modal, treeForm, deckPile, setModal, closeModal, openDeck, openTree } = useGamePanels();
   const [audio] = useState<{ current: AudioContext | null }>(() => ({ current: null }));
-  const r = state.run,
-    b = r?.battle;
-  const isActive = !!r && r.screen !== 'result';
+  const run = state.run;
   const offline = useOffline();
   const [offlineNoticeDismissed, setOfflineNoticeDismissed] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -106,7 +75,8 @@ function GameApp({ onRestored }: { onRestored: () => void }) {
   );
   const { motion, floatingNumber, battleBusy, queueAction, supportCutIn, finishSupportCutIn } =
     useBattleQueue(state, dispatch, send);
-  const transferLocked = r?.screen === 'battle' || battleBusy;
+  const transferLocked = run?.screen === 'battle' || battleBusy;
+
   async function updateGame() {
     if (transferLocked || updating) return;
     setUpdating(true);
@@ -123,6 +93,7 @@ function GameApp({ onRestored }: { onRestored: () => void }) {
       setUpdating(false);
     }
   }
+
   async function restoreGame(raw: string, expectedRaw: string | null) {
     if (transferLocked || updating) throw new Error('请在战斗结束后导入存档。');
     await ensureSingleWindow();
@@ -143,15 +114,8 @@ function GameApp({ onRestored }: { onRestored: () => void }) {
     }
     send({ type: 'start', partner });
   }
-  const chapter = r ? CHAPTERS[Math.floor(r.row / r.chapterRows)] : CHAPTERS[0];
-  const closeModal = useCallback(() => {
-    setModal(null);
-    setTreeForm(null);
-  }, []);
-  function openDeck(pile: Pile = 'deck') {
-    setDeckPile(pile);
-    setModal('deck');
-  }
+
+  const chapter = run ? CHAPTERS[Math.floor(run.row / run.chapterRows)] : CHAPTERS[0];
 
   return (
     <div className="app-shell">
@@ -161,7 +125,7 @@ function GameApp({ onRestored }: { onRestored: () => void }) {
         </Suspense>
       )}
       <TopBar
-        showDeck={screen === 'home' && !!r}
+        showDeck={screen === 'home' && !!run}
         partnerCount={state.meta.partners.length}
         onHome={() => setScreen('home')}
         onOpenDeck={() => openDeck()}
@@ -230,7 +194,7 @@ function GameApp({ onRestored }: { onRestored: () => void }) {
       )}
       {screen === 'home' ? (
         <HomeScreen
-          run={r}
+          run={run}
           meta={state.meta}
           partner={homePartner}
           onSelect={setHomePartner}
@@ -239,178 +203,44 @@ function GameApp({ onRestored }: { onRestored: () => void }) {
           onOpen={(panel) => (panel === 'deck' ? openDeck() : setModal(panel))}
         />
       ) : (
-        r && (
-          <main className="game-layout">
-            <JourneySidebar
-              run={r}
-              onTree={() => setModal('tree')}
-              onHome={() => setScreen('home')}
-            />
-            <section className={`game-main ${r.screen === 'battle' ? 'is-battle' : ''}`}>
-              <div className="run-status">
-                <div className="status-chapter">
-                  <span className="eyebrow">CHAPTER 0{Math.floor(r.row / r.chapterRows) + 1}</span>
-                  <b>{r.screen === 'battle' ? `第 ${b?.turn ?? 1} 回合` : chapter.name}</b>
-                </div>
-                <div className="run-resources">
-                  <span title="生命">
-                    <Heart size={16} />
-                    {r.hp}
-                    <small>/{r.maxHp}</small>
-                  </span>
-                  <span title="金币">
-                    <Coins size={16} />
-                    {r.gold}
-                  </span>
-                  <button aria-label="查看牌组" onClick={() => openDeck()}>
-                    <Layers size={17} />
-                    <span>卡组</span> {r.deck.length}
-                  </button>
-                </div>
-              </div>
-              <EvolutionTracker run={r} meta={state.meta} onOpen={() => setModal('tree')} />
-              {r.screen === 'map' && (
-                <Suspense
-                  fallback={
-                    <p className="modal-note" role="status">
-                      正在加载探索地图…
-                    </p>
-                  }
-                >
-                  <ExplorationMap
-                    run={r}
-                    onEnter={(id) => send({ type: 'node', id })}
-                    onTree={() => setModal('tree')}
-                  />
-                </Suspense>
-              )}
-              {r.screen === 'battle' && b && (
-                <BattleScreen
-                  run={r}
-                  battle={b}
-                  theme={chapter.theme}
-                  motion={motion}
-                  battleBusy={battleBusy}
-                  queueAction={queueAction}
-                  send={send}
-                  openDeck={openDeck}
-                  onHelp={() => setModal('help')}
-                />
-              )}
-              {r.screen === 'reward' && r.reward && (
-                <RewardView key={r.currentNode?.id} run={r} meta={state.meta} onAction={send} />
-              )}
-              {r.screen === 'blessing' && <BlessingScreen run={r} send={send} />}
-              {r.screen === 'camp' && <CampView key={r.currentNode?.id} run={r} onAction={send} />}
-              {r.screen === 'rest' && <RestScreen run={r} send={send} />}
-              {r.screen === 'shop' && <ShopView key={r.currentNode?.id} run={r} onAction={send} />}
-              {r.screen === 'event' && (
-                <StoryEventView key={r.currentNode?.id} run={r} meta={state.meta} onAction={send} />
-              )}
-              {r.screen === 'treasure' && <TreasureScreen run={r} send={send} />}
-              {r.screen === 'evolution' && (
-                <EvolutionScreen run={r} meta={state.meta} send={send} onDeck={() => openDeck()} />
-              )}
-              {r.screen === 'result' && (
-                <ResultScreen
-                  run={r}
-                  onHome={() => setScreen('home')}
-                  onCollection={() => setModal('collection')}
-                />
-              )}
-            </section>
-            <PartnerSidebar
-              run={r}
-              saveError={saveError}
-              onCollection={() => setModal('collection')}
-            />
-          </main>
+        run && (
+          <GameScreen
+            run={run}
+            meta={state.meta}
+            chapterName={chapter.name}
+            chapterTheme={chapter.theme}
+            saveError={saveError}
+            motion={motion}
+            battleBusy={battleBusy}
+            queueAction={queueAction}
+            send={send}
+            openDeck={openDeck}
+            onHelp={() => setModal('help')}
+            onTree={() => openTree()}
+            onHome={() => setScreen('home')}
+            onCollection={() => setModal('collection')}
+          />
         )
       )}
-      {modal === 'deck' && r && (
-        <Modal title={`卡组与牌堆 · ${r.deck.length} 张`} onClose={closeModal} wide>
-          <DeckViewer key={deckPile} run={r} initialPile={deckPile} />
-        </Modal>
-      )}
-      {modal === 'collection' && (
-        <Modal title="扫描与伙伴图鉴" onClose={closeModal}>
-          <Suspense
-            fallback={
-              <p className="modal-note" role="status">
-                正在加载伙伴图鉴…
-              </p>
-            }
-          >
-            <CollectionView run={r} meta={state.meta} send={send} onTree={() => setModal('tree')} />
-          </Suspense>
-        </Modal>
-      )}
-      {modal === 'items' && (
-        <Modal title="道具图鉴" onClose={closeModal} wide>
-          <ItemCodex run={isActive ? r : null} />
-        </Modal>
-      )}
-      {modal === 'codex' && (
-        <Modal title="数码图鉴" onClose={closeModal} wide>
-          <Suspense
-            fallback={
-              <p className="modal-note" role="status">
-                正在加载数码图鉴…
-              </p>
-            }
-          >
-            <Codex
-              meta={state.meta}
-              run={isActive ? r : null}
-              onOpenTree={(form) => {
-                setTreeForm(form);
-                setModal('tree');
-              }}
-            />
-          </Suspense>
-        </Modal>
-      )}
-      {modal === 'tree' && (
-        <Modal title="进化路线与条件" onClose={closeModal} wide>
-          <EvolutionTree
-            key={treeForm ?? 'tree'}
-            run={isActive ? r : null}
-            initialPartner={homePartner}
-            initialForm={treeForm ?? undefined}
-            meta={state.meta}
-            onAction={send}
-          />
-        </Modal>
-      )}
-      {modal === 'help' && (
-        <Modal title="驯兽师手册" onClose={closeModal}>
-          <HelpView />
-        </Modal>
-      )}
-      {modal === 'settings' && (
-        <Modal title="旅途设置" onClose={closeModal}>
-          <SettingsView
-            state={state}
-            send={send}
-            locked={transferLocked}
-            updating={updating}
-            onUpdate={() => void updateGame()}
-            onRestore={restoreGame}
-          />
-        </Modal>
-      )}
-      {modal === 'abandon' && (
-        <Modal title="结束这段旅途？" onClose={closeModal}>
-          <AbandonView
-            onCancel={closeModal}
-            onConfirm={() => {
-              send({ type: 'abandon' });
-              setModal(null);
-              setScreen('home');
-            }}
-          />
-        </Modal>
-      )}
+      <GameModals
+        modal={modal}
+        state={state}
+        homePartner={homePartner}
+        treeForm={treeForm}
+        deckPile={deckPile}
+        transferLocked={transferLocked}
+        updating={updating}
+        send={send}
+        onClose={closeModal}
+        onOpenTree={openTree}
+        onUpdate={() => void updateGame()}
+        onRestore={restoreGame}
+        onAbandon={() => {
+          send({ type: 'abandon' });
+          setModal(null);
+          setScreen('home');
+        }}
+      />
     </div>
   );
 }

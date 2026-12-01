@@ -1,30 +1,21 @@
-export type Partner = 'guilmon' | 'renamon' | 'terriermon' | 'impmon';
-export type Branch =
-  | 'duke'
-  | 'megidra'
-  | 'sakuya'
-  | 'kuzuha'
-  | 'chaos'
-  | 'saint'
-  | 'blacksaint'
-  | 'gluttony'
-  | 'blast'
-  | 'venom'
-  | 'belial';
-export type Screen =
-  | 'map'
-  | 'battle'
-  | 'reward'
-  | 'camp'
-  | 'shop'
-  | 'event'
-  | 'treasure'
-  | 'evolution'
-  | 'blessing'
-  | 'result'
-  | 'rest';
-export type NodeKind =
-  'battle' | 'elite' | 'boss' | 'camp' | 'shop' | 'event' | 'treasure' | 'evolution';
+import type {
+  Metric as SchemaMetric,
+  PersistedActivity,
+  PersistedBattle,
+  PersistedCard,
+  PersistedEnemy,
+  PersistedEnemyModifier,
+  PersistedMapNode,
+  PersistedMeta,
+  PersistedReward,
+  PersistedRun,
+  PersistedSave,
+} from './saveSchema';
+
+export type Partner = PersistedRun['partner'];
+export type Branch = NonNullable<PersistedRun['branch']>;
+export type Screen = PersistedRun['screen'];
+export type NodeKind = PersistedMapNode['kind'];
 export type CardKind = 'attack' | 'skill' | 'power' | 'status';
 export type Special =
   | 'detonate'
@@ -136,13 +127,7 @@ export interface CardDef {
 }
 // 强化存放最终数值，不再通过卡牌类型推断减费或逐段增伤。
 export type CardUpgrade = Partial<Omit<CardDef, 'upgrade'>> & { text: string };
-export interface Card {
-  uid: string;
-  id: string;
-  upgraded: boolean;
-  temporary?: boolean;
-  copied?: boolean;
-}
+export type Card = PersistedCard;
 export interface EnemyDef {
   id: string;
   name: string;
@@ -165,30 +150,7 @@ export interface EnemyDef {
   guard?: boolean;
   onDeath?: 'explode' | 'rally';
 }
-export interface Enemy {
-  uid: string;
-  id: string;
-  hp: number;
-  maxHp: number;
-  block: number;
-  burn: number;
-  mark: number;
-  strength: number;
-  weakened: number;
-  vulnerable?: number;
-  opening: boolean;
-  stagger: number;
-  devour?: number;
-  effectiveAttacks?: number;
-  armorBroken?: boolean;
-  summons?: number;
-  summonedTurn?: number;
-  summonedBy?: string;
-  rogue?: boolean;
-  deathDone?: boolean;
-  phaseOffset?: number;
-  damageScale?: number;
-}
+export type Enemy = PersistedEnemy;
 export interface Intent {
   name: string;
   type: 'attack' | 'block' | 'debuff' | 'buff' | 'heal';
@@ -207,163 +169,41 @@ export interface Intent {
   summon?: string[];
   pierce?: boolean;
 }
-export interface BattleNumber {
-  target: string | 'player';
-  kind: 'damage' | 'heal';
-  amount: number;
-}
-export type Metric =
-  | 'attacks'
-  | 'defenses'
-  | 'skills'
-  | 'fire'
-  | 'marks'
-  | 'detonations'
-  | 'markBursts'
-  | 'selfCosts'
-  | 'heals'
-  | 'copies'
-  | 'weakens'
-  | 'combos'
-  | 'burnKills'
-  | 'charges'
-  | 'cannonShots'
-  | 'kills'
-  | 'devourSpent'
-  | 'bigTurns';
-export interface Activity {
+export type BattleNumber = PersistedBattle['feedback'][number];
+export type Metric = SchemaMetric;
+// 运行时的活动统计允许只记录已发生的指标，不要求持久化 Schema 推导出完整字典。
+export type Activity = Omit<PersistedActivity, 'counts'> & {
   counts: Partial<Record<Metric, number>>;
-  cards: Record<string, number>;
-}
-export interface Battle {
+};
+export type Battle = Omit<PersistedBattle, 'activity' | 'startActivity'> & {
   activity: Activity;
   startActivity: Activity;
-  selfCostThisTurn: boolean;
-  countedKills: string[];
-  enemies: Enemy[];
-  hand: Card[];
-  draw: Card[];
-  discard: Card[];
-  exhaust: Card[];
-  turn: number;
-  enemyTurnIndex: number | null;
-  energy: number;
-  block: number;
-  sync: number;
-  syncThisTurn: number;
-  burst: number;
-  burstUsed: boolean;
-  supportUsed: boolean;
-  strength: number;
-  charge: number;
-  played: number;
-  skillsPlayed: number;
-  attacks: number;
-  attackPlays: number;
-  nextAttackBonus: number;
-  nextAttackHits: number;
-  cannonGuardUsed: boolean;
-  copyUses: number;
-  burnFollowupUsed: boolean;
-  burned: boolean;
-  marked: boolean;
-  defended: boolean;
-  weakenedThisTurn: boolean;
-  markedThisTurn: boolean;
-  markBurstThisTurn: boolean;
-  devour: number;
-  // 噬能光环提供的上限加成（基础上限 6）
-  devourCapBonus: number;
-  log: string[];
-  feedback: BattleNumber[];
-}
-export interface EnemyModifier {
-  hpScale?: number;
-  damageScale?: number;
-  phaseOffset?: number;
-}
-export interface MapNode {
-  id: string;
-  row: number;
-  lane: number;
-  kind: NodeKind;
-  label: string;
-  enemies: string[];
-  enemyModifiers?: EnemyModifier[];
-  next: string[];
-  encounterId?: string;
-  eventId?: string;
-}
-export interface Reward {
-  cards: string[];
-  gold: number;
-  scans: { id: string; before: number; after: number }[];
-  relic?: string;
-  gains?: string[];
-  unlocks?: string[];
-}
-export interface Run {
+};
+export type EnemyModifier = PersistedEnemyModifier;
+export type MapNode = PersistedMapNode;
+export type Reward = PersistedReward;
+export type Run = Omit<
+  PersistedRun,
+  'activity' | 'battle' | 'shopRelicStock' | 'bonuses' | 'eventResolved' | 'spotlight'
+> & {
   activity: Activity;
-  victories: number;
-  bosses: number;
-  formHistory: string[];
-  evolutionTarget: string | null;
-  evolutionReturn: 'node' | 'camp';
-  legacyEvolution: boolean;
-  bonuses: string[];
-  partner: Partner;
-  form: string;
-  stage: number;
-  branch: Branch | null;
-  training: 'attack' | 'defense';
-  inherit: 'ember' | 'ward' | 'seal' | 'flow';
-  hp: number;
-  maxHp: number;
-  gold: number;
-  deck: Card[];
-  relics: string[];
-  blessing: string;
-  support: string;
-  potions: number;
-  rng: number;
-  seq: number;
-  row: number;
-  chapterRows: number;
-  nodes: MapNode[][];
-  path: string[];
-  screen: Screen;
-  currentNode: MapNode | null;
   battle: Battle | null;
-  reward: Reward | null;
-  shopStock: string[];
+  /** 当前运行时始终提供货架；仅旧存档输入允许缺省。 */
   shopRelicStock: string[];
-  shopBought: string[];
-  shopRemoved: boolean;
+  bonuses: string[];
   /** 回响信号已结算，保留结果页面直到选择离开 */
   eventResolved?: boolean;
   /** 进化后获得的新卡 uid，下一场战斗洗入抽牌堆前半段后清空 */
   spotlight?: string[];
-  supportSpent: boolean;
-  evolved: number;
-  won: boolean;
-  kills: number;
-  damageDealt: number;
-  message: string;
-}
-export interface Meta {
+};
+export type Meta = Omit<PersistedMeta, 'unlockedRoutes'> & {
   unlockedRoutes: string[];
-  scans: Record<string, number>;
-  partners: string[];
-  games: number;
-  wins: number;
-  discovered: string[];
-}
-export interface Save {
+};
+export type Save = Omit<PersistedSave, 'version' | 'meta' | 'run'> & {
   version: 3;
   meta: Meta;
   run: Run | null;
-  settings: { reducedMotion: boolean; sound: boolean };
-}
+};
 export type Action =
   | { type: 'start'; partner: Partner; seed?: number }
   | { type: 'node'; id: string }

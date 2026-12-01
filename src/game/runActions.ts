@@ -6,8 +6,9 @@ import {
   evolutionCardGains,
   evolutionStatus,
   hasEvolutionOpportunity,
+  isLegacyEvolution,
 } from './evolution';
-import { applyEvent } from './events';
+import { applyEvent, eventShowsResult, storyEventFor } from './events';
 import { availableNodes } from './map';
 import { makeCard } from './random';
 import type { Action, Run, Save } from './types';
@@ -148,11 +149,7 @@ export function eventAction(s: Save, action: Extract<Action, { type: 'event' }>)
   const meta = s.meta;
   if (r.eventResolved) return false;
   if (!applyEvent(r, meta, action.choice, action.uid)) return false;
-  if (
-    r.currentNode?.eventId === 'echo' ||
-    (r.currentNode?.eventId === 'shelter' && action.choice === 'risk')
-  )
-    r.eventResolved = true;
+  if (eventShowsResult(storyEventFor(r), action.choice)) r.eventResolved = true;
   else finishNode(r);
   return true;
 }
@@ -176,12 +173,7 @@ export function evolveAction(s: Save, action: Extract<Action, { type: 'evolve' }
     (action.branch ? BRANCHES[action.branch].art : PARTNERS[r.partner].forms[r.stage + 1]);
   const d = EVOLUTIONS[form];
   if (!d) return false;
-  const legacy =
-    r.legacyEvolution &&
-    r.stage === 2 &&
-    d.partner === r.partner &&
-    d.stage === 3 &&
-    ['dukemon', 'megidramon', 'sakuyamon', 'kuzuhamon'].includes(form);
+  const legacy = isLegacyEvolution(r, form);
   if (!evolutionStatus(r, meta, form).ready && !legacy) return false;
   const gains = evolutionCardGains(r, form);
   r.deck.forEach((c) => {
@@ -197,18 +189,9 @@ export function evolveAction(s: Save, action: Extract<Action, { type: 'evolve' }
   r.training = action.training ?? r.training;
   if (action.inherit && inheritanceOptions(r.partner).includes(action.inherit))
     r.inherit = action.inherit;
-  if (
-    form === 'dukemon' &&
-    (r.activity.counts.defenses ?? 0) >= 12 &&
-    !r.bonuses.includes('holyward')
-  )
-    r.bonuses.push('holyward');
-  if (
-    form === 'sakuyamon' &&
-    (r.activity.counts.markBursts ?? 0) >= 6 &&
-    !r.bonuses.includes('ritual')
-  )
-    r.bonuses.push('ritual');
+  for (const bonus of d.bonuses ?? [])
+    if ((r.activity.counts[bonus.metric] ?? 0) >= bonus.goal && !r.bonuses.includes(bonus.id))
+      r.bonuses.push(bonus.id);
   r.formHistory.push(form);
   if (!meta.discovered.includes(form)) meta.discovered.push(form);
   if (r.evolutionTarget && (EVOLUTIONS[r.evolutionTarget]?.stage ?? 0) <= r.stage)

@@ -642,21 +642,8 @@ function spendDevour(r: Run, cap: number) {
   b.devour -= spent;
   return spent;
 }
-export function playCard(r: Run, meta: Meta, uid: string, target?: string, copyUid?: string) {
-  const b = r.battle;
-  if (!b) return;
-  const index = b.hand.findIndex((c) => c.uid === uid);
-  if (index < 0) return;
-  const c = b.hand[index],
-    d = cardDefinition(c);
-  const cost = playCost(r, c);
-  if (cost > b.energy) return;
-  const copies = d.special === 'copy' ? copyCandidates(b.hand, uid) : [];
-  const original = d.copyChoice ? copies.find((card) => card.uid === copyUid) : copies[0];
-  if (d.special === 'copy' && b.copyUses >= MAX_COPIES_PER_TURN) return;
-  if (d.copyChoice && !original) return;
-  const chosen = cardTarget(r, d, target);
-  if (needsTarget(d) && !chosen) return;
+function consumeAndTrackCard(r: Run, c: Card, d: CardDef, index: number, cost: number) {
+  const b = r.battle!;
   b.energy -= cost;
   b.hand.splice(index, 1);
   if (d.kind === 'attack') {
@@ -682,33 +669,36 @@ export function playCard(r: Run, meta: Meta, uid: string, target?: string, copyU
     b.syncThisTurn++;
   }
   log(b, `${d.name}${c.upgraded ? '＋' : ''}`);
-
-  let tacticalBonus = d.kind === 'attack' && d.damage ? b.nextAttackBonus : 0;
-  if (tacticalBonus) b.nextAttackBonus = 0;
-  // 风压推进：本回合下一张攻击牌增加段数，使用后消耗。
-  const windupSpent = d.kind === 'attack' && d.damage ? b.nextAttackHits : 0;
-  if (windupSpent) b.nextAttackHits = 0;
-  // 深渊龙枪：本回合此前已自损过则追加伤害（先于本牌的自损结算判定）。
-  const priorSelfCost = b.selfCostThisTurn;
-  // 自损返还：记录出牌前已阵亡敌人数与实际自损量，结算后若新增击杀则返还。
-  const deadBefore = d.refundSelfCostOnKill ? b.enemies.filter((e) => e.hp <= 0).length : 0;
-  let selfCostRefund = 0;
-  if (d.special === 'sacrifice') {
-    const before = r.hp;
-    r.hp = Math.max(0, r.hp - 3);
-    if (d.refundSelfCostOnKill) selfCostRefund = before - r.hp;
-    b.feedback.push({ target: 'player', kind: 'damage', amount: before - r.hp });
-    count(r, 'selfCosts');
-    if (!b.selfCostThisTurn) {
-      fire(r, (h, cx) => h.onFirstSelfCost?.(cx));
-      b.selfCostThisTurn = true;
-    }
-    if (!r.hp) {
-      b.exhaust.push(c);
-      resolve(r, meta);
-      return;
-    }
+}
+interface SelfCostResult {
+  deadBefore: number;
+  refund: number;
+}
+function applySelfCost(r: Run, meta: Meta, c: Card, d: CardDef): SelfCostResult | null {
+  const b = r.battle!;
+  const result: SelfCostResult = {
+    deadBefore: d.refundSelfCostOnKill ? b.enemies.filter((e) => e.hp <= 0).length : 0,
+    refund: 0,
+  };
+  if (d.special !== 'sacrifice') return result;
+  const before = r.hp;
+  r.hp = Math.max(0, r.hp - 3);
+  if (d.refundSelfCostOnKill) result.refund = before - r.hp;
+  b.feedback.push({ target: 'player', kind: 'damage', amount: before - r.hp });
+  count(r, 'selfCosts');
+  if (!b.selfCostThisTurn) {
+    fire(r, (h, cx) => h.onFirstSelfCost?.(cx));
+    b.selfCostThisTurn = true;
   }
+  if (!r.hp) {
+    b.exhaust.push(c);
+    resolve(r, meta);
+    return null;
+  }
+  return result;
+}
+function applyPlayerResources(r: Run, d: CardDef) {
+  const b = r.battle!;
   if (d.shield) {
     count(r, 'defenses');
     let shield = d.shield;
@@ -749,6 +739,9 @@ export function playCard(r: Run, meta: Meta, uid: string, target?: string, copyU
     gainDevour(b, gain);
     log(b, `噬能光环 · 噬能上限＋2，噬能 ＋${gain}（当前 ${b.devour}）`);
   }
+}
+function applyUtilityEffects(r: Run, d: CardDef, original?: Card) {
+  const b = r.battle!;
   if (d.special === 'copy' && original && b.hand.length < 8) {
     b.copyUses++;
     b.hand.push({ ...makeCard(r, original.id, original.upgraded, true), copied: true });
@@ -758,12 +751,10 @@ export function playCard(r: Run, meta: Meta, uid: string, target?: string, copyU
     b.hand = b.hand.filter((x) => CARDS[x.id].kind !== 'status');
     b.exhaust.push(...faults);
   }
-  // 谢幕回旋：本回合已打出攻击牌则返还 1 行动力。
   if (d.special === 'spinstep' && b.attackPlays > 0) {
     b.energy++;
     log(b, '谢幕回旋 · 行动力＋1');
   }
-  // 风压推进：本回合下一张攻击牌段数增加。
   if (d.windupHits) {
     const n = d.windupHits;
     b.nextAttackHits += n;
@@ -773,11 +764,64 @@ export function playCard(r: Run, meta: Meta, uid: string, target?: string, copyU
     b.nextAttackBonus += d.nextAttackBonus;
     log(b, `${d.name} · 本回合下一张攻击牌总伤害＋${d.nextAttackBonus}（只加一次）`);
   }
-  // 式神·饭纲：本回合式神已苏醒（第二张技能牌起）则再抽 1 张。
   if (d.special === 'izuna' && b.skillsPlayed >= 2) {
     draw(r, 1);
     log(b, '式神·饭纲 · 式神呼应，再抽 1 张牌');
   }
+}
+function resolveCardHit(
+  r: Run,
+  e: Enemy,
+  d: CardDef,
+  baseDamage: number,
+  extraDamage: number,
+  tacticalBonus: number,
+  pursuit: number,
+  hitIndex: number,
+) {
+  hit(
+    r,
+    e,
+    baseDamage +
+      extraDamage +
+      tacticalBonus +
+      pursuit +
+      sum(r, (hx, cx) => hx.hitBonusVsWeakened?.(cx, e, d)) +
+      (e.burn > 0 ? (d.burningBonus ?? 0) : 0) +
+      (d.executeBonus && e.hp * 2 < e.maxHp ? d.executeBonus : 0),
+    true,
+    hitIndex,
+  );
+}
+export function playCard(r: Run, meta: Meta, uid: string, target?: string, copyUid?: string) {
+  const b = r.battle;
+  if (!b) return;
+  const index = b.hand.findIndex((c) => c.uid === uid);
+  if (index < 0) return;
+  const c = b.hand[index],
+    d = cardDefinition(c);
+  const cost = playCost(r, c);
+  if (cost > b.energy) return;
+  const copies = d.special === 'copy' ? copyCandidates(b.hand, uid) : [];
+  const original = d.copyChoice ? copies.find((card) => card.uid === copyUid) : copies[0];
+  if (d.special === 'copy' && b.copyUses >= MAX_COPIES_PER_TURN) return;
+  if (d.copyChoice && !original) return;
+  const chosen = cardTarget(r, d, target);
+  if (needsTarget(d) && !chosen) return;
+  consumeAndTrackCard(r, c, d, index, cost);
+
+  let tacticalBonus = d.kind === 'attack' && d.damage ? b.nextAttackBonus : 0;
+  if (tacticalBonus) b.nextAttackBonus = 0;
+  // 风压推进：本回合下一张攻击牌增加段数，使用后消耗。
+  const windupSpent = d.kind === 'attack' && d.damage ? b.nextAttackHits : 0;
+  if (windupSpent) b.nextAttackHits = 0;
+  // 深渊龙枪：本回合此前已自损过则追加伤害（先于本牌的自损结算判定）。
+  const priorSelfCost = b.selfCostThisTurn;
+  // 自损返还：记录出牌前已阵亡敌人数与实际自损量，结算后若新增击杀则返还。
+  const selfCost = applySelfCost(r, meta, c, d);
+  if (!selfCost) return;
+  applyPlayerResources(r, d);
+  applyUtilityEffects(r, d, original);
   let bonus = b.charge > 0 ? (d.chargedDamage ?? 0) : 0;
   if (d.special === 'shieldhit') bonus += Math.floor(b.block / (d.shieldDiv ?? 2));
   if (d.shieldSpend) {
@@ -869,18 +913,7 @@ export function playCard(r: Run, meta: Meta, uid: string, target?: string, copyU
       const t =
         h === 0 && chosen && chosen.hp > 0 ? chosen : alive[Math.floor(rand(r) * alive.length)];
       const hpBefore = t.hp;
-      hit(
-        r,
-        t,
-        segBase +
-          followup(t) +
-          (h === 0 ? tacticalBonus : 0) +
-          sum(r, (hx, cx) => hx.hitBonusVsWeakened?.(cx, t, d)) +
-          (t.burn > 0 ? (d.burningBonus ?? 0) : 0) +
-          (d.executeBonus && t.hp * 2 < t.maxHp ? d.executeBonus : 0),
-        true,
-        h,
-      );
+      resolveCardHit(r, t, d, segBase, 0, h === 0 ? tacticalBonus : 0, followup(t), h);
       if (t.hp < hpBefore) struck.add(t);
     }
     if (d.kind === 'attack')
@@ -891,7 +924,6 @@ export function playCard(r: Run, meta: Meta, uid: string, target?: string, copyU
     const hpBefore = e.hp;
     let pursuit = followup(e);
     let extra = bonus;
-    extra += sum(r, (h, cx) => h.hitBonusVsWeakened?.(cx, e, d));
     if (d.special === 'detonate') {
       extra += e.burn * 3;
       if (e.burn > 0) detonated = true;
@@ -919,19 +951,7 @@ export function playCard(r: Run, meta: Meta, uid: string, target?: string, copyU
     }
     if (d.damage)
       for (let h = 0; h < (d.hits ?? 1) + devourHitsSpent + windupSpent && e.hp > 0; h++) {
-        hit(
-          r,
-          e,
-          d.damage +
-            chargeSegSpent +
-            extra +
-            tacticalBonus +
-            pursuit +
-            (e.burn > 0 ? (d.burningBonus ?? 0) : 0) +
-            (d.executeBonus && e.hp * 2 < e.maxHp ? d.executeBonus : 0),
-          true,
-          h,
-        );
+        resolveCardHit(r, e, d, d.damage + chargeSegSpent, extra, tacticalBonus, pursuit, h);
         tacticalBonus = 0;
         pursuit = 0;
       }
@@ -977,9 +997,9 @@ export function playCard(r: Run, meta: Meta, uid: string, target?: string, copyU
     if (d.killDraw) draw(r, d.killDraw);
   }
   // 自损返还：本牌新增击杀则返还本牌的自损生命。
-  if (selfCostRefund && b.enemies.filter((e) => e.hp <= 0).length > deadBefore) {
+  if (selfCost.refund && b.enemies.filter((e) => e.hp <= 0).length > selfCost.deadBefore) {
     const before = r.hp;
-    r.hp = Math.min(r.maxHp, r.hp + selfCostRefund);
+    r.hp = Math.min(r.maxHp, r.hp + selfCost.refund);
     if (r.hp > before) b.feedback.push({ target: 'player', kind: 'heal', amount: r.hp - before });
     log(b, `${d.name} · 击败敌人，返还自损生命`);
   }

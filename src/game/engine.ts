@@ -224,10 +224,7 @@ function runAction(state: Save, action: Action): Save {
   }
   if (
     action.type === 'continue' &&
-    (['treasure', 'shop', 'camp'].includes(r.screen) ||
-      (r.screen === 'event' &&
-        ['echo', 'shelter'].includes(r.currentNode?.eventId ?? '') &&
-        r.eventResolved))
+    (['treasure', 'shop', 'camp'].includes(r.screen) || (r.screen === 'event' && r.eventResolved))
   )
     finishNode(r);
   if (action.type === 'camp' && r.screen === 'camp') campAction(s, action);

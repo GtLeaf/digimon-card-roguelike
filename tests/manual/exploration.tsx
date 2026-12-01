@@ -2,9 +2,10 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ExplorationMap } from '../../src/components/ExplorationMap';
-import { CampView, RewardView } from '../../src/components/JourneyScreens';
 import { StoryEventView } from '../../src/components/StoryEvent';
+import { CampView } from '../../src/screens/CampScreen';
 import { EvolutionScreen } from '../../src/screens/EvolutionScreen';
+import { RewardView } from '../../src/screens/RewardScreen';
 import { RestScreen } from '../../src/screens/RestScreen';
 import { emptySave, makeRun, reduceGame } from '../../src/game/engine';
 import { EVENTS } from '../../src/game/events';

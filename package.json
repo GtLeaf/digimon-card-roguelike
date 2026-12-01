@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "test:offline": "npm run build -- --outDir .pwa-check/dist --base=/digimon-card-roguelike/ && node tools/test_offline.mjs",
     "audit:balance": "node tools/audit_card_balance.mjs",
     "audit:journeys": "node tools/simulate_balance.mjs",

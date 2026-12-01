@@ -75,6 +75,8 @@ describe('exploration path budgets', () => {
       }
       expect(templates.size).toBeGreaterThanOrEqual(4);
     },
+    // 穷举 500 个种子的完整五章路径；CI 并行负载下可能超过默认 5 秒。
+    30_000,
   );
 
   it('keeps the opening route and rejects adjacent, same-layer and skipped nodes without edges', () => {

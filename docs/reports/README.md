@@ -48,6 +48,6 @@ npm run audit:boss2 -- --baseline /path/to/frozen/model.mjs --label new-label --
 
 当前默认输出到本目录；新版本结果应使用新标签并注明规则版本。单次旅途冒烟不能替代大规模平衡验证。
 
-`audit:compare` 用于既有第二轮配对样本；`audit:guilmon` 依赖本地冻结基线和完全一致的策略。五章合并后策略与卡牌集合已变化，不能直接与旧样本生成有效对照，需要先重新冻结基线。旧入口 `scripts/cardAudit.ts` 现在只转发到唯一实际结算审核，不再生成独立静态评分。
+`audit:compare` 用于既有第二轮配对样本；`audit:guilmon` 依赖本地冻结基线和完全一致的策略。五章合并后策略与卡牌集合已变化，不能直接与旧样本生成有效对照，需要先重新冻结基线。旧入口 `scripts/cardAudit.ts` 已删除，统一使用 `npm run audit:balance`。
 
 `audit:boss2` 必须显式提供调整前冻结的 `model.mjs`，默认读取同目录 `source-hashes.json`，也可用 `--baseline-hashes` 指定。基线需包含工具使用的引擎、内容与旅途策略导出；非首领内容和策略必须一致。工具拒绝覆盖同名报告。现有有效报告保留生成时的源码哈希；之后的必填参数检查仅改善入口，不改写历史样本。

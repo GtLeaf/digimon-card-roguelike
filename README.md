@@ -60,10 +60,24 @@ npm run format:check
 npm run build
 ```
 
-`src/game/` 保存卡牌、敌人、进化配置、游戏引擎与存档逻辑；`src/components/`、`src/screens/` 保存界面；`tests/` 保存规则测试和独立浏览器验收页；`tools/`、`scripts/` 保存素材与平衡工具。审核产物统一写入 `docs/reports/`。
+### 代码结构
+
+| 目录 | 内容 |
+| --- | --- |
+| `src/game/` | 纯规则层，不引用界面代码：引擎入口 `engine.ts`（`reduceGame`）、旅途操作、地图、事件、进化、存档与平衡校准 |
+| `src/game/data/` | 静态数据：卡牌（`cards.ts`）、搭档与形态、敌人、装置与祝福、章节、立绘路径；统一从 `src/game/data` 引用 |
+| `src/game/battle/` | 战斗规则：通用结算与被动（`core.ts`）、敌人意图、开战、出牌、敌人回合、战斗结束、磁盘／支援／爆发；统一从 `src/game/battle` 引用 |
+| `src/App.tsx`、`src/app/` | 存档状态与界面切换；旅途三栏布局（`GameView`）、全局弹窗（`ModalHost`）、顶部提示与提示音 |
+| `src/screens/` | 整页界面：首页、战斗、奖励、商店、营地、休整、事件、宝箱、进化、祝福、结算 |
+| `src/components/` | 界面组件，按用途分为 `common/`（卡牌、精灵、弹窗、顶栏等）、`journey/`（地图、卡组、进化树、旅途面板与侧栏）、`codex/`（各图鉴）、`battle/`、`menu/`（设置、说明） |
+| `src/styles/` | 全局样式：`index.css` 按固定顺序引入基础重置与16个分片，顺序即层叠优先级；组件专属样式放在组件旁 |
+| `tests/` | 规则测试、测试辅助模拟器与 `tests/manual/` 独立浏览器验收页 |
+| `tools/` | 素材生成与平衡审核脚本，产物写入 `docs/reports/` |
+
+推送到 `main` 时，CI 先运行类型检查、lint、格式检查与全部测试，全部通过后才构建发布。
 
 ## 发布到 GitHub Pages
 
-在仓库的 Settings → Pages 中，将 Build and deployment 的 Source 设为 **GitHub Actions**。推送到 `main` 后，`.github/workflows/deploy.yml` 会安装依赖、按 `/digimon-card-roguelike/` 路径构建，并发布 `dist/`。可在 Actions 页面查看部署结果；不要选择从 `main` 根目录直接发布，那里是需要构建的源码。
+在仓库的 Settings → Pages 中，将 Build and deployment 的 Source 设为 **GitHub Actions**。推送到 `main` 后，`.github/workflows/deploy.yml` 会安装依赖、运行检查与测试，通过后按 `/digimon-card-roguelike/` 路径构建，并发布 `dist/`。可在 Actions 页面查看部署结果；不要选择从 `main` 根目录直接发布，那里是需要构建的源码。
 
 原始素材保留在 `assets/`，运行时素材位于 `public/`；第三方原始 README 和校验文件保留在素材包内。[来源声明](public/THIRD_PARTY_NOTICES.txt) 随正式构建提供。

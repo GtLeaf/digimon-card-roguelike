@@ -103,7 +103,7 @@ try {
   const out = join(root, 'docs/reports');
   await mkdir(out, { recursive: true });
   const sourceHashes = {};
-  for (const f of ['src/game/battle.ts', 'src/game/enemyRules.ts', 'src/game/encounters.ts', 'src/game/world.ts', 'src/game/data.ts', 'src/game/cardUpgrades.ts']) sourceHashes[f] = createHash('sha256').update(await readFile(join(root, f))).digest('hex');
+  for (const f of ['src/game/battle/abilities.ts', 'src/game/battle/core.ts', 'src/game/battle/enemyIntent.ts', 'src/game/battle/enemyTurn.ts', 'src/game/battle/index.ts', 'src/game/battle/playCard.ts', 'src/game/battle/rewards.ts', 'src/game/battle/setup.ts', 'src/game/enemyRules.ts', 'src/game/encounters.ts', 'src/game/world.ts', 'src/game/data/assets.ts', 'src/game/data/cards.ts', 'src/game/data/chapters.ts', 'src/game/data/enemies.ts', 'src/game/data/index.ts', 'src/game/data/items.ts', 'src/game/data/partners.ts', 'src/game/cardUpgrades.ts']) sourceHashes[f] = createHash('sha256').update(await readFile(join(root, f))).digest('hex');
   const report = { label, count, sourceHashes, baselineHash: baselinePath ? createHash('sha256').update(await readFile(resolve(root, baselinePath))).digest('hex') : null, method: ['威胁曲线不出牌、不防御、不清增援；提高生命只用于记录完整周期，不表示实际损血。', '固定牌组具有合法形态来源，100初始生命、守护祝福、防御训练，三分之一卡牌强化，无装置或额外道具。', '固定防守策略、每组相同种子；不是完整旅途或玩家胜率。卡牌前后统一为当前定义。', '每回合60张牌、24回合诊断上限；超限单独记录，不视为胜利。'], pressure, summaries, battles };
   await writeFile(join(out, `enemy-ai-${label}.json`), JSON.stringify(report, null, 2) + '\n');
   const lines = summaries.map(r => `| ${r.version} | ${r.id} | ${r.wins}/${r.n} | ${r.meanHpLoss.toFixed(2)} | ${r.meanTurns.toFixed(2)} | ${r.truncations} |`);

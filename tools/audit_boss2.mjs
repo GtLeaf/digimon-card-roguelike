@@ -23,7 +23,7 @@ if (!/^[a-z0-9-]+$/.test(label) || !Number.isInteger(count) || count < 1 || !Num
 const sha = (content) => createHash('sha256').update(content).digest('hex');
 const mean = (xs) => xs.length ? xs.reduce((n, x) => n + x, 0) / xs.length : null;
 const sourcePaths = [
-  'src/game/battle.ts', 'src/game/engine.ts', 'src/game/data.ts', 'src/game/cardUpgrades.ts',
+  'src/game/battle/abilities.ts', 'src/game/battle/core.ts', 'src/game/battle/enemyIntent.ts', 'src/game/battle/enemyTurn.ts', 'src/game/battle/index.ts', 'src/game/battle/playCard.ts', 'src/game/battle/rewards.ts', 'src/game/battle/setup.ts', 'src/game/engine.ts', 'src/game/data/assets.ts', 'src/game/data/cards.ts', 'src/game/data/chapters.ts', 'src/game/data/enemies.ts', 'src/game/data/index.ts', 'src/game/data/items.ts', 'src/game/data/partners.ts', 'src/game/cardUpgrades.ts',
   'src/game/evolution.ts', 'src/game/enemyRules.ts', 'src/game/hooks.ts', 'src/game/cardSkills.ts',
   'src/game/world.ts', 'src/game/map.ts', 'src/game/events.ts', 'src/game/encounters.ts',
   'tests/helpers/journeySimulation.ts', 'tools/audit_boss2.mjs',

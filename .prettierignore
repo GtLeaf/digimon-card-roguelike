@@ -1,7 +1,6 @@
 dist
 assets
 public
-previews
 tools
 node_modules
 .pwa-check

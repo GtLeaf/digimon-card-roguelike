@@ -1,15 +1,20 @@
 """将十二个主角形态的 GIF 无损拆帧，统一画布，生成清单及预览。"""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-import json, hashlib, shutil, html
+import json, hashlib, shutil, html, os
 ROOT=Path(__file__).resolve().parents[1]
 REV='4b2273e163f023b9562cc69e4642f97a0684cb87'
 REPO='E-M-B-E-R/digimon-world-ds-dawn-dusk-animated-sprites'
 SRC=ROOT/'assets/vendor/digimon-ds/original'
 OUT=ROOT/'assets/characters'
-PREVIEW=ROOT/'previews'
+PREVIEW=ROOT/'assets/previews'
 OUT.mkdir(parents=True,exist_ok=True)
-PREVIEW.mkdir(exist_ok=True)
+PREVIEW.mkdir(parents=True,exist_ok=True)
+
+def preview_url(project_path):
+ # 按预览目录计算链接，避免素材目录迁移后残留旧的相对路径。
+ return Path(os.path.relpath(ROOT/project_path,PREVIEW)).as_posix()
+
 ROUTES=[
  ('guilmon','基尔兽路线',[('rookie','Guilmon','基尔兽'),('champion','Growlmon','古拉兽'),('ultimate','WarGrowlmon','大古拉兽'),('mega','Dukemon','红莲骑士兽')]),
  ('terriermon','大耳兽路线',[('rookie','Terriermon','大耳兽'),('champion','Galgomon','加鲁哥兽'),('ultimate','Rapidmon','拉比兽'),('mega','SaintGalgomon','撒多格杜兽')]),
@@ -80,10 +85,10 @@ cards=[]
 for c in manifest['characters']:
  duration=c['loopDurationMs']/1000
  assert len(set(c['frameDurationMs']))==1, 'CSS preview requires equal-duration frames'
- cards.append(f'''<article><div class="stage"><div class="sprite" role="img" aria-label="{c['name']}循环动画" style="background-image:url('../{c['sheet']}');animation-duration:{duration}s"></div></div><div class="info"><small>{c['routeName']} / {c['stage']}</small><h2>{c['name']}</h2><p>{c['sourceName']} · 4 帧 · {c['loopDurationMs']}ms</p><a href="../{c['portrait']}">透明 PNG</a><a href="../{c['sheet']}">精灵图</a><a href="../{c['gif']}">原始 GIF</a></div></article>''')
+ cards.append(f'''<article><div class="stage"><div class="sprite" role="img" aria-label="{c['name']}循环动画" style="background-image:url('{preview_url(c['sheet'])}');animation-duration:{duration}s"></div></div><div class="info"><small>{c['routeName']} / {c['stage']}</small><h2>{c['name']}</h2><p>{c['sourceName']} · 4 帧 · {c['loopDurationMs']}ms</p><a href="{preview_url(c['portrait'])}">透明 PNG</a><a href="{preview_url(c['sheet'])}">精灵图</a><a href="{preview_url(c['gif'])}">原始 GIF</a></div></article>''')
 page='''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>数码兽素材预览</title><style>
 *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#eef5ff;font-family:system-ui,-apple-system,sans-serif}main{max-width:1200px;margin:auto;padding:24px 18px 48px}header{padding:16px 0 24px}.eyebrow{color:#61decc;font-size:13px;letter-spacing:2px}h1{font-size:32px;margin:12px 0}header p{color:#aebbd1;line-height:1.7;max-width:700px}.controls{display:flex;gap:12px;flex-wrap:wrap}button{min-height:44px;background:#23354e;border:1px solid #48607c;color:#fff;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #61decc;outline-offset:4px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}article{border:1px solid #30435d;border-radius:14px;overflow:hidden;background:#142136}.stage{height:256px;display:flex;justify-content:center;background:repeating-conic-gradient(#182a40 0% 25%,#1d3047 0% 50%) 0/24px 24px}.light .stage{background:repeating-conic-gradient(#fff 0% 25%,#e5e9ef 0% 50%) 0/24px 24px}.sprite{width:256px;height:256px;flex-shrink:0;background-repeat:no-repeat;image-rendering:pixelated;animation:idle .8s steps(4) infinite}.paused .sprite{animation-play-state:paused}@keyframes idle{to{background-position:-1024px 0}}.info{padding:16px}.info small{color:#61decc}.info h2{font-size:21px;margin:9px 0}.info p{color:#aebbd1;font-size:13px}a{display:inline-block;color:#b9d7ff;margin-right:14px;padding:8px 0;min-height:44px;font-size:14px}footer{color:#aebbd1;line-height:1.7;margin-top:24px;font-size:13px}@media(prefers-reduced-motion:reduce){.sprite{animation-play-state:paused}}@media(max-width:400px){h1{font-size:27px}}
-</style><main><header><div class="eyebrow">DIGIMON · ASSET PREVIEW</div><h1>搭档与进化形态</h1><p>3 条路线，12 个形态。保留原始像素比例，统一脚底位置。每个角色包含透明立绘、4 帧循环精灵图和原始 GIF。</p><div class="controls"><button id="pause" aria-pressed="false">暂停动画</button><button id="background" aria-pressed="false">切换浅色背景</button></div></header><section class="grid">'''+''.join(cards)+'''</section><footer>这里展示素材循环动画；攻击、受击与技能特效尚未制作。素材归原权利人所有，本地整理不附带官方商业授权。<br><a href="../assets/characters/manifest.json">素材清单</a><a href="../assets/vendor/digimon-ds/original/README.md">原仓库说明</a><a href="characters-contact-sheet.png">总览图</a></footer></main><script>
+</style><main><header><div class="eyebrow">DIGIMON · ASSET PREVIEW</div><h1>搭档与进化形态</h1><p>3 条路线，12 个形态。保留原始像素比例，统一脚底位置。每个角色包含透明立绘、4 帧循环精灵图和原始 GIF。</p><div class="controls"><button id="pause" aria-pressed="false">暂停动画</button><button id="background" aria-pressed="false">切换浅色背景</button></div></header><section class="grid">'''+''.join(cards)+f'''</section><footer>这里展示素材循环动画；攻击、受击与技能特效尚未制作。素材归原权利人所有，本地整理不附带官方商业授权。<br><a href="{preview_url('assets/characters/manifest.json')}">素材清单</a><a href="{preview_url('assets/vendor/digimon-ds/original/README.md')}">原仓库说明</a><a href="characters-contact-sheet.png">总览图</a></footer></main>'''+'''<script>
 const pause=document.querySelector('#pause');const background=document.querySelector('#background');
 if(matchMedia('(prefers-reduced-motion: reduce)').matches){document.body.classList.add('paused');pause.textContent='播放动画';pause.setAttribute('aria-pressed','true');}
 pause.onclick=()=>{let p=document.body.classList.toggle('paused');document.querySelectorAll('.sprite').forEach(e=>e.style.animationPlayState=p?'paused':'running');pause.textContent=p?'播放动画':'暂停动画';pause.setAttribute('aria-pressed',String(p));};

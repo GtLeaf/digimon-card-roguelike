@@ -61,7 +61,7 @@ export default defineConfig({
         id: './',
         name: '数码旅途',
         short_name: '数码旅途',
-        description: '与数码兽搭档一起探索、构筑卡组和进化的离线冒险。',
+        description: '敌人的行动摆在时间轴上：抢先打断，卡点防御，决定何时进化。可离线游玩。',
         lang: 'zh-CN',
         start_url: './',
         scope: './',

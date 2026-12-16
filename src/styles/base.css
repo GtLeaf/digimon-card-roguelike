@@ -1,0 +1,112 @@
+:root {
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #e7ecdf;
+  background: #101d23;
+  font-synthesis: none;
+  --bg: #101d23;
+  --panel: #1c3037;
+  --line: #34484a;
+  --muted: #95a9a6;
+  --paper: #f1ead9;
+  --orange: #ef9958;
+  --mint: #8dc9b4;
+  --danger: #dd655b;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 4px;
+}
+button {
+  border: 0;
+  color: inherit;
+  background: none;
+}
+button svg {
+  flex-shrink: 0;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+a {
+  color: var(--mint);
+}
+small {
+  font-size: 12px;
+}
+img {
+  max-width: 100%;
+  image-rendering: pixelated;
+}
+progress {
+  height: 4px;
+  border: 0;
+  width: 100%;
+  background: #34484a;
+  border-radius: 0;
+}
+progress::-webkit-progress-bar {
+  background: #34484a;
+}
+progress::-webkit-progress-value {
+  background: var(--mint);
+}
+progress::-moz-progress-bar {
+  background: var(--mint);
+}
+.sprite-wrap {
+  display: inline-block;
+  position: relative;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.sprite {
+  position: absolute;
+  display: block;
+  width: 256px !important;
+  height: 256px !important;
+  left: 0;
+  top: 0;
+  transform: scale(var(--sprite-scale));
+  transform-origin: top left;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: idle var(--duration) steps(var(--frames)) infinite;
+  filter: drop-shadow(0 6px 4px #07141b77);
+}
+@keyframes idle {
+  to {
+    background-position: var(--sheet-end) 0;
+  }
+}

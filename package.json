@@ -1,6 +1,6 @@
 {
   "name": "digimon-card-journey",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,14 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "test:offline": "npm run build -- --outDir .pwa-check/dist --base=/digimon-card-roguelike/ && node tools/test_offline.mjs",
-    "audit:balance": "node tools/audit_card_balance.mjs",
-    "audit:journeys": "node tools/simulate_balance.mjs",
-    "audit:combinations": "node tools/audit_balance_round2.mjs",
-    "audit:compare": "node tools/compare_balance.mjs",
-    "audit:guilmon": "node tools/audit_guilmon_routes.mjs",
-    "audit:enemies": "node tools/audit_enemy_ai.mjs",
-    "audit:exploration": "node tools/audit_exploration.mjs",
-    "audit:boss2": "node tools/audit_boss2.mjs",
+    "sim": "node tools/simulate.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "format": "prettier --write .",
@@ -25,8 +18,7 @@
   "dependencies": {
     "lucide-react": "0.468.0",
     "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "zod": "3.24.2"
+    "react-dom": "19.1.0"
   },
   "devDependencies": {
     "@eslint/js": "9.28.0",

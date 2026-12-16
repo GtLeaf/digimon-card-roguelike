@@ -9,3 +9,6 @@ src/game/sprites.json
 
 # 审核工具生成的历史样本，保留原始报告与哈希
 docs/reports/*.json
+
+# 旧版（v0.3 及以前）归档的报告样本，保持原样
+docs/legacy/reports/*.json

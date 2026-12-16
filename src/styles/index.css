@@ -1,21 +1,6 @@
 /*
- * 全局样式入口。分片按原 styles.css 的先后顺序引入，顺序即层叠优先级，调整前请确认同名选择器的覆盖关系。
- * 组件专属样式放在组件旁（如 components/codex/CardCodex.css），由组件自行引入。
+ * 全局样式入口：重置、基础变量与数码兽序列帧。
+ * 游戏界面的样式在 src/ui/game.css，由根组件引入。
  */
 @import './preflight.css';
-@import './01-base.css';
-@import './02-chrome.css';
-@import './03-scene.css';
-@import './04-layout.css';
-@import './05-map.css';
-@import './06-battle.css';
-@import './07-cards.css';
-@import './08-choices.css';
-@import './09-modals.css';
-@import './10-responsive.css';
-@import './11-exploration-evolution.css';
-@import './12-item-codex.css';
-@import './13-card-art.css';
-@import './14-starters-motion.css';
-@import './15-content-expansion.css';
-@import './16-codex.css';
+@import './base.css';

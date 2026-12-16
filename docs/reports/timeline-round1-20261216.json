@@ -1,0 +1,426 @@
+{
+  "count": 300,
+  "offset": 1000,
+  "summary": [
+    {
+      "id": "greedy",
+      "name": "贪心",
+      "runs": 300,
+      "wins": 0,
+      "winRate": 0,
+      "cleared": 2.263333333333333,
+      "stages": [
+        {
+          "label": "普通一",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 5.416666666666667,
+          "rounds": 3.0233333333333334,
+          "precise": 0.6233333333333333,
+          "cancelled": 2.3666666666666667,
+          "evolutions": 1
+        },
+        {
+          "label": "普通二",
+          "reached": 300,
+          "winRate": 0.95,
+          "hpLost": 36.666666666666664,
+          "rounds": 4.382456140350877,
+          "precise": 0.8035087719298246,
+          "cancelled": 3.0456140350877194,
+          "evolutions": 1
+        },
+        {
+          "label": "普通三",
+          "reached": 285,
+          "winRate": 0.3298245614035088,
+          "hpLost": 38.361702127659576,
+          "rounds": 5.340425531914893,
+          "precise": 2.0425531914893615,
+          "cancelled": 4.23404255319149,
+          "evolutions": 1
+        },
+        {
+          "label": "精英",
+          "reached": 94,
+          "winRate": 0,
+          "hpLost": 0,
+          "rounds": 0,
+          "precise": 0,
+          "cancelled": 0,
+          "evolutions": 0
+        },
+        {
+          "label": "首领",
+          "reached": 0,
+          "winRate": 0,
+          "hpLost": 0,
+          "rounds": 0,
+          "precise": 0,
+          "cancelled": 0,
+          "evolutions": 0
+        }
+      ]
+    },
+    {
+      "id": "guardGreedy",
+      "name": "防守贪心",
+      "runs": 300,
+      "wins": 0,
+      "winRate": 0,
+      "cleared": 2.4766666666666666,
+      "stages": [
+        {
+          "label": "普通一",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 9.34,
+          "rounds": 4.55,
+          "precise": 0.20666666666666667,
+          "cancelled": 1.67,
+          "evolutions": 1
+        },
+        {
+          "label": "普通二",
+          "reached": 300,
+          "winRate": 0.9866666666666667,
+          "hpLost": 25.06756756756757,
+          "rounds": 5.574324324324325,
+          "precise": 0.793918918918919,
+          "cancelled": 2.8277027027027026,
+          "evolutions": 1
+        },
+        {
+          "label": "普通三",
+          "reached": 296,
+          "winRate": 0.47635135135135137,
+          "hpLost": 40.92198581560284,
+          "rounds": 7.75886524822695,
+          "precise": 0.6028368794326241,
+          "cancelled": 3.7943262411347516,
+          "evolutions": 1
+        },
+        {
+          "label": "精英",
+          "reached": 141,
+          "winRate": 0.0425531914893617,
+          "hpLost": 26.333333333333332,
+          "rounds": 5,
+          "precise": 1.8333333333333333,
+          "cancelled": 2.6666666666666665,
+          "evolutions": 1.3333333333333333
+        },
+        {
+          "label": "首领",
+          "reached": 6,
+          "winRate": 0,
+          "hpLost": 0,
+          "rounds": 0,
+          "precise": 0,
+          "cancelled": 0,
+          "evolutions": 0
+        }
+      ]
+    },
+    {
+      "id": "planner",
+      "name": "规划",
+      "runs": 300,
+      "wins": 204,
+      "winRate": 0.68,
+      "cleared": 4.676666666666667,
+      "stages": [
+        {
+          "label": "普通一",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 3.1266666666666665,
+          "rounds": 3.026666666666667,
+          "precise": 1.52,
+          "cancelled": 1.7766666666666666,
+          "evolutions": 0.9966666666666667
+        },
+        {
+          "label": "普通二",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 6.3133333333333335,
+          "rounds": 3.6366666666666667,
+          "precise": 2.763333333333333,
+          "cancelled": 2.9266666666666667,
+          "evolutions": 1
+        },
+        {
+          "label": "普通三",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 9.843333333333334,
+          "rounds": 4.52,
+          "precise": 3.2333333333333334,
+          "cancelled": 4.52,
+          "evolutions": 1
+        },
+        {
+          "label": "精英",
+          "reached": 300,
+          "winRate": 0.9966666666666667,
+          "hpLost": 14.250836120401338,
+          "rounds": 3.719063545150502,
+          "precise": 2.6254180602006687,
+          "cancelled": 2.8561872909698995,
+          "evolutions": 1.959866220735786
+        },
+        {
+          "label": "首领",
+          "reached": 299,
+          "winRate": 0.6822742474916388,
+          "hpLost": 46.36764705882353,
+          "rounds": 8.161764705882353,
+          "precise": 6.073529411764706,
+          "cancelled": 4.098039215686274,
+          "evolutions": 1.9068627450980393
+        }
+      ]
+    },
+    {
+      "id": "plannerNever",
+      "name": "规划·从不进化",
+      "runs": 300,
+      "wins": 0,
+      "winRate": 0,
+      "cleared": 2.966666666666667,
+      "stages": [
+        {
+          "label": "普通一",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 4.676666666666667,
+          "rounds": 3.65,
+          "precise": 1.9566666666666668,
+          "cancelled": 1.4333333333333333,
+          "evolutions": 0
+        },
+        {
+          "label": "普通二",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 14.846666666666666,
+          "rounds": 5.223333333333334,
+          "precise": 4.346666666666667,
+          "cancelled": 3.4266666666666667,
+          "evolutions": 0
+        },
+        {
+          "label": "普通三",
+          "reached": 300,
+          "winRate": 0.9233333333333333,
+          "hpLost": 34.64620938628159,
+          "rounds": 7.018050541516246,
+          "precise": 5.1046931407942235,
+          "cancelled": 4.335740072202166,
+          "evolutions": 0
+        },
+        {
+          "label": "精英",
+          "reached": 277,
+          "winRate": 0.04693140794223827,
+          "hpLost": 36.38461538461539,
+          "rounds": 6.153846153846154,
+          "precise": 6.769230769230769,
+          "cancelled": 2.3846153846153846,
+          "evolutions": 0
+        },
+        {
+          "label": "首领",
+          "reached": 13,
+          "winRate": 0,
+          "hpLost": 0,
+          "rounds": 0,
+          "precise": 0,
+          "cancelled": 0,
+          "evolutions": 0
+        }
+      ]
+    },
+    {
+      "id": "plannerAsap",
+      "name": "规划·立刻进化",
+      "runs": 300,
+      "wins": 206,
+      "winRate": 0.6866666666666666,
+      "cleared": 4.6866666666666665,
+      "stages": [
+        {
+          "label": "普通一",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 2.236666666666667,
+          "rounds": 3.0033333333333334,
+          "precise": 1.2933333333333332,
+          "cancelled": 2.15,
+          "evolutions": 1
+        },
+        {
+          "label": "普通二",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 4.24,
+          "rounds": 3.716666666666667,
+          "precise": 2.533333333333333,
+          "cancelled": 4.326666666666667,
+          "evolutions": 1
+        },
+        {
+          "label": "普通三",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 11.743333333333334,
+          "rounds": 4.346666666666667,
+          "precise": 2.9066666666666667,
+          "cancelled": 4.633333333333334,
+          "evolutions": 1
+        },
+        {
+          "label": "精英",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 12.77,
+          "rounds": 3.9033333333333333,
+          "precise": 2.5766666666666667,
+          "cancelled": 4.3533333333333335,
+          "evolutions": 1.5066666666666666
+        },
+        {
+          "label": "首领",
+          "reached": 300,
+          "winRate": 0.6866666666666666,
+          "hpLost": 49.16504854368932,
+          "rounds": 8.393203883495145,
+          "precise": 5.859223300970874,
+          "cancelled": 4.91747572815534,
+          "evolutions": 1.7475728155339805
+        }
+      ]
+    },
+    {
+      "id": "plannerHold",
+      "name": "规划·攒够 5 点再进化",
+      "runs": 300,
+      "wins": 102,
+      "winRate": 0.34,
+      "cleared": 4.316666666666666,
+      "stages": [
+        {
+          "label": "普通一",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 4.446666666666666,
+          "rounds": 3.09,
+          "precise": 1.8066666666666666,
+          "cancelled": 1.91,
+          "evolutions": 0.99
+        },
+        {
+          "label": "普通二",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 4.7,
+          "rounds": 3.783333333333333,
+          "precise": 2.5766666666666667,
+          "cancelled": 4.526666666666666,
+          "evolutions": 1
+        },
+        {
+          "label": "普通三",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 10.77,
+          "rounds": 4.806666666666667,
+          "precise": 3.453333333333333,
+          "cancelled": 5.49,
+          "evolutions": 1
+        },
+        {
+          "label": "精英",
+          "reached": 300,
+          "winRate": 0.9766666666666667,
+          "hpLost": 28.320819112627987,
+          "rounds": 3.986348122866894,
+          "precise": 2.539249146757679,
+          "cancelled": 3.832764505119454,
+          "evolutions": 1.8976109215017065
+        },
+        {
+          "label": "首领",
+          "reached": 293,
+          "winRate": 0.34812286689419797,
+          "hpLost": 49.42156862745098,
+          "rounds": 8.754901960784315,
+          "precise": 6.833333333333333,
+          "cancelled": 4.833333333333333,
+          "evolutions": 1.7450980392156863
+        }
+      ]
+    },
+    {
+      "id": "plannerDanger",
+      "name": "规划·大招回合才进化",
+      "runs": 300,
+      "wins": 195,
+      "winRate": 0.65,
+      "cleared": 4.6466666666666665,
+      "stages": [
+        {
+          "label": "普通一",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 3.5566666666666666,
+          "rounds": 3.546666666666667,
+          "precise": 1.75,
+          "cancelled": 1.7566666666666666,
+          "evolutions": 0.33666666666666667
+        },
+        {
+          "label": "普通二",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 4.546666666666667,
+          "rounds": 3.743333333333333,
+          "precise": 2.44,
+          "cancelled": 4.166666666666667,
+          "evolutions": 1
+        },
+        {
+          "label": "普通三",
+          "reached": 300,
+          "winRate": 1,
+          "hpLost": 11.593333333333334,
+          "rounds": 4.336666666666667,
+          "precise": 2.8633333333333333,
+          "cancelled": 4.59,
+          "evolutions": 1
+        },
+        {
+          "label": "精英",
+          "reached": 300,
+          "winRate": 0.9966666666666667,
+          "hpLost": 11.936454849498327,
+          "rounds": 3.9665551839464883,
+          "precise": 2.468227424749164,
+          "cancelled": 4.464882943143813,
+          "evolutions": 1.5150501672240804
+        },
+        {
+          "label": "首领",
+          "reached": 299,
+          "winRate": 0.6521739130434783,
+          "hpLost": 52.225641025641025,
+          "rounds": 8.574358974358974,
+          "precise": 5.78974358974359,
+          "cancelled": 4.81025641025641,
+          "evolutions": 1.7538461538461538
+        }
+      ]
+    }
+  ]
+}

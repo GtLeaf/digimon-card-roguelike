@@ -19,7 +19,8 @@ function offlineFiles(): Plugin {
     },
     generateBundle(_, bundle) {
       const publicFiles = readdirSync(publicDir, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile())
+        // 访达自动生成的元数据不属于游戏资源，本机存在时不应让校验失败。
+        .filter((entry) => entry.isFile() && entry.name !== '.DS_Store')
         .map((entry) =>
           relative(publicDir, resolve(entry.parentPath, entry.name)).replaceAll('\\', '/'),
         );

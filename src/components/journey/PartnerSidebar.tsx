@@ -1,10 +1,10 @@
 import { Backpack, Box, ChevronDown, GitBranch, ScanLine, Sparkles } from 'lucide-react';
-import { BLESSINGS, BRANCHES, ENEMIES, FORM_NAMES, RELICS } from '../game/data';
-import { EVOLUTIONS } from '../game/evolution';
-import type { Run } from '../game/types';
-import { Health } from './Health';
-import { Sprite } from './Sprite';
-import { AttributeLabel } from './AttributeLabel';
+import { BLESSINGS, BRANCHES, ENEMIES, FORM_NAMES, RELICS } from '../../game/data';
+import { EVOLUTIONS } from '../../game/evolution';
+import type { Run } from '../../game/types';
+import { Health } from '../common/Health';
+import { Sprite } from '../common/Sprite';
+import { AttributeLabel } from '../common/AttributeLabel';
 
 const inheritance: Record<Run['inherit'], string> = {
   ember: '余烬：首次施加灼烧额外＋1',

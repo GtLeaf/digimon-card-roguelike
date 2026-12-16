@@ -1,5 +1,5 @@
 import type { Action, Meta, Run } from '../game/types';
-import { EvolutionTree } from '../components/EvolutionTree';
+import { EvolutionTree } from '../components/journey/EvolutionTree';
 
 export function EvolutionScreen({
   run,

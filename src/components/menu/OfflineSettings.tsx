@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Download, RefreshCw, Shield, WifiOff } from 'lucide-react';
-import { checkOffline, installOffline, protectStorage, useOffline } from '../pwa/offline';
+import { checkOffline, installOffline, protectStorage, useOffline } from '../../pwa/offline';
 
 export function offlineLabel(status: ReturnType<typeof useOffline>['status']) {
   return {

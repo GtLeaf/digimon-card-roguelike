@@ -23,13 +23,13 @@ import {
 import { cardTarget, playCost, enemyIntents, enemyEnrage, enemyCountdown } from '../game/engine';
 import { EVOLUTIONS } from '../game/evolution';
 import type { Action, Battle, Run } from '../game/types';
-import type { Pile } from '../components/DeckViewer';
-import { GameCard } from '../components/GameCard';
-import { Modal } from '../components/Modal';
-import { Health } from '../components/Health';
-import { SceneDecor } from '../components/SceneDecor';
-import { Sprite } from '../components/Sprite';
-import { AttributeLabel } from '../components/AttributeLabel';
+import type { Pile } from '../components/journey/DeckViewer';
+import { GameCard } from '../components/common/GameCard';
+import { Modal } from '../components/common/Modal';
+import { Health } from '../components/common/Health';
+import { SceneDecor } from '../components/common/SceneDecor';
+import { Sprite } from '../components/common/Sprite';
+import { AttributeLabel } from '../components/common/AttributeLabel';
 import { attributeText } from '../game/attributes';
 import type { BattleMotion, QueueAction } from '../hooks/useBattleQueue';
 

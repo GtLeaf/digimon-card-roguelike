@@ -2,13 +2,13 @@
 // 地址参数：?q=关键词&run=1&open=filters|search|detail|tree&scroll=像素&mscroll=像素&view=up&lock=1&group=&tag=&cost=
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Codex } from '../../src/components/Codex';
-import { EvolutionTree } from '../../src/components/EvolutionTree';
-import { Modal } from '../../src/components/Modal';
-import { setCodexQuery, setCodexTab } from '../../src/components/cardCodexStore';
+import { Codex } from '../../src/components/codex/Codex';
+import { EvolutionTree } from '../../src/components/journey/EvolutionTree';
+import { Modal } from '../../src/components/common/Modal';
+import { setCodexQuery, setCodexTab } from '../../src/components/codex/cardCodexStore';
 import { emptySave, reduceGame } from '../../src/game/engine';
 import type { Meta } from '../../src/game/types';
-import '../../src/styles.css';
+import '../../src/styles/index.css';
 
 const params = new URLSearchParams(
   (globalThis as { __CODEX_PARAMS__?: string }).__CODEX_PARAMS__ ?? location.search,

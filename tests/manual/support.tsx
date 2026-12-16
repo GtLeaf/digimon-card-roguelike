@@ -1,13 +1,13 @@
 // 使用真实战斗队列与结算，全部状态驻留内存，不读取或写入玩家存档。
 import { useCallback, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { SupportCutIn } from '../../src/components/SupportCutIn';
+import { SupportCutIn } from '../../src/components/battle/SupportCutIn';
 import { emptySave, reduceGame } from '../../src/game/engine';
 import { ENEMIES } from '../../src/game/data';
 import type { Action } from '../../src/game/types';
 import { useBattleQueue } from '../../src/hooks/useBattleQueue';
 import { BattleScreen } from '../../src/screens/BattleScreen';
-import '../../src/styles.css';
+import '../../src/styles/index.css';
 
 const partners = [
   'leomon',

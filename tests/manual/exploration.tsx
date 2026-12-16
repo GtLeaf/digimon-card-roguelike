@@ -1,15 +1,16 @@
 // 独立内存验收，使用真实页面与结算，不读取或修改玩家存档。
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ExplorationMap } from '../../src/components/ExplorationMap';
-import { CampView, RewardView } from '../../src/components/JourneyScreens';
-import { StoryEventView } from '../../src/components/StoryEvent';
+import { ExplorationMap } from '../../src/components/journey/ExplorationMap';
+import { CampScreen } from '../../src/screens/CampScreen';
+import { RewardScreen } from '../../src/screens/RewardScreen';
+import { EventScreen } from '../../src/screens/EventScreen';
 import { EvolutionScreen } from '../../src/screens/EvolutionScreen';
-import { RestScreen } from '../../src/screens/CampScreen';
+import { RestScreen } from '../../src/screens/RestScreen';
 import { emptySave, makeRun, reduceGame } from '../../src/game/engine';
 import { EVENTS } from '../../src/game/events';
 import type { Action } from '../../src/game/types';
-import '../../src/styles.css';
+import '../../src/styles/index.css';
 
 function scenario(id: string) {
   const save = emptySave();
@@ -111,11 +112,11 @@ function Preview() {
         />
       )}
       {run.screen === 'event' && (
-        <StoryEventView key={key} run={run} meta={save.meta} onAction={act} />
+        <EventScreen key={key} run={run} meta={save.meta} onAction={act} />
       )}
-      {run.screen === 'camp' && <CampView key={key} run={run} onAction={act} />}
+      {run.screen === 'camp' && <CampScreen key={key} run={run} onAction={act} />}
       {run.screen === 'rest' && <RestScreen run={run} send={act} />}
-      {run.screen === 'reward' && <RewardView run={run} meta={save.meta} onAction={act} />}
+      {run.screen === 'reward' && <RewardScreen run={run} meta={save.meta} onAction={act} />}
       {run.screen === 'evolution' && (
         <EvolutionScreen run={run} meta={save.meta} send={act} onDeck={() => {}} />
       )}

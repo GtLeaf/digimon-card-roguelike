@@ -1,8 +1,8 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { PARTNER_IDS } from '../game/data';
-import { cardPool } from '../game/cardSkills';
+import { PARTNER_IDS } from '../../game/data';
+import { cardPool } from '../../game/cardSkills';
 import {
   GROUP_NAMES,
   MATCH_LABELS,
@@ -12,11 +12,11 @@ import {
   removeFilter,
   searchCards,
   tokenize,
-} from '../game/cardIndex';
-import type { CardQuery, CardSort, CardTag, MatchField, SearchContext } from '../game/cardIndex';
-import type { Meta, Run } from '../game/types';
-import { GameCard } from './GameCard';
-import { JourneyPanel } from './JourneyPanel';
+} from '../../game/cardIndex';
+import type { CardQuery, CardSort, CardTag, MatchField, SearchContext } from '../../game/cardIndex';
+import type { Meta, Run } from '../../game/types';
+import { GameCard } from '../common/GameCard';
+import { JourneyPanel } from '../journey/JourneyPanel';
 import { CardFilters } from './CardFilters';
 import { CardDetailSheet } from './CardDetailSheet';
 import { setCodexQuery, useCodexState } from './cardCodexStore';

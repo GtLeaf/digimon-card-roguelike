@@ -1,8 +1,8 @@
 import { Check, GitBranch, Lock, Shield } from 'lucide-react';
-import { ENEMIES, FORM_NAMES, asset } from '../game/data';
-import { EVOLUTIONS, stageName } from '../game/evolution';
-import type { Action, Meta, Run } from '../game/types';
-import { AttributeLabel } from './AttributeLabel';
+import { ENEMIES, FORM_NAMES, asset } from '../../game/data';
+import { EVOLUTIONS, stageName } from '../../game/evolution';
+import type { Action, Meta, Run } from '../../game/types';
+import { AttributeLabel } from '../common/AttributeLabel';
 
 export function CollectionView({
   run,

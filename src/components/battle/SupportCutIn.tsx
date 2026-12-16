@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Shield } from 'lucide-react';
-import { ENEMIES, asset } from '../game/data';
-import type { SupportCutInState } from '../hooks/useBattleQueue';
+import { ENEMIES, asset } from '../../game/data';
+import type { SupportCutInState } from '../../hooks/useBattleQueue';
 import './SupportCutIn.css';
 
 const QUOTES: Record<string, string> = {

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, Coins, Heart, Layers, X } from 'lucide-react';
-import { cardDefinition, cardText } from '../game/data';
-import { cardCost } from '../game/engine';
-import type { Card, CardKind, Run } from '../game/types';
-import { GameCard } from './GameCard';
+import { cardDefinition, cardText } from '../../game/data';
+import { cardCost } from '../../game/engine';
+import type { Card, CardKind, Run } from '../../game/types';
+import { GameCard } from '../common/GameCard';
 import './JourneyInteractions.css';
 
 export function JourneyResources({ run }: { run: Run }) {

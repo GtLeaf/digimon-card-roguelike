@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Crosshair, GitBranch, Lock, Target } from 'lucide-react';
-import { asset, CARDS, PARTNERS, PARTNER_IDS, inheritanceOptions } from '../game/data';
+import { asset, CARDS, PARTNERS, PARTNER_IDS, inheritanceOptions } from '../../game/data';
 import {
   EVOLUTIONS,
   evolutionCardGains,
@@ -11,12 +11,12 @@ import {
   ROUTE_DATA,
   stageName,
   stageRequirement,
-} from '../game/evolution';
-import { skillForms } from '../game/cardSkills';
-import type { Action, Card, Meta, Partner, Run } from '../game/types';
-import { GameCard } from './GameCard';
+} from '../../game/evolution';
+import { skillForms } from '../../game/cardSkills';
+import type { Action, Card, Meta, Partner, Run } from '../../game/types';
+import { GameCard } from '../common/GameCard';
 import { CardEffectPreview } from './JourneyPanel';
-import { AttributeLabel } from './AttributeLabel';
+import { AttributeLabel } from '../common/AttributeLabel';
 import './EvolutionTree.css';
 const x = (id: string) => (EVOLUTIONS[id].treeStage ?? EVOLUTIONS[id].stage) * 230 + 100,
   y = (id: string) =>

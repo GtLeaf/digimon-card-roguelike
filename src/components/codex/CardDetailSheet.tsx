@@ -1,11 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, GitBranch } from 'lucide-react';
-import { FORM_NAMES, cardDefinition } from '../game/data';
-import { skillDescription } from '../game/cardSkills';
-import { GROUP_NAMES, STAGE_NAMES, TAG_INFO, buildCardIndex, synergyFor } from '../game/cardIndex';
-import type { CardTag, SearchContext } from '../game/cardIndex';
-import { GameCard } from './GameCard';
-import { CardEffectPreview, JourneyPanel } from './JourneyPanel';
+import { FORM_NAMES, cardDefinition } from '../../game/data';
+import { skillDescription } from '../../game/cardSkills';
+import {
+  GROUP_NAMES,
+  STAGE_NAMES,
+  TAG_INFO,
+  buildCardIndex,
+  synergyFor,
+} from '../../game/cardIndex';
+import type { CardTag, SearchContext } from '../../game/cardIndex';
+import { GameCard } from '../common/GameCard';
+import { CardEffectPreview, JourneyPanel } from '../journey/JourneyPanel';
 
 /** 卡片详情：强化对比、来源、获取方式、机制标签与搭配参考；可在当前结果中左右切换。 */
 export function CardDetailSheet({

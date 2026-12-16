@@ -1,8 +1,8 @@
-import { skillLabel, skillDescription } from '../game/cardSkills';
+import { skillLabel, skillDescription } from '../../game/cardSkills';
 import { Flame, Shield, Sparkles, Swords, Zap, Lock } from 'lucide-react';
-import { asset, cardDefinition, cardText } from '../game/data';
-import { playCost } from '../game/engine';
-import type { Card, Run } from '../game/types';
+import { asset, cardDefinition, cardText } from '../../game/data';
+import { playCost } from '../../game/engine';
+import type { Card, Run } from '../../game/types';
 const icons = { attack: Swords, skill: Shield, power: Sparkles, status: Lock };
 export function GameCard({
   card,

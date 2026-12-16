@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, GitBranch, Radio } from 'lucide-react';
-import { CHAPTERS } from '../game/data';
-import type { Run } from '../game/types';
+import { CHAPTERS } from '../../game/data';
+import type { Run } from '../../game/types';
 
 export function JourneySidebar({
   run,

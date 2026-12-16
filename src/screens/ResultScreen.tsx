@@ -1,7 +1,7 @@
 import { ArrowRight, ScanLine } from 'lucide-react';
 import { FORM_NAMES } from '../game/data';
 import type { Run } from '../game/types';
-import { Sprite } from '../components/Sprite';
+import { Sprite } from '../components/common/Sprite';
 
 export function ResultScreen({
   run,

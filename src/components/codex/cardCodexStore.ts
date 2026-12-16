@@ -1,7 +1,7 @@
 // 图鉴检索状态：模块级保存，关闭再打开图鉴时保留，刷新页面后重置；不写入存档。
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_QUERY, tokenize } from '../game/cardIndex';
-import type { CardQuery } from '../game/cardIndex';
+import { DEFAULT_QUERY, tokenize } from '../../game/cardIndex';
+import type { CardQuery } from '../../game/cardIndex';
 
 export type CodexTab = 'digimon' | 'card';
 interface CodexState {

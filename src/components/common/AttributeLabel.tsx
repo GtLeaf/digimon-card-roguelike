@@ -1,13 +1,13 @@
 import { CircleDashed, CircleHelp, CircleMinus } from 'lucide-react';
-import vaccineIcon from '../assets/attributes/vaccine.svg';
-import virusIcon from '../assets/attributes/virus.svg';
-import dataIcon from '../assets/attributes/data.svg';
+import vaccineIcon from '../../assets/attributes/vaccine.svg';
+import virusIcon from '../../assets/attributes/virus.svg';
+import dataIcon from '../../assets/attributes/data.svg';
 import {
   ATTRIBUTE_INFO,
   DIGIMON_PROFILES,
   attributeDescription,
   attributeText,
-} from '../game/attributes';
+} from '../../game/attributes';
 import './AttributeLabel.css';
 
 // 《网络侦探》属性符号矢量重绘，素材来源见属性设计文档。

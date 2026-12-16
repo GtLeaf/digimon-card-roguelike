@@ -7,7 +7,7 @@ import { EVENTS } from '../../src/game/events';
 import { RELICS } from '../../src/game/data';
 import { writeSave } from '../../src/game/storage';
 import type { MapNode } from '../../src/game/types';
-import '../../src/styles.css';
+import '../../src/styles/index.css';
 
 const scenarios = [
   '商店',

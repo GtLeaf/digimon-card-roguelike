@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { FORM_NAMES, PARTNER_IDS } from '../game/data';
+import { FORM_NAMES, PARTNER_IDS } from '../../game/data';
 import {
   GROUP_NAMES,
   KIND_NAMES,
@@ -7,8 +7,8 @@ import {
   TAG_GROUPS,
   TAG_INFO,
   formOptions,
-} from '../game/cardIndex';
-import type { CardQuery, Facets, RunFilter, Stage } from '../game/cardIndex';
+} from '../../game/cardIndex';
+import type { CardQuery, Facets, RunFilter, Stage } from '../../game/cardIndex';
 
 const toggle = <T,>(list: T[], value: T) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];

@@ -1,15 +1,15 @@
 import { Activity, Download, Upload, Volume2, VolumeX } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { FORM_NAMES, PARTNERS } from '../game/data';
+import { FORM_NAMES, PARTNERS } from '../../game/data';
 import {
   IMPORT_BACKUP_KEY,
   MAX_IMPORT_BYTES,
   downloadSave,
   prepareImport,
-} from '../game/saveTransfer';
-import { SAVE_KEY } from '../game/storage';
+} from '../../game/saveTransfer';
+import { SAVE_KEY } from '../../game/storage';
 import { OfflineSettings } from './OfflineSettings';
-import type { Action, Save } from '../game/types';
+import type { Action, Save } from '../../game/types';
 
 export function SettingsView({
   state,

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import { PORTRAIT_FORMS, asset } from '../game/data';
-import sprites from '../game/sprites.json';
+import { PORTRAIT_FORMS, asset } from '../../game/data';
+import sprites from '../../game/sprites.json';
 const bank: Record<string, { frames: number; duration: number }> = sprites;
 export function Sprite({
   id,

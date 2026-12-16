@@ -1,14 +1,14 @@
 // 全部状态仅驻留内存，可确认进化与返回，不读取或写入玩家存档。
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { EvolutionTree } from '../../src/components/EvolutionTree';
+import { EvolutionTree } from '../../src/components/journey/EvolutionTree';
 import { EvolutionScreen } from '../../src/screens/EvolutionScreen';
-import { DeckViewer } from '../../src/components/DeckViewer';
-import { JourneyPanel } from '../../src/components/JourneyPanel';
+import { DeckViewer } from '../../src/components/journey/DeckViewer';
+import { JourneyPanel } from '../../src/components/journey/JourneyPanel';
 import { emptySave, reduceGame } from '../../src/game/engine';
 import { EVOLUTIONS, formName } from '../../src/game/evolution';
 import type { Action } from '../../src/game/types';
-import '../../src/styles.css';
+import '../../src/styles/index.css';
 
 function scenario(form: string) {
   const d = EVOLUTIONS[form];

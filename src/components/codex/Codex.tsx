@@ -1,7 +1,7 @@
-import { CARDS, ENEMIES, asset } from '../game/data';
-import { isCardCollected } from '../game/cardIndex';
-import type { Meta, Run } from '../game/types';
-import { AttributeLabel } from './AttributeLabel';
+import { CARDS, ENEMIES, asset } from '../../game/data';
+import { isCardCollected } from '../../game/cardIndex';
+import type { Meta, Run } from '../../game/types';
+import { AttributeLabel } from '../common/AttributeLabel';
 import { CardCodex } from './CardCodex';
 import { setCodexTab, useCodexState } from './cardCodexStore';
 

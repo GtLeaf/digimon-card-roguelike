@@ -5,7 +5,7 @@ import App from '../../src/App';
 import { emptySave, reduceGame } from '../../src/game/engine';
 import { writeSave } from '../../src/game/storage';
 import type { Card } from '../../src/game/types';
-import '../../src/styles.css';
+import '../../src/styles/index.css';
 
 type Scenario = 'growl' | 'war-burn' | 'dark-heal' | 'evolve-war' | 'evolve-chaos';
 function Preview() {

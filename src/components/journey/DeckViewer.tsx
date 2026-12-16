@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Layers } from 'lucide-react';
-import { BLESSINGS, CARDS, RELICS } from '../game/data';
-import { cardCost } from '../game/engine';
-import type { Card, CardKind, Run } from '../game/types';
-import { GameCard } from './GameCard';
+import { BLESSINGS, CARDS, RELICS } from '../../game/data';
+import { cardCost } from '../../game/engine';
+import type { Card, CardKind, Run } from '../../game/types';
+import { GameCard } from '../common/GameCard';
 export type Pile = 'deck' | 'hand' | 'draw' | 'discard' | 'exhaust';
 const names: Record<Pile, string> = {
   deck: '永久卡组',

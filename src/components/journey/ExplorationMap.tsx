@@ -12,11 +12,11 @@ import {
   Tent,
   Box,
 } from 'lucide-react';
-import { formName, stageName } from '../game/evolution';
-import { EVENTS } from '../game/events';
-import { ENEMIES, asset } from '../game/data';
-import { availableNodes, reachableNodeIds } from '../game/map';
-import type { MapNode, Run } from '../game/types';
+import { formName, stageName } from '../../game/evolution';
+import { EVENTS } from '../../game/events';
+import { ENEMIES, asset } from '../../game/data';
+import { availableNodes, reachableNodeIds } from '../../game/map';
+import type { MapNode, Run } from '../../game/types';
 const icons = {
   battle: Swords,
   elite: Skull,

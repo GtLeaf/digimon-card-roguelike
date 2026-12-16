@@ -7,7 +7,7 @@ import { emptySave, makeRun, reduceGame } from '../../src/game/engine';
 import type { Action } from '../../src/game/types';
 import { useBattleQueue } from '../../src/hooks/useBattleQueue';
 import { BattleScreen } from '../../src/screens/BattleScreen';
-import '../../src/styles.css';
+import '../../src/styles/index.css';
 
 const enemies = ['hagurumon', 'beelzebumon', 'andromon', 'devidramon', 'core'];
 function BattlePreview({ chapter, count }: { chapter: number; count: number }) {

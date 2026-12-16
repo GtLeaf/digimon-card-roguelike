@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Disc3, Heart, MemoryStick, Shield, Sparkles, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { BLESSINGS, RELICS } from '../game/data';
-import type { Run } from '../game/types';
-import { relicIcons } from './relicIcons';
+import { BLESSINGS, RELICS } from '../../game/data';
+import type { Run } from '../../game/types';
+import { relicIcons } from '../common/relicIcons';
 
 type Category = 'all' | 'relic' | 'blessing' | 'consumable';
 const categories: { id: Category; name: string }[] = [

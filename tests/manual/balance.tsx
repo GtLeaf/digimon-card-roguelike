@@ -5,7 +5,7 @@ import App from '../../src/App';
 import { emptySave, reduceGame } from '../../src/game/engine';
 import { writeSave } from '../../src/game/storage';
 import type { Card, Partner } from '../../src/game/types';
-import '../../src/styles.css';
+import '../../src/styles/index.css';
 
 function Preview() {
   const [key, setKey] = useState(0);

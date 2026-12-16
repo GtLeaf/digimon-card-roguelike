@@ -21,6 +21,8 @@ export interface EventChoice {
   title: string;
   text: string;
   effect: EventEffect;
+  /** 结算后保留结果页，等待玩家主动离开；默认直接完成节点。 */
+  resolution?: 'result';
 }
 export interface StoryEvent {
   id: string;
@@ -28,6 +30,12 @@ export interface StoryEvent {
   story: string;
   hint: string;
   choices: EventChoice[];
+  /** direct 点击即执行；默认先打开确认面板。 */
+  interaction?: 'direct';
+  /** mystery 在结算前隐藏选项效果与提示。 */
+  presentation?: 'mystery';
+  /** 所有选项结算后都保留结果页。 */
+  resolution?: 'result';
 }
 export const EVENTS: Record<string, StoryEvent> = {
   reader: {
@@ -47,6 +55,7 @@ export const EVENTS: Record<string, StoryEvent> = {
   },
   shelter: {
     id: 'shelter',
+    interaction: 'direct',
     title: '临时避难所',
     story: '废墟间藏着一处临时避难所，足够让搭档歇一会儿。屋顶偶尔落下碎屑，门外还有可疑的脚步声。',
     hint: '短暂恢复 / 意外风险',
@@ -56,6 +65,7 @@ export const EVENTS: Record<string, StoryEvent> = {
         title: '休息',
         text: '回复18生命；休息期间可能受伤或丢失1枚恢复磁盘。',
         effect: { heal: 18, shelterRest: true },
+        resolution: 'result',
       },
       { id: 'safe', title: '离开', text: '继续旅程。', effect: {} },
     ],
@@ -77,6 +87,7 @@ export const EVENTS: Record<string, StoryEvent> = {
   },
   training: {
     id: 'training',
+    interaction: 'direct',
     title: '训练终端',
     story: '一段旧训练程序等待接入。搭档可以练习冲刺，也可以学习如何挡住下一次攻击。',
     hint: '训练方向 / 成熟期起生效',
@@ -118,6 +129,7 @@ export const EVENTS: Record<string, StoryEvent> = {
   },
   supply: {
     id: 'supply',
+    interaction: 'direct',
     title: '流浪补给商',
     story: '商人从行囊里翻出一张恢复磁盘，也愿意收走你们沿途拾到的旧零件。',
     hint: '补充消耗品 / 获得金币',
@@ -186,6 +198,9 @@ export const EVENTS: Record<string, StoryEvent> = {
   },
   echo: {
     id: 'echo',
+    interaction: 'direct',
+    presentation: 'mystery',
+    resolution: 'result',
     title: '回响信号',
     story:
       '一段陌生的信号从旧接收器传来，仿佛在邀请搭档追踪它。深入追踪耗神，拆下接收器则能回收一些零件。',
@@ -203,6 +218,12 @@ export const EVENTS: Record<string, StoryEvent> = {
 };
 export const eventFor = (run: Run): StoryEvent | undefined =>
   run.currentNode?.eventId ? EVENTS[run.currentNode.eventId] : undefined;
+export function eventShowsResult(event: StoryEvent, choiceId: EventChoice['id']): boolean {
+  return (
+    event.resolution === 'result' ||
+    event.choices.find((choice) => choice.id === choiceId)?.resolution === 'result'
+  );
+}
 export function storyEventFor(run: Run): StoryEvent {
   return (
     eventFor(run) ?? {

@@ -52,6 +52,20 @@ interface Term {
   label?: string;
   goal: number;
 }
+interface RouteRequirement {
+  route: keyof typeof ROUTE_DATA;
+  /** 仅从这些前置形态转入时要求；缺省表示所有前置均要求。 */
+  parents?: string[];
+}
+interface ConditionalGroups {
+  parents: string[];
+  groups: Term[][];
+}
+interface EvolutionBonus {
+  id: 'holyward' | 'ritual';
+  metric: Metric;
+  goal: number;
+}
 export interface EvolutionDef {
   id: string;
   partner: Partner;
@@ -66,6 +80,13 @@ export interface EvolutionDef {
   /** 进化树展示列（默认按 stage）；止步觉醒挂在前置形态同列 */
   treeStage?: number;
   groups: Term[][];
+  routeRequirements?: RouteRequirement[];
+  conditionalGroups?: ConditionalGroups[];
+  bonuses?: EvolutionBonus[];
+  /** 路线特殊说明，由界面统一展示。 */
+  notes?: string[];
+  /** 在进化树上以虚线展示的特殊前置路线。 */
+  specialParents?: string[];
   slot: number;
 }
 export const EVOLUTIONS: Record<string, EvolutionDef> = Object.fromEntries(
@@ -119,6 +140,7 @@ export const EVOLUTIONS: Record<string, EvolutionDef> = Object.fromEntries(
         passive: '每回合首次实际施加灼烧，获得 2 护盾。',
         cards: ['flare', 'emberCannon'],
         groups: [],
+        specialParents: ['blackgrowmon'],
         slot: 0,
       },
       {
@@ -149,6 +171,7 @@ export const EVOLUTIONS: Record<string, EvolutionDef> = Object.fromEntries(
         cards: BRANCHES.duke.cards,
         branch: 'duke',
         groups: [],
+        bonuses: [{ id: 'holyward', metric: 'defenses', goal: 12 }],
         slot: 0,
       },
       {
@@ -182,6 +205,8 @@ export const EVOLUTIONS: Record<string, EvolutionDef> = Object.fromEntries(
         cards: BRANCHES.chaos.cards,
         branch: 'chaos',
         groups: [[{ metric: 'selfCosts', goal: 6 }], [{ metric: 'heals', goal: 4 }]],
+        routeRequirements: [{ route: 'chaos' }],
+        notes: [`混沌资料：${ROUTE_DATA.chaos.source}。`],
         slot: 2,
       },
       {
@@ -226,6 +251,7 @@ export const EVOLUTIONS: Record<string, EvolutionDef> = Object.fromEntries(
         passive: '每回合第一张技能额外获得 2 护盾。',
         cards: ['leaf', 'barrier'],
         groups: [],
+        specialParents: ['youkomon'],
         slot: 0,
       },
       {
@@ -256,6 +282,18 @@ export const EVOLUTIONS: Record<string, EvolutionDef> = Object.fromEntries(
         cards: BRANCHES.sakuya.cards,
         branch: 'sakuya',
         groups: [],
+        routeRequirements: [{ route: 'purification', parents: ['doumon'] }],
+        conditionalGroups: [
+          {
+            parents: ['doumon'],
+            groups: [[{ metric: 'defenses', goal: 12 }], [{ metric: 'markBursts', goal: 5 }]],
+          },
+        ],
+        bonuses: [{ id: 'ritual', metric: 'markBursts', goal: 6 }],
+        notes: [
+          `道士兽转入此路线另需：净化资料、主动防御12次、消耗符印5次。净化资料：${ROUTE_DATA.purification.source}。`,
+        ],
+        specialParents: ['doumon'],
         slot: 0,
       },
       {
@@ -313,6 +351,7 @@ export const EVOLUTIONS: Record<string, EvolutionDef> = Object.fromEntries(
         passive: '每回合第二张攻击牌结算后，抽 1 张牌。',
         cards: ['rapidFire', 'goldTriangle'],
         groups: [],
+        specialParents: ['blackgalgomon'],
         slot: 0,
       },
       {
@@ -324,6 +363,11 @@ export const EVOLUTIONS: Record<string, EvolutionDef> = Object.fromEntries(
         passive: '每回合首次防御出牌额外获得 1 蓄能；每回合首次施加虚弱时，获得 1 蓄能。',
         cards: ['blackReload', 'blackMissile'],
         groups: [[{ metric: 'charges', goal: 20 }], [{ metric: 'weakens', goal: 10 }]],
+        routeRequirements: [{ route: 'mechanical', parents: ['galgomon'] }],
+        notes: [
+          `从加鲁哥兽转入另需机械研究；黑加鲁哥兽主路线无需跨局资料。${ROUTE_DATA.mechanical.source}。`,
+        ],
+        specialParents: ['galgomon'],
         slot: 2,
       },
       {
@@ -336,6 +380,7 @@ export const EVOLUTIONS: Record<string, EvolutionDef> = Object.fromEntries(
         cards: BRANCHES.saint.cards,
         branch: 'saint',
         groups: [],
+        specialParents: ['blackrapidmon'],
         slot: 0,
       },
       {
@@ -515,63 +560,50 @@ export function stageLimit(r: Run): number {
         ? 1
         : 0;
 }
-export function evolutionStatus(r: Run | null, meta: Meta, id: string): EvolutionStatus {
+const LEGACY_ULTIMATE_FORMS = new Set(['dukemon', 'megidramon', 'sakuyamon', 'kuzuhamon']);
+export function isLegacyEvolution(r: Run, id: string): boolean {
   const d = EVOLUTIONS[id];
-  const groups = d.groups.map((group) =>
-    group.map((t) => {
+  return (
+    r.legacyEvolution &&
+    r.stage === 2 &&
+    d.partner === r.partner &&
+    d.stage === 3 &&
+    LEGACY_ULTIMATE_FORMS.has(id)
+  );
+}
+function resolveGroups(r: Run | null, definitions: Term[][]): Requirement[][] {
+  return definitions.map((group) =>
+    group.map((term) => {
       const current = r
-        ? t.card
-          ? (r.activity.cards[t.card] ?? 0)
-          : (r.activity.counts[t.metric!] ?? 0)
+        ? term.card
+          ? (r.activity.cards[term.card] ?? 0)
+          : (r.activity.counts[term.metric!] ?? 0)
         : 0;
       return {
-        label: t.label ?? METRIC_NAMES[t.metric!],
+        label: term.label ?? METRIC_NAMES[term.metric!],
         current,
-        goal: t.goal,
-        met: current >= t.goal,
+        goal: term.goal,
+        met: current >= term.goal,
       };
     }),
   );
+}
+export function evolutionStatus(r: Run | null, meta: Meta, id: string): EvolutionStatus {
+  const d = EVOLUTIONS[id];
+  const groups = resolveGroups(r, d.groups);
+  for (const conditional of d.conditionalGroups ?? [])
+    if (r && conditional.parents.includes(r.form))
+      groups.push(...resolveGroups(r, conditional.groups));
   const data: Requirement[] = [];
-  if (id === 'blackrapidmon' && r?.form === 'galgomon')
+  for (const requirement of d.routeRequirements ?? []) {
+    if (requirement.parents && (!r || !requirement.parents.includes(r.form))) continue;
+    const unlocked = meta.unlockedRoutes.includes(requirement.route);
     data.push({
-      label: '机械研究（跨局）',
-      current: meta.unlockedRoutes.includes('mechanical') ? 1 : 0,
+      label: `${ROUTE_DATA[requirement.route].name}（跨局）`,
+      current: unlocked ? 1 : 0,
       goal: 1,
-      met: meta.unlockedRoutes.includes('mechanical'),
+      met: unlocked,
     });
-  if (id === 'chaosdukemon')
-    data.push({
-      label: '混沌资料（跨局）',
-      current: meta.unlockedRoutes.includes('chaos') ? 1 : 0,
-      goal: 1,
-      met: meta.unlockedRoutes.includes('chaos'),
-    });
-  if (id === 'sakuyamon' && r?.form === 'doumon') {
-    data.push({
-      label: '净化资料（跨局）',
-      current: meta.unlockedRoutes.includes('purification') ? 1 : 0,
-      goal: 1,
-      met: meta.unlockedRoutes.includes('purification'),
-    });
-    groups.push(
-      [
-        {
-          label: '主动防御',
-          current: r.activity.counts.defenses ?? 0,
-          goal: 12,
-          met: (r.activity.counts.defenses ?? 0) >= 12,
-        },
-      ],
-      [
-        {
-          label: '消耗符印',
-          current: r.activity.counts.markBursts ?? 0,
-          goal: 5,
-          met: (r.activity.counts.markBursts ?? 0) >= 5,
-        },
-      ],
-    );
   }
   const parent = !!r && d.partner === r.partner && d.parents.includes(r.form),
     stage =
@@ -639,8 +671,7 @@ export const stageRequirement = (stage: number, chapterRows = 10) =>
     chapterRows === 8 ? '击败第2章首领' : '击败第3章首领',
   ][stage];
 // 当前形态仍可企及的进化形态所需的行为指标：沿进化图向后遍历，只收集目标形态
-// 条件中出现的指标，战后结算只展示这些，避免无关计数刷屏。咲耶兽/公爵兽的
-// 额外继承条件不在 groups 里，单独补上。
+// 普通、条件与奖励配置中出现的指标，战后结算只展示这些，避免无关计数刷屏。
 export function relevantMetrics(r: Run): Set<Metric> {
   const reachable = new Set<string>();
   const queue = [r.form];
@@ -653,11 +684,15 @@ export function relevantMetrics(r: Run): Set<Metric> {
       }
   }
   const metrics = new Set<Metric>();
-  for (const id of reachable)
-    for (const group of EVOLUTIONS[id].groups)
-      for (const t of group) if (t.metric) metrics.add(t.metric);
-  if (reachable.has('sakuyamon')) metrics.add('defenses').add('markBursts');
-  if (reachable.has('dukemon')) metrics.add('defenses');
+  for (const id of reachable) {
+    const definition = EVOLUTIONS[id];
+    const groups = [
+      ...definition.groups,
+      ...(definition.conditionalGroups ?? []).flatMap((conditional) => conditional.groups),
+    ];
+    for (const group of groups) for (const term of group) if (term.metric) metrics.add(term.metric);
+    for (const bonus of definition.bonuses ?? []) metrics.add(bonus.metric);
+  }
   return metrics;
 }
 export function activityGains(before: Activity, after: Activity, relevant?: Set<Metric>): string[] {

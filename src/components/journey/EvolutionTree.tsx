@@ -7,6 +7,7 @@ import {
   evolutionStatus,
   evolutionTransition,
   formName,
+  isLegacyEvolution,
   nextEvolutions,
   ROUTE_DATA,
   stageName,
@@ -89,20 +90,13 @@ export function EvolutionTree({
     ? nodes.filter(
         (node) =>
           nextEvolutions(run).some((next) => next.id === node.id) ||
-          (run.legacyEvolution &&
-            run.stage === 2 &&
-            node.stage === 3 &&
-            ['dukemon', 'megidramon', 'sakuyamon', 'kuzuhamon'].includes(node.id)),
+          isLegacyEvolution(run, node.id),
       )
     : [];
   const yOff = Math.max(0, -Math.min(...nodes.map((node) => node.slot))) * 155;
   const d = EVOLUTIONS[selected],
     status = evolutionStatus(activeRun, meta, selected);
-  const legacy =
-    !!activeRun?.legacyEvolution &&
-    activeRun.stage === 2 &&
-    d.stage === 3 &&
-    ['dukemon', 'megidramon', 'sakuyamon', 'kuzuhamon'].includes(d.id);
+  const legacy = !!activeRun && isLegacyEvolution(activeRun, d.id);
   const ready = status.ready || legacy;
   const gains = choose && activeRun ? evolutionCardGains(activeRun, d.id) : null;
   const formSkills = Object.values(CARDS).filter((card) => skillForms(card).includes(d.id));
@@ -198,20 +192,11 @@ export function EvolutionTree({
           {evolutionTransition(activeRun.form, d.id)} 形态特性替换，训练与所选继承能力保留。
         </p>
       )}
-      {d.id === 'blackrapidmon' && (
-        <p className="condition-hint">
-          从加鲁哥兽转入另需机械研究；黑加鲁哥兽主路线无需跨局资料。{ROUTE_DATA.mechanical.source}。
+      {d.notes?.map((note) => (
+        <p className="condition-hint" key={note}>
+          {note}
         </p>
-      )}
-      {d.id === 'chaosdukemon' && (
-        <p className="condition-hint">混沌资料：{ROUTE_DATA.chaos.source}。</p>
-      )}
-      {d.id === 'sakuyamon' && (
-        <p className="condition-hint">
-          道士兽转入此路线另需：净化资料、主动防御12次、消耗符印5次。净化资料：
-          {ROUTE_DATA.purification.source}。
-        </p>
-      )}
+      ))}
       {legacy && <p className="condition-hint">旧版待进化存档：保留原有四条终点的选择资格。</p>}
       {!status.groups.length && d.stage > 0 && (
         <p className="condition-hint">主线成长：满足阶段与前置形态即可进化。</p>
@@ -283,13 +268,7 @@ export function EvolutionTree({
           >
             {nodes.flatMap((node) =>
               node.parents.map((parent) => {
-                const special =
-                  (parent === 'blackgrowmon' && node.id === 'wargrowlmon') ||
-                  (parent === 'youkomon' && node.id === 'taomon') ||
-                  (parent === 'doumon' && node.id === 'sakuyamon') ||
-                  (parent === 'blackgalgomon' && node.id === 'rapidmon') ||
-                  (parent === 'galgomon' && node.id === 'blackrapidmon') ||
-                  (parent === 'blackrapidmon' && node.id === 'saintgalgomon');
+                const special = node.specialParents?.includes(parent) ?? false;
                 const visited =
                   !!activeRun &&
                   activeRun.formHistory.includes(parent) &&

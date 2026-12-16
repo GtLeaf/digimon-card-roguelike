@@ -1,0 +1,151 @@
+/* ===== 数码图鉴（首页入口 + 弹窗） ===== */
+.codex-section {
+  margin-top: 34px;
+}
+.codex-entry {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  min-height: 64px;
+  border: 1px solid #486252;
+  border-radius: 9px;
+  background: #20373b;
+  color: var(--paper);
+  text-align: left;
+  transition: border-color 0.2s;
+}
+.codex-entry:hover {
+  border-color: var(--orange);
+}
+.codex-entry > svg:first-child {
+  color: var(--orange);
+  flex-shrink: 0;
+}
+.codex-entry-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.codex-entry-copy strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+.codex-entry-copy small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.codex-entry-stats {
+  display: flex;
+  gap: 18px;
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.codex-entry-stats b {
+  color: var(--mint);
+  font-family: 'Courier New', monospace;
+  margin-left: 5px;
+}
+
+/* 图鉴弹窗 */
+.codex-tabs {
+  margin-bottom: 6px;
+}
+.codex-mon-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 13px;
+  margin-top: 10px;
+}
+.codex-mon {
+  border: 1px solid #486252;
+  border-radius: 7px;
+  padding: 15px 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: #243d3b;
+}
+.codex-mon > img {
+  height: 72px;
+  max-width: 96px;
+  object-fit: contain;
+}
+.codex-mon h3 {
+  font-size: 13px;
+  font-weight: 550;
+}
+.codex-mon > span {
+  font-size: 12px;
+  font-family: 'Courier New', monospace;
+  color: var(--orange);
+}
+.codex-mon > span small {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 10px;
+  color: #a7b9ad;
+  margin-left: 6px;
+}
+.codex-mon > span b {
+  color: var(--mint);
+}
+.codex-mon p {
+  font-size: 11px;
+  color: #a8bdad;
+  line-height: 1.7;
+  flex: 1;
+}
+.codex-mon.undiscovered > img {
+  filter: brightness(0.3) grayscale(1);
+  opacity: 0.6;
+}
+.codex-mon.undiscovered h3 {
+  color: var(--muted);
+}
+
+/* 卡片图鉴：沿用游戏内卡牌样式，两张一行；置灰但全文可读。检索栏样式见 CardCodex.css */
+.codex-card-slot {
+  position: relative;
+}
+.codex-card-slot .game-card {
+  cursor: default;
+}
+.codex-card-slot.locked .game-card {
+  filter: grayscale(0.9);
+  opacity: 0.55;
+}
+/* 未收录卡不展示属于哪个形态，避免剧透路线 */
+.codex-card-slot.locked .card-origin {
+  visibility: hidden;
+}
+.codex-slot-tag {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  font-size: 10px;
+  color: #d8e2d5;
+  background: #142a2fd9;
+  border: 1px solid #516d60;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+
+@media (max-width: 700px) {
+  .codex-mon-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .codex-entry {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .codex-entry-stats {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

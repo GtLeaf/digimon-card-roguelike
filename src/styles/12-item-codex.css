@@ -1,0 +1,166 @@
+/* 道具图鉴：沿用旅途档案与装备面板的视觉样式。 */
+.collection-entry {
+  position: relative;
+}
+.collection-entry b {
+  position: absolute;
+  right: 0;
+  top: 1px;
+  min-width: 15px;
+  padding: 1px 3px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  font:
+    10px 'Courier New',
+    monospace;
+  color: var(--mint);
+}
+.item-codex-intro {
+  border-left: 3px solid var(--orange);
+  padding: 8px 0 8px 15px;
+  margin: 12px 0 20px;
+}
+.item-codex-intro p {
+  font-size: 17px;
+  margin: 9px 0;
+  color: var(--paper);
+}
+.item-codex-intro small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.item-codex-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.item-codex-filters button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid #516d60;
+  border-radius: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.item-codex-filters button[aria-pressed='true'] {
+  color: var(--paper);
+  border-color: var(--orange);
+  background: #42523d;
+}
+.item-codex-filters span {
+  font:
+    12px 'Courier New',
+    monospace;
+  color: var(--mint);
+}
+.item-codex-count {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 15px 0 10px;
+}
+.item-codex-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.item-codex-entry {
+  padding: 18px;
+  border: 1px solid #496056;
+  border-radius: 7px;
+  background: #20373b;
+}
+.item-codex-entry.owned {
+  border-color: var(--mint);
+  background: #233e3d;
+}
+.item-codex-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.item-codex-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--orange);
+  border: 1px solid #607367;
+  border-radius: 5px;
+  background: #142a2f;
+  flex-shrink: 0;
+}
+.item-codex-title h3 {
+  font-size: 16px;
+  margin-top: 5px;
+  font-weight: 550;
+}
+.item-codex-title small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.item-codex-status {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--mint);
+  padding: 4px 6px;
+  border: 1px solid #638a75;
+  border-radius: 4px;
+}
+.item-codex-effect {
+  font-size: 14px;
+  color: var(--paper);
+  line-height: 1.8;
+  margin: 15px 0;
+}
+.item-codex-entry dl {
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.item-codex-entry dt {
+  font-size: 11px;
+  color: var(--mint);
+  margin-bottom: 4px;
+}
+.item-codex-entry dd {
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 0 0 10px;
+  color: #b2c4b8;
+}
+.item-codex-entry dd:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 700px) {
+  .item-codex-grid {
+    grid-template-columns: 1fr;
+  }
+  .item-codex-entry {
+    padding: 16px;
+  }
+  .item-codex-filters {
+    gap: 6px;
+  }
+  .item-codex-filters button {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .topbar .brand-symbol {
+    display: none;
+  }
+  .topbar .icon-btn {
+    width: 32px;
+  }
+  .topbar nav {
+    gap: 0;
+  }
+}

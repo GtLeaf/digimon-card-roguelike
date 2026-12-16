@@ -1,0 +1,31 @@
+/* 通用卡使用生成的动作／道具插画；专属卡继续使用数码兽立绘。 */
+.game-card .card-art.generated-art {
+  background: #f8f0df;
+}
+.game-card .card-art.generated-art > img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  image-rendering: auto;
+}
+.route-node:disabled:hover {
+  background: transparent;
+  outline: 0;
+}
+
+/* 技能归属与继承标识，沿用纸卡字体和配色。 */
+.card-origin {
+  font-size: 8px;
+  line-height: 1.4;
+  color: #66725b;
+  margin: 0 0 3px;
+}
+.deck-viewer .card-origin {
+  font-size: 10px;
+}
+.deck-detail .skill-description {
+  color: var(--mint);
+  font-size: 13px;
+}

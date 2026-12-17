@@ -34,7 +34,7 @@ export function describeSelection(b: Battle, selection: Selection): Choice | nul
     if (!next) return null;
     return {
       title: `进化为${next.name}`,
-      text: `打断每个敌人的下一个行动，并可免费使用一次「${next.skill?.name ?? '形态技'}」。被动：${next.passive}`,
+      text: `免费使用「${next.skill?.name ?? '形态技'}」。${next.passive}`,
       effect: null,
       time: 0,
       landing: b.cursor,
@@ -51,8 +51,8 @@ export function describeSelection(b: Battle, selection: Selection): Choice | nul
     if (!skill) return null;
     effect = skill;
     time = skillTime(b);
-    title = `形态技 · ${skill.name}`;
-    text = `${effectText(b, skill)}。每回合一次，进化瞬间可免费使用。`;
+    title = skill.name;
+    text = `${effectText(b, skill)}。`;
   } else {
     const card = b.hand.find((c) => c.uid === selection.uid);
     if (!card) return null;
@@ -144,16 +144,16 @@ export const evoActive = (b: Battle, id: string) => {
 export const actionDamage = (e: Enemy, a: EnemyAction) =>
   a.damage ? `${a.damage + e.strength}${(a.hits ?? 1) > 1 ? `×${a.hits}` : ''}` : '';
 
+/** 点开时间轴上的敌方行动时显示的一行说明。 */
 export function describeEnemyAction(e: Enemy, a: EnemyAction) {
   const parts: string[] = [];
   if (a.damage) parts.push(`${actionDamage(e, a)} 伤害`);
-  if (a.shield) parts.push(`获得 ${a.shield} 护盾`);
-  if (a.strength) parts.push(`之后每段伤害＋${a.strength}`);
-  if (a.guardAllies) parts.push('替同伴承受指定目标的攻击');
-  const tags: string[] = [];
-  if (a.chargeFrom) tags.push(`蓄力：时刻 ${a.chargeFrom} 起蓄力，时刻 ${a.at} 出手`);
-  if (a.swift) tags.push('迅捷：同一时刻先于你的牌结算');
-  if (a.pierce) tags.push('贯穿：无视一半护盾');
+  if (a.shield) parts.push(`${a.shield} 护盾`);
+  if (a.strength) parts.push(`每段伤害＋${a.strength}`);
+  if (a.guardAllies) parts.push('替同伴承伤');
+  if (a.chargeFrom) parts.push(`时刻 ${a.chargeFrom} 起蓄力`);
+  if (a.swift) parts.push('迅捷：先于同时刻的牌');
+  if (a.pierce) parts.push('贯穿：无视一半护盾');
   const state = a.state === 'done' ? '（已结算）' : a.state === 'cancelled' ? '（已取消）' : '';
-  return `${e.def.name} · 时刻 ${a.at}「${a.name}」${state}：${parts.join('，')}。${tags.join('；')}`;
+  return `时刻 ${a.at}「${a.name}」${state} ${parts.join(' · ')}`;
 }

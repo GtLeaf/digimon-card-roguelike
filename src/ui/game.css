@@ -495,7 +495,7 @@
 /* 说明条：固定高度，避免出牌时版面上下跳动。 */
 .tl-info {
   height: 96px;
-  padding: 6px var(--tl-pad);
+  padding: 4px var(--tl-pad);
   overflow-y: auto;
   border-top: 1px solid var(--line);
   background: #13242b;
@@ -524,9 +524,13 @@
   color: #0d1f1a;
   font-size: 11px;
 }
-.tl-info-text,
-.tl-info-hint {
+.tl-info-text {
   color: #c9d3cb;
+}
+.tl-info-hint {
+  color: var(--muted);
+  line-height: 3;
+  text-align: center;
 }
 .tl-info-warning {
   color: var(--danger);
@@ -715,9 +719,15 @@
   justify-content: space-between;
 }
 .tl-button-end small {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #f3b6b0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tl-button-end small.is-danger {
+  color: var(--danger);
 }
 
 /* ---------- 流程页面 ---------- */
@@ -761,11 +771,6 @@
 }
 .tl-page .tl-button {
   flex: none;
-}
-.tl-eyebrow {
-  color: var(--orange);
-  font-size: 11px;
-  letter-spacing: 0.14em;
 }
 .tl-link {
   display: inline-flex;
@@ -992,6 +997,9 @@
   }
   .tl-info {
     height: 78px;
+  }
+  .tl-info-title strong {
+    font-size: 13px;
   }
   .tl-card {
     height: 88px;

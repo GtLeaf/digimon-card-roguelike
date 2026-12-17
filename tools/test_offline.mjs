@@ -86,7 +86,7 @@ await mkdir(screenshots, { recursive: true });
 const results = [];
 const errors = [];
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-const ready = '已可离线游玩 · 断网后也能重新打开';
+const ready = '可离线游玩';
 function watch(page) { page.on('pageerror', (error) => errors.push(error.message)); }
 const hand = (page) => page.locator('.tl-hand .tl-card');
 const button = (page, name) => page.getByRole('button', { name, exact: true });
@@ -96,18 +96,15 @@ async function settings(page) {
   await button(page, '设置').click();
 }
 async function closeSheet(page) { await button(page, '关闭').click(); }
-// 首次开局会弹出玩法说明，关掉后才能操作战斗。
 async function startRun(page) {
-  await button(page, '与基尔兽出发').click();
-  const help = page.getByRole('dialog', { name: '玩法说明' });
-  if (await help.isVisible()) await closeSheet(page);
+  await button(page, '出发').click();
   await expect(hand(page).first()).toBeVisible();
 }
 async function abandon(page) {
   await button(page, '菜单').click();
   await button(page, '放弃本局').click();
-  await button(page, '再点一次，确认放弃本局').click();
-  await expect(button(page, '与基尔兽出发')).toBeVisible();
+  await button(page, '确认放弃').click();
+  await expect(button(page, '出发')).toBeVisible();
 }
 async function save(page) { return page.evaluate((key) => localStorage.getItem(key), saveKey); }
 function sameSave(actual, expected) { assert.deepEqual(JSON.parse(actual), JSON.parse(expected)); }
@@ -157,7 +154,7 @@ try {
   current = versionB;
   failAsset = true;
   await settings(page);
-  await page.getByRole('button', { name: /^检查离线资源与更新/ }).click();
+  await button(page, '检查更新').click();
   await expect(page.getByText('离线资源下载未完成，请联网后重试。')).toBeVisible({ timeout: 30_000 });
   assert.equal(await page.title(), titleA);
   await context.setOffline(true);
@@ -169,7 +166,7 @@ try {
   failAsset = false;
   await context.setOffline(false);
   await settings(page);
-  await page.getByRole('button', { name: /^检查离线资源与更新/ }).click();
+  await button(page, '检查更新').click();
   await expect(page.getByRole('dialog').getByRole('button', { name: /^更新到新版本/ })).toBeVisible({ timeout: 30_000 });
   assert.equal(await page.title(), titleA);
   await closeSheet(page);
@@ -245,12 +242,12 @@ try {
     await first.goto(url);
     await expect.poll(() => noticesRequests - requestsBeforeFailure, { timeout: 15_000 }).toBe(3);
     await expect(first.getByText('离线资源下载未完成，请在设置中重试离线准备。', { exact: false })).toBeVisible();
-    await expect(first.getByText('离线资源尚未准备完成 · 请保持联网', { exact: false })).toBeVisible({ timeout: 30_000 });
+    await expect(first.getByText('离线资源未就绪', { exact: false })).toBeVisible({ timeout: 30_000 });
     assert.equal(noticesRequests - requestsBeforeFailure, 3, '持续失败时仅自动重试两次');
     failAsset = false;
     await settings(first);
     await first.getByRole('button', { name: /重试离线准备/ }).click();
-    await expect(first.getByRole('dialog').getByText('已可离线游玩', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(first.getByRole('dialog').getByText(ready, { exact: true })).toBeVisible({ timeout: 30_000 });
     await fresh.setOffline(true);
     await first.reload();
     await expect(first.getByText(ready)).toBeVisible();

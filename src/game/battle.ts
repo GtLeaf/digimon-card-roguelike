@@ -306,7 +306,12 @@ function hitEnemy(b: Battle, e: Enemy, damage: number, impact: number) {
   dealt -= absorbed;
   e.hp -= dealt;
   b.stats.damageDealt += dealt;
-  emit(b, { tone: 'good', text: `${e.def.name}受到 ${dealt} 伤害`, enemy: index, amount: dealt });
+  emit(b, {
+    tone: dealt ? 'good' : 'info',
+    text: dealt ? `${e.def.name}受到 ${dealt} 伤害` : `被${e.def.name}的护盾挡下`,
+    enemy: index,
+    amount: dealt,
+  });
   if (e.hp <= 0) {
     killEnemy(b, e);
     return;

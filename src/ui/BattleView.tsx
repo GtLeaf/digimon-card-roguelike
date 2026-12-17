@@ -1,4 +1,5 @@
 // 时间轴战斗画面：手机竖屏优先，自上而下为敌人、时间轴、搭档、说明条、手牌、主按钮。
+// 文字从简：平时只有图标和数字，说明条只在选牌、点敌人或刚结算时出现内容。
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
@@ -12,7 +13,7 @@ import {
   Sparkles,
   Sword,
 } from 'lucide-react';
-import { AttributeLabel } from './AttributeLabel';
+import { ATTRIBUTE_NAMES, AttributeLabel } from './AttributeLabel';
 import { Sprite } from './Sprite';
 import {
   BOND_CAP,
@@ -21,6 +22,7 @@ import {
   cardTime,
   EVOLVE_COST,
   formSkill,
+  impactRate,
   keptCards,
   preciseAt,
   ROUND_TICKS,
@@ -28,7 +30,7 @@ import {
   upkeep,
 } from '../game/battle';
 import { CARDS, FORMS, GAUNTLET, PLAYER_ATTRIBUTE } from '../game/content';
-import type { Action, Battle, Enemy, EnemyAction } from '../game/types';
+import type { Action, Battle, BattleEvent, Enemy, EnemyAction } from '../game/types';
 import {
   actionDamage,
   describeEnemyAction,
@@ -185,7 +187,7 @@ function ActionChip({
       className={`tl-chip tl-chip-${action.state}${action.damage ? ' is-attack' : ''}${active ? ' is-active' : ''}${span > 1 ? ' is-charge' : ''}`}
       style={{ gridColumn: `${action.at - span + 2} / span ${span}` }}
       onClick={onTap}
-      aria-label={describeEnemyAction(enemy, action)}
+      aria-label={`${enemy.def.name} ${describeEnemyAction(enemy, action)}`}
     >
       <Icon size={12} aria-hidden="true" />
       <span>{label}</span>
@@ -204,6 +206,15 @@ function useViewportHeight() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
   return height;
+}
+
+/** 从结算记录里挑出最多 limit 条：先留坏消息，再留好消息，顺序不变。 */
+function pickEvents(events: BattleEvent[], limit: number) {
+  if (events.length <= limit) return events;
+  const keep = new Set<BattleEvent>();
+  for (const tone of ['bad', 'good', 'info'] as const)
+    for (const event of events) if (event.tone === tone && keep.size < limit) keep.add(event);
+  return events.filter((event) => keep.has(event));
 }
 
 interface Inspect {
@@ -284,6 +295,16 @@ export function BattleView({
   const inspected = inspect ? b.enemies[inspect.enemy] : null;
   const inspectedAction =
     inspected && inspect?.action !== undefined ? inspected.actions[inspect.action] : null;
+  const inspectedRate = inspected ? impactRate(PLAYER_ATTRIBUTE, inspected.def.attribute) : 1;
+  // 说明条行数有限：矮屏少显示几条预览，并优先保留对玩家不利的结果。
+  const roomy = height >= 640;
+  const previewEvents = preview
+    ? pickEvents(
+        // 「进化为某某」已经写在标题里，不再重复一行。
+        preview.events.filter((event) => event.text !== choice?.title),
+        height >= 760 ? 3 : 2,
+      )
+    : [];
 
   return (
     <div className="tl-battle">
@@ -422,15 +443,11 @@ export function BattleView({
               <i key={i} className={i < b.bond ? 'is-on' : ''} />
             ))}
           </span>
-          <span className={`tl-upkeep${willDegenerate ? ' is-warning' : ''}`}>
-            {b.stage === 0
-              ? b.peak > 0
-                ? '本场已退化，不能再进化'
-                : '每回合开始获得 1 羁绊'
-              : willDegenerate
-                ? `下回合付不起 ${fee} 点维持费，将会退化`
-                : `每回合维持费 ${fee} 羁绊`}
-          </span>
+          {b.stage > 0 && (
+            <span className={`tl-upkeep${willDegenerate ? ' is-warning' : ''}`}>
+              {willDegenerate ? '下回合退化' : `维持 ${fee}／回合`}
+            </span>
+          )}
         </div>
         <div className="tl-partner-actions">
           {nextForm && b.stage < b.maxStage && (
@@ -455,9 +472,7 @@ export function BattleView({
               onClick={() => select({ kind: 'skill' })}
             >
               <strong>{skill.name}</strong>
-              <small>
-                {b.skillUsed ? '已使用' : b.skillFree ? '免费' : `耗时 ${skillTime(b)}`}
-              </small>
+              <small>{b.skillUsed ? '已用' : b.skillFree ? '免费' : `耗时 ${skillTime(b)}`}</small>
             </button>
           )}
         </div>
@@ -468,29 +483,22 @@ export function BattleView({
           <>
             <p className="tl-info-title">
               <strong>{choice.title}</strong>
-              {choice.time > 0 && (
-                <span>
-                  耗时 {choice.time} · 落在时刻 {choice.landing}
-                </span>
-              )}
-              {precise && <b>精准防御</b>}
+              {choice.time > 0 && <span>→ 时刻 {choice.landing}</span>}
+              {precise && <b>精准</b>}
             </p>
-            <p className="tl-info-text">{choice.text}</p>
+            {(roomy || !previewEvents.length) && <p className="tl-info-text">{choice.text}</p>}
             {!choice.playable ? (
               <p className="tl-info-warning">
-                {choice.targets && !choice.targets.length
-                  ? '落点时没有可以选中的敌人。'
-                  : '本回合剩余时间不够。'}
+                {choice.targets && !choice.targets.length ? '没有可选目标' : '时间不够'}
               </p>
             ) : (
-              preview && (
+              previewEvents.length > 0 && (
                 <ul className="tl-events">
-                  {preview.events.slice(0, 4).map((event, index) => (
+                  {previewEvents.map((event, index) => (
                     <li key={index} className={`is-${event.tone}`}>
                       {event.text}
                     </li>
                   ))}
-                  {!preview.events.length && <li>不会立即触发敌方行动。</li>}
                 </ul>
               )
             )}
@@ -499,6 +507,12 @@ export function BattleView({
           <>
             <p className="tl-info-title">
               <strong>{inspected.def.name}</strong>
+              {!inspectedAction && (
+                <span>
+                  {ATTRIBUTE_NAMES[inspected.def.attribute]}
+                  {inspectedRate !== 1 && ` · 冲击×${inspectedRate}`}
+                </span>
+              )}
             </p>
             <p className="tl-info-text">
               {inspectedAction
@@ -508,23 +522,17 @@ export function BattleView({
           </>
         ) : b.events.length ? (
           <ul className="tl-events is-log">
-            {b.events.slice(-5).map((event, index) => (
+            {b.events.slice(-3).map((event, index) => (
               <li key={`${b.round}-${b.cursor}-${index}`} className={`is-${event.tone}`}>
                 {event.text}
               </li>
             ))}
           </ul>
         ) : (
-          <div className="tl-info-hint">
-            {b.enemies.map((enemy, index) =>
-              enemy.hp > 0 && enemy.def.trait ? (
-                <p key={index}>
-                  <b>{enemy.def.name}</b>：{enemy.def.trait}
-                </p>
-              ) : null,
-            )}
-            <p>点一张牌，看它会落在哪个时刻；再点一次打出。</p>
-          </div>
+          // 只在一局的第一回合提示一次操作方式，其余时候留白。
+          stageIndex === 0 &&
+          b.round === 1 &&
+          b.cursor === 0 && <p className="tl-info-hint">点牌预览，再点一次打出</p>
         )}
       </section>
 
@@ -584,13 +592,13 @@ export function BattleView({
             onClick={() => onAction({ type: 'end' })}
           >
             <span>结束回合</span>
-            <small>
-              {endPreview?.outcome === 'lost'
-                ? '会被击败'
-                : endPreview?.hpLost
-                  ? `预计损失 ${endPreview.hpLost} 生命`
-                  : '不会受伤'}
-            </small>
+            {endPreview?.outcome === 'lost' ? (
+              <small className="is-danger">会被击败</small>
+            ) : endPreview?.hpLost ? (
+              <small>
+                <Heart size={12} aria-hidden="true" /> －{endPreview.hpLost}
+              </small>
+            ) : null}
           </button>
         )}
       </footer>

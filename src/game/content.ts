@@ -138,7 +138,7 @@ export const FORMS: FormDef[] = [
   {
     id: 'growlmon',
     name: '古拉兽',
-    passive: '每回合首次施加灼烧，额外＋1 层。',
+    passive: '每回合首次灼烧＋1 层。',
     skill: { name: '排气烈焰', time: 1, damage: 5, impact: 2, burn: 1 },
   },
   {
@@ -154,7 +154,6 @@ const enemies: EnemyDef[] = [
     // 考基础卡点：固定时刻的重击。
     id: 'goblimon',
     name: '哥布林兽',
-    trait: '固定时刻的重击。把护盾牌正好落在它出手的时刻，就是精准防御。',
     attribute: 'Vi',
     hp: 76,
     poise: 4,
@@ -170,7 +169,7 @@ const enemies: EnemyDef[] = [
     // 考手速：时刻 3 之后不可选中，只能先打后防。
     id: 'bakemon',
     name: '猛鬼兽',
-    trait: '时刻 3 之后隐身，本回合无法再被选中。先打它，再防守。',
+    trait: '时刻 3 后隐身，无法选中。',
     attribute: 'Vi',
     hp: 58,
     poise: 3,
@@ -187,7 +186,6 @@ const enemies: EnemyDef[] = [
     // 考破韧：疫苗克制病毒，冲击减半，硬破不划算。
     id: 'monodramon',
     name: '独角龙兽',
-    trait: '疫苗克制病毒：你对它的冲击减半，很难打出破绽。',
     attribute: 'Va',
     hp: 66,
     poise: 5,
@@ -206,7 +204,7 @@ const enemies: EnemyDef[] = [
     // 考击杀顺序：死亡时强化存活的同伴。
     id: 'kuramon',
     name: '库拉蒙',
-    trait: '被击败时，存活的同伴每段伤害＋2。注意击杀顺序。',
+    trait: '被击败时，同伴每段伤害＋2。',
     attribute: 'Un',
     hp: 24,
     poise: 2,
@@ -223,7 +221,7 @@ const enemies: EnemyDef[] = [
     // 考目标选择：举盾期间替同伴承伤；数据被病毒克制，容易打出破绽。
     id: 'knightmon',
     name: '骑士兽',
-    trait: '举盾后替同伴承受指定目标的攻击，打出破绽才会失效。病毒克制数据：你对它的冲击翻倍。',
+    trait: '举盾后替同伴承伤，出现破绽时失效。',
     attribute: 'Da',
     hp: 80,
     poise: 5,
@@ -242,7 +240,6 @@ const enemies: EnemyDef[] = [
     // 精英：蓄力大招要么打断，要么硬吃。
     id: 'devimon',
     name: '恶魔兽',
-    trait: '死亡之爪威力极大。在它出手前打出破绽，或用进化打断。',
     attribute: 'Vi',
     hp: 130,
     poise: 6,
@@ -265,7 +262,6 @@ const enemies: EnemyDef[] = [
     // 首领：连射与蓄力炮击同回合出现，只来得及处理其一。
     id: 'beelzebumon',
     name: '别西卜兽',
-    trait: '连射与死亡加农同回合出现；装填后每段伤害＋1，拖得越久越危险。',
     attribute: 'Vi',
     hp: 340,
     poise: 8,

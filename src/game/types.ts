@@ -79,7 +79,7 @@ export interface EnemyDef {
   vanishAfter?: number;
   /** 死亡时使存活同伴获得的力量。 */
   onDeathStrength?: number;
-  /** 给玩家看的特性说明。 */
+  /** 点开敌人时显示的特殊能力，一句话；没有特殊能力就不写。 */
   trait?: string;
 }
 

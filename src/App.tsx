@@ -99,39 +99,29 @@ function Rules() {
   return (
     <ul className="tl-rules">
       <li>
-        <b>时间轴</b>：每回合有 6
-        个时刻。敌人这回合要做的事都摆在时间轴上。每张牌有耗时，打出后时间前进，牌在落点结算；途中经过的敌方行动会先发生。
+        <b>时间轴</b> 每回合 6 个时刻。牌在落点结算，途中的敌方行动先发生。
       </li>
       <li>
-        <b>同一时刻</b>：你的牌和敌方行动落在同一时刻时，你的牌先结算。带「迅」的行动例外。
+        <b>同一时刻</b> 你的牌先结算，「迅」除外。
       </li>
       <li>
-        <b>精准防御</b>：护盾牌正好落在敌人攻击的时刻，护盾按 1.5 倍计算，并获得 1
-        羁绊。护盾在回合结束时清零。
+        <b>精准防御</b> 护盾落在敌人攻击的时刻：护盾 ×1.5，羁绊＋1。
       </li>
       <li>
-        <b>破绽</b>：攻击会削减敌人的韧性。韧性归零时，敌人下一个行动被取消，本回合受到的伤害提高
-        50%，你获得 1 羁绊。
+        <b>破绽</b> 韧性削到 0：取消它的下一个行动，本回合伤害＋50%，羁绊＋1。
       </li>
       <li>
-        <b>属性</b>：疫苗克病毒，病毒克数据，数据克疫苗。克制时削韧翻倍，被克制时减半。
+        <b>属性</b> 疫苗 → 病毒 → 数据 → 疫苗，克制时削韧翻倍。
       </li>
       <li>
-        <b>灼烧</b>：敌人每执行一次行动，先受到等同层数的伤害，再减 1 层。
+        <b>灼烧</b> 敌人行动前受到等量伤害，再减 1 层。
       </li>
       <li>
-        <b>进化</b>：花 {EVOLVE_COST}{' '}
-        羁绊立刻进化，打断每个敌人的下一个行动，并免费使用一次形态技。进化后每回合要付维持费，付不起就退化；每场战斗每个阶段只能进化一次。
+        <b>进化</b> 花 {EVOLVE_COST}{' '}
+        羁绊：打断敌方下一个行动，免费用一次形态技。每回合付维持费，付不起就退化。
       </li>
       <li>
-        <b>羁绊</b>：每回合开始、精准防御、打出破绽、单次损失 10 点以上生命时各获得 1
-        点。战斗结束后最多带走 {BOND_CARRY} 点。
-      </li>
-      <li>
-        <b>进化效果</b>：牌面带 Ⅱ／Ⅲ 的牌，在达到对应形态后效果更强。
-      </li>
-      <li>
-        <b>回合结束</b>：没打出的牌最多保留 2 张（优先耗时高的），其余弃掉，再抽 5 张。
+        <b>回合结束</b> 保留 2 张牌，再抽 5 张；羁绊最多带走 {BOND_CARRY} 点。
       </li>
     </ul>
   );
@@ -182,7 +172,7 @@ function Page({
           <Sprite id={form} size={176} />
         </div>
       ) : (
-        <Sprite id={form} size={132} />
+        <Sprite id={form} size={96} />
       )}
       {children}
     </div>
@@ -207,13 +197,11 @@ function Game() {
     setSave({ ...save, session: next, wins: save.wins + (cleared ? 1 : 0) });
   };
   const start = () => {
-    // 第一次开始时先弹出玩法说明，之后不再打扰。
-    setSheet(save.helpSeen ? null : 'help');
+    setSheet(null);
     setSave({
       ...save,
       session: newSession((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0),
       runs: save.runs + 1,
-      helpSeen: true,
     });
   };
   const toTitle = () => {
@@ -230,26 +218,17 @@ function Game() {
     screen = (
       <Page hero>
         <UpdateNotice />
-        <span className="tl-eyebrow">DIGIMON JOURNEY</span>
         <h1>数码旅途</h1>
-        <p>
-          敌人这一回合要做的事全部摆在时间轴上。抢在它前面打断，卡着点防御，并决定在哪一刻让基尔兽进化。
-        </p>
         <p className="tl-muted">
-          黄昏街区 · 共 {GAUNTLET.length} 场战斗：三场普通战、一场精英战、一场首领战。
-          {save.runs > 0 && (
-            <>
-              <br />
-              已挑战 {save.runs} 次 · 通关 {save.wins} 次
-            </>
-          )}
+          黄昏街区 · {GAUNTLET.length} 场战斗
+          {save.runs > 0 && ` · 通关 ${save.wins}/${save.runs}`}
         </p>
         <button type="button" className="tl-button tl-button-primary" onClick={start}>
-          与基尔兽出发
+          出发
         </button>
         <div className="tl-row">
           <button type="button" className="tl-button" onClick={() => open('help')}>
-            <BookOpen size={16} /> 玩法说明
+            <BookOpen size={16} /> 玩法
           </button>
           <button type="button" className="tl-button" onClick={() => open('settings')}>
             <Settings size={16} /> 设置
@@ -268,24 +247,16 @@ function Game() {
       />
     );
   } else if (session.phase === 'reward') {
-    const record = session.records[session.records.length - 1];
     const next = GAUNTLET[session.index + 1];
     const offers = rewardOffers(session);
     screen = (
       <Page form={FORMS[0].id}>
-        <span className="tl-eyebrow">VICTORY</span>
-        <h1>{record.label}获胜</h1>
-        <p className="tl-stats">
-          <span>损失 {record.hpLost} 生命</span>
-          <span>{record.rounds} 回合</span>
-          <span>精准防御 {record.precise}</span>
-          <span>打断 {record.cancelled}</span>
-        </p>
+        <h1>胜利</h1>
         <p className="tl-muted">
-          <Heart size={12} /> {session.hp}/{session.maxHp} · 带走 {session.bond} 羁绊 · 下一场：
-          {next.label}（{enemyNames(session.plan[session.index + 1].enemies)}）
+          <Heart size={12} /> {session.hp}/{session.maxHp} · 下一场 {next.label}：
+          {enemyNames(session.plan[session.index + 1].enemies)}
         </p>
-        <h2>选一张牌加入牌组</h2>
+        <h2>选一张牌</h2>
         <div className="tl-tiles">
           {offers.map((id) => (
             <CardTile key={id} id={id} onPick={() => mutate((s) => void takeReward(s, id))} />
@@ -296,10 +267,10 @@ function Game() {
           className="tl-button"
           onClick={() => mutate((s) => void takeReward(s, null))}
         >
-          不拿，直接前进
+          跳过
         </button>
         <button type="button" className="tl-link" onClick={() => open('deck')}>
-          查看牌组（{session.deck.length} 张）
+          牌组 {session.deck.length}
         </button>
       </Page>
     );
@@ -307,18 +278,16 @@ function Game() {
     const heal = Math.min(restAmount(session), session.maxHp - session.hp);
     screen = (
       <Page>
-        <span className="tl-eyebrow">CAMP</span>
-        <h1>首领前的营地</h1>
+        <h1>营地</h1>
         <p className="tl-muted">
-          <Heart size={12} /> {session.hp}/{session.maxHp} · 前方：{GAUNTLET[session.index].label}（
-          {enemyNames(session.plan[session.index].enemies)}）
+          <Heart size={12} /> {session.hp}/{session.maxHp} · 下一场 {GAUNTLET[session.index].label}
+          ：{enemyNames(session.plan[session.index].enemies)}
         </p>
-        <p>只能选一项。</p>
         <button type="button" className="tl-option" onClick={() => mutate((s) => void campRest(s))}>
           <Tent size={20} />
           <span>
             <strong>休息</strong>
-            <small>回复 {heal} 生命</small>
+            <small>＋{heal} 生命</small>
           </span>
         </button>
         <button
@@ -329,12 +298,12 @@ function Game() {
         >
           <X size={20} />
           <span>
-            <strong>精简牌组</strong>
-            <small>移除一张牌，让好牌来得更快</small>
+            <strong>精简</strong>
+            <small>移除一张牌</small>
           </span>
         </button>
         <button type="button" className="tl-link" onClick={() => open('deck')}>
-          查看牌组（{session.deck.length} 张）
+          牌组 {session.deck.length}
         </button>
       </Page>
     );
@@ -343,14 +312,13 @@ function Game() {
     screen = (
       <Page form={won ? FORMS[1].id : FORMS[0].id}>
         <UpdateNotice />
-        <span className="tl-eyebrow">{won ? 'JOURNEY CLEARED' : 'JOURNEY ENDED'}</span>
         <h1>
           {won ? (
             <>
-              <Trophy size={22} /> 黄昏街区通关
+              <Trophy size={22} /> 通关
             </>
           ) : (
-            `倒在了${session.records[session.records.length - 1]?.label ?? '途中'}`
+            `止步${session.records[session.records.length - 1]?.label ?? '途中'}`
           )}
         </h1>
         <table className="tl-records">
@@ -359,8 +327,6 @@ function Game() {
               <th>战斗</th>
               <th>失血</th>
               <th>回合</th>
-              <th>精准</th>
-              <th>打断</th>
             </tr>
           </thead>
           <tbody>
@@ -369,14 +335,12 @@ function Game() {
                 <td>{record.label}</td>
                 <td>{record.hpLost}</td>
                 <td>{record.rounds}</td>
-                <td>{record.precise}</td>
-                <td>{record.cancelled}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="tl-muted">
-          已挑战 {save.runs} 次 · 通关 {save.wins} 次
+          通关 {save.wins}/{save.runs}
         </p>
         <button type="button" className="tl-button tl-button-primary" onClick={start}>
           再来一局
@@ -392,7 +356,7 @@ function Game() {
     <div className="tl-app">
       {saveFailed && (
         <p className="tl-warning" role="alert">
-          进度无法写入本机存储，关闭页面后不会保留。
+          进度无法保存到本机
         </p>
       )}
       {screen}
@@ -431,7 +395,6 @@ function Game() {
       )}
       {sheet === 'menu' && (
         <Sheet title="菜单" onClose={() => open(null)}>
-          <p className="tl-muted">进度会自动保存，关闭页面后可以继续这一局。</p>
           <button type="button" className="tl-button" onClick={() => open('help')}>
             <BookOpen size={16} /> 玩法说明
           </button>
@@ -443,7 +406,7 @@ function Game() {
             className="tl-button tl-button-danger"
             onClick={() => (confirmQuit ? toTitle() : setConfirmQuit(true))}
           >
-            {confirmQuit ? '再点一次，确认放弃本局' : '放弃本局'}
+            {confirmQuit ? '确认放弃' : '放弃本局'}
           </button>
         </Sheet>
       )}
@@ -462,8 +425,7 @@ class Recover extends Component<{ children: ReactNode }, { failed: boolean }> {
     return (
       <div className="tl-app">
         <Page>
-          <h1>这一局读不出来了</h1>
-          <p>进行中的对局与当前版本不兼容。放弃这一局后可以重新开始，历史战绩会保留。</p>
+          <h1>这一局与当前版本不兼容</h1>
           <button
             type="button"
             className="tl-button tl-button-primary"
@@ -472,7 +434,7 @@ class Recover extends Component<{ children: ReactNode }, { failed: boolean }> {
               this.setState({ failed: false });
             }}
           >
-            放弃这一局，回到标题
+            回到标题
           </button>
         </Page>
       </div>

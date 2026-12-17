@@ -281,13 +281,11 @@ export async function installOffline() {
 }
 
 export async function protectStorage(): Promise<string> {
-  if (!navigator.storage?.persist) return '此浏览器未提供存储保护，仍可正常游玩。';
+  if (!navigator.storage?.persist) return '此浏览器不支持存储保护';
   try {
     const granted = await navigator.storage.persist();
-    return granted
-      ? '已开启存储保护；主动清除站点数据仍会删除进度。'
-      : '浏览器暂未授予存储保护，仍可正常游玩。';
+    return granted ? '已开启存储保护' : '浏览器暂未授予存储保护';
   } catch {
-    return '暂时无法申请存储保护，仍可正常游玩。';
+    return '暂时无法申请存储保护';
   }
 }

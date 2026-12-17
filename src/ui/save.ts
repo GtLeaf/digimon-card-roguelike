@@ -1,4 +1,4 @@
-// 本地存档：进行中的一局、历史战绩、是否看过玩法说明。
+// 本地存档：进行中的一局与历史战绩。
 // 旧版（v0.3 及以前）的存档键是 digimon-journey-v1，规则完全不同，这里不读取也不删除。
 import type { Session } from '../game/session';
 
@@ -12,7 +12,6 @@ export interface SaveData {
   runs: number;
   /** 通关次数。 */
   wins: number;
-  helpSeen: boolean;
 }
 
 const count = (value: unknown) =>
@@ -32,7 +31,7 @@ function validSession(value: unknown): value is Session {
 }
 
 export function loadSave(): SaveData {
-  const empty: SaveData = { session: null, runs: 0, wins: 0, helpSeen: false };
+  const empty: SaveData = { session: null, runs: 0, wins: 0 };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return empty;
@@ -41,7 +40,6 @@ export function loadSave(): SaveData {
       session: data.version === SAVE_VERSION && validSession(data.session) ? data.session : null,
       runs: count(data.runs),
       wins: count(data.wins),
-      helpSeen: data.helpSeen === true,
     };
   } catch {
     return empty;

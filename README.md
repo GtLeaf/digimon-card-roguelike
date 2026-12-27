@@ -1,6 +1,6 @@
 # 数码旅途
 
-当前版本：**v0.5.0**（2026-12-27）。规则、内容与当前边界见[项目说明](docs/项目说明.md)。
+当前版本：**v0.5.1**（2026-12-27）。规则、内容与当前边界见[项目说明](docs/项目说明.md)。
 
 面向手机竖屏的数码兽卡牌冒险。敌人这一回合要做的事全部摆在时间轴上：每张牌有耗时，抢在敌人前面打断，卡着点防御；攒够羁绊就进化一回合，整手牌一起翻到更强的一面。开局选基尔兽或妖狐兽，第二战后选一条进化路线，不同路线从不同的卡池里抽牌。一局六场战斗。使用 React、TypeScript 和 Vite，进度保存在当前浏览器。
 
@@ -87,4 +87,4 @@ npm run sim -- --count 300 --offset 5000 --label <标签>
 
 在仓库的 Settings → Pages 中，将 Build and deployment 的 Source 设为 **GitHub Actions**。推送到 `main` 后，`.github/workflows/deploy.yml` 会安装依赖、运行检查与测试，通过后按 `/digimon-card-roguelike/` 路径构建，并发布 `dist/`。可在 Actions 页面查看部署结果；不要选择从 `main` 根目录直接发布，那里是需要构建的源码。
 
-原始素材保留在 `assets/`，运行时素材位于 `public/`；第三方原始 README 和校验文件保留在素材包内。[来源声明](public/THIRD_PARTY_NOTICES.txt) 随正式构建提供。
+`public/` 会整个下载到玩家手机上供离线使用，只放当前版本用到的素材；原始素材和暂时用不到的素材在 `assets/`。第三方原始 README 和校验文件保留在素材包内。[来源声明](public/THIRD_PARTY_NOTICES.txt) 随正式构建提供。

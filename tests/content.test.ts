@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyAction, cloneBattle, ROUND_TICKS } from '../src/game/battle';
 import {
@@ -23,6 +23,16 @@ import {
   summarize,
 } from '../src/ui/view';
 
+/**
+ * 目录下全部文件名。public/ 会整个下载到玩家手机上供离线使用：
+ * 少放会缺图，多放会拖慢首次离线准备，暂时用不到的素材放 assets/spare/。
+ */
+const filesIn = (dir: string) =>
+  readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+    .map((entry) => entry.name)
+    .sort();
+
 describe('内容完整性', () => {
   it('起始牌组 12 张且只有起始牌；每条路线的卡池各 10 张', () => {
     for (const partner of Object.values(PARTNERS)) {
@@ -43,10 +53,19 @@ describe('内容完整性', () => {
       ...Object.values(ROUTES).map((route) => route.form),
     ];
     for (const id of forms) expect(FORM_NAMES[id]).toBeTruthy();
-    for (const id of [...forms, ...Object.keys(ENEMIES)]) {
-      expect(sprites).toHaveProperty(id);
-      expect(existsSync(`public/sprites/${id}-sheet.png`)).toBe(true);
-    }
+    const used = [...new Set([...forms, ...Object.keys(ENEMIES)])];
+    for (const id of used) expect(sprites).toHaveProperty(id);
+    expect(filesIn('public/sprites')).toEqual(used.map((id) => `${id}-sheet.png`).sort());
+  });
+
+  it('public/ 里没有用不到的素材', () => {
+    const code = ['index.html', 'vite.config.ts', ...filesIn('src/ui').map((f) => `src/ui/${f}`)]
+      .map((file) => readFileSync(file, 'utf8'))
+      .join('\n');
+    const unused = filesIn('public').filter(
+      (file) => !file.endsWith('-sheet.png') && !code.includes(file),
+    );
+    expect(unused).toEqual(['THIRD_PARTY_NOTICES.txt']);
   });
 
   it('关卡里的敌人都存在，行动都在时间轴内', () => {

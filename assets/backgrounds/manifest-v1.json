@@ -2,7 +2,7 @@
   "version": 1,
   "created": "2026-10-12",
   "generator": "built-in image_gen",
-  "status": "integrated into chapter battles; WebP precached for offline use",
+  "status": "files under public/ are used by the game and precached; the rest are kept as spares",
   "width": 1536,
   "height": 1024,
   "assets": [
@@ -32,7 +32,7 @@
       "sha256": "d25be84c49f9baa39e94b7a3a7bca7de22a19f1e035cc6286e440105c992badf",
       "bytes": 1552689,
       "runtime": {
-        "file": "public/backgrounds/chapter-02-data-wilderness-v1.webp",
+        "file": "assets/spare/backgrounds/chapter-02-data-wilderness-v1.webp",
         "bytes": 82256,
         "sha256": "58310d637e944060f4b98b7d417014181532f5e3793dfa743d770ed629d3bd48",
         "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"
@@ -48,7 +48,7 @@
       "sha256": "730a2e4256b55befae02251d8053e10fd208c9d8a2127b3c3d14c660912e40d0",
       "bytes": 1649829,
       "runtime": {
-        "file": "public/backgrounds/chapter-03-steel-corridor-v1.webp",
+        "file": "assets/spare/backgrounds/chapter-03-steel-corridor-v1.webp",
         "bytes": 39088,
         "sha256": "fe7a3713a7c8af9b02e286ba2bae7d8d1d8d23675927fca11dcd817f4b4c71ec",
         "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"
@@ -64,7 +64,7 @@
       "sha256": "8694b4dae9666c1a72d02878e17f354971c08711d7e25635a7ad64e12bbf2eba",
       "bytes": 1777448,
       "runtime": {
-        "file": "public/backgrounds/chapter-04-dark-rift-v1.webp",
+        "file": "assets/spare/backgrounds/chapter-04-dark-rift-v1.webp",
         "bytes": 54766,
         "sha256": "b464143e5d2db8eb8a1c7c3108b8f954be77cbbf135fd69d03a190603412e24b",
         "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"
@@ -80,7 +80,7 @@
       "sha256": "b97db7f2d774493048b956143d3f1a6b7f12ed1980b85480e44dfd112253f728",
       "bytes": 1761160,
       "runtime": {
-        "file": "public/backgrounds/chapter-05-final-corruption-v1.webp",
+        "file": "assets/spare/backgrounds/chapter-05-final-corruption-v1.webp",
         "bytes": 78690,
         "sha256": "17c6eae3fe1d5d0762c67bab7e89090286b6847aca49a03d9e34a6db707f7b0d",
         "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"

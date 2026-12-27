@@ -22,20 +22,22 @@ Sprites are property of Digimon and Bandai Namco Entertainment Inc/Namco Bandai 
 道士兽 / Doumon：https://digimon.net/cimages/digimon/doumon.jpg
 来源：Digimon Web 官方图鉴，对应目录 blackgrowmon、youkomon、doumon。
 图鉴入口：https://digimon.net/reference/
-原图未修改，保存在 public/portraits/。上述角色和图像属于原权利人，此记录不授予商业使用权。
+原图未修改，保存在 assets/spare/portraits/。上述角色和图像属于原权利人，此记录不授予商业使用权。
 
-通用卡插画（2026-09-27）：public/card-art/ 下14张图片由本项目使用内置 image_gen 生成，包括13张通用卡和1张故障卡；不使用官方角色形象。原始图片与生成提示词保存于 assets/card-art/。
+通用卡插画（2026-09-27）：assets/spare/card-art/ 下14张图片由本项目使用内置 image_gen 生成，包括13张通用卡和1张故障卡；不使用官方角色形象。原始图片与生成提示词保存于 assets/card-art/。
 
 大耳兽路线扩展（2026-09-27）：新增六种原仓库精灵：Terriermon、Galgomon、Rapidmon、BlackRapidmon、SaintGalgomon、BlackSaintGalgomon。
 黑加鲁哥兽 / BlackGalgomon 静态立绘：https://digimon.net/cimages/digimon/blackgalgomon.jpg
 核对图鉴：https://digimon.net/reference/detail.php?directory_name=blackgalgomon
-原图未修改，保存在 public/portraits/blackgalgomon.jpg；权利说明同上。
+原图未修改，保存在 assets/spare/portraits/blackgalgomon.jpg；权利说明同上。
 
 内容包 A（2026-09-27）：从同一固定版本的原始档案新增使用 Gotsumon、Betamon、Monodramon、Clockmon、Seadramon、Gekomon、Devimon、SkullGreymon、Machinedramon 九种精灵；来源及权利说明同上。
 
-章节扩展（2026-09-29）：从同一固定版本的原始档案新增使用 Knightmon、Phantomon、Kuramon、Diaboromon、PawnChessmonBlack、PawnChessmonWhite、KnightChessmonBlack、KnightChessmonWhite、RookChessmon、BishopChessmon、Keramon、Chrysalimon、Infermon、Armageddemon、Lilithmon、Leviamon、GranDracmon、Daemon、Belphemon、Barbamon 二十种精灵（public/sprites/ 下对应立绘与横排动画）；来源及权利说明同上。
+章节扩展（2026-09-29）：从同一固定版本的原始档案新增使用 Knightmon、Phantomon、Kuramon、Diaboromon、PawnChessmonBlack、PawnChessmonWhite、KnightChessmonBlack、KnightChessmonWhite、RookChessmon、BishopChessmon、Keramon、Chrysalimon、Infermon、Armageddemon、Lilithmon、Leviamon、GranDracmon、Daemon、Belphemon、Barbamon 二十种精灵（对应立绘与横排动画）；来源及权利说明同上。
 
 小妖兽搭档线（2026-09-29）：从同一固定版本的原始档案新增使用 Sorcerymon、Matadormon、Vamdemon、VenomMyotismon、BelialVamdemon、BeelzebumonBlaster 六种精灵；Impmon、Devimon、Beelzebumon 沿用既有精灵。来源及权利说明同上。
 
 基础样式重置（2026-10-12）：src/styles/preflight.css 取自 Tailwind CSS v4.1.10 的 theme 与 preflight 层，随构建打包进样式文件。
 Tailwind CSS — MIT License, Copyright (c) Tailwind Labs, Inc. https://github.com/tailwindlabs/tailwindcss/blob/main/LICENSE
+
+素材精简（2026-12-27）：随游戏发布的只有当前用到的 20 种数码兽横排动画；上文其余素材保留在仓库的 assets/spare/，不随构建发布。来源及权利说明不变。

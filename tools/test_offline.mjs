@@ -15,7 +15,9 @@ const screenshots = resolve('docs/reports/offline');
 const manifest = JSON.parse(await readFile(join(versionA, 'offline-files.json'), 'utf8'));
 const sw = await readFile(join(versionA, 'sw.js'), 'utf8');
 const cached = new Set([...sw.matchAll(/url:"([^"]+)"/g)].map((match) => match[1]));
-assert(manifest.length > 100);
+// 清单不能是空壳：页面、脚本、立绘、背景和图标都得在里面。
+for (const kind of [/^index\.html$/, /^assets\/.+\.js$/, /^sprites\//, /^backgrounds\//, /^icons\//])
+  assert(manifest.some((file) => kind.test(file)), `离线清单缺少 ${kind}`);
 for (const file of [...manifest, 'offline-files.json']) {
   assert(cached.has(file), `未纳入预缓存: ${file}`);
   assert((await stat(join(versionA, file))).size > 0, `缺失文件: ${file}`);

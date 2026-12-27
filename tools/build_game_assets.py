@@ -5,6 +5,10 @@ ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'assets/vendor/digimon-ds/original';OUT=ROOT/'public/sprites';OUT.mkdir(parents=True,exist_ok=True)
 names=['Gotsumon','Betamon','Monodramon','Clockmon','Seadramon','Gekomon','Devimon','SkullGreymon','Machinedramon','Terriermon','Galgomon','Rapidmon','BlackRapidmon','SaintGalgomon','BlackSaintGalgomon','BlackWarGrowlmon','ChaosDukemon','Guilmon','Growlmon','WarGrowlmon','Dukemon','Megidramon','Renamon','Kyubimon','Taomon','Sakuyamon','Kuzuhamon','Goblimon','Mushmon','Hagurumon','PicoDevimon','Bakemon','Impmon','Devidramon','Dokugumon','Sinduramon','Ogremon','Leomon','Andromon','IceDevimon','Vajramon','Beelzebumon','Lopmon','Knightmon','Phantomon','Kuramon','Diaboromon','PawnChessmonBlack','PawnChessmonWhite','KnightChessmonBlack','KnightChessmonWhite','RookChessmon','BishopChessmon','Keramon','Chrysalimon','Infermon','Armageddemon','Lilithmon','Barbamon','Belphemon','Daemon','GranDracmon','Leviamon','Sorcerymon','Matadormon','Vamdemon','VenomMyotismon','BelialVamdemon','BeelzebumonBlaster']
 meta={}
+def content_box(sheet,count):
+ # 各帧实际画面的并集（左、上、右、下），界面据此把立绘缩放到合适大小。
+ boxes=[sheet.crop((i*256,0,(i+1)*256,256)).getbbox() for i in range(count)]
+ return [min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes)]
 for name in names:
  p=next(SOURCE.rglob(name+'.gif'));frames=[];dur=[]
  with Image.open(p) as im:
@@ -17,7 +21,7 @@ for name in names:
  for i,f in enumerate(frames):
   crop=f.crop(box).resize((fw,fh),Image.Resampling.NEAREST);canvas=Image.new('RGBA',(256,256));canvas.paste(crop,((256-fw)//2,224-fh));sheet.paste(canvas,(i*256,0))
   if i==0:crop.save(OUT/(name.lower()+'.png'))
- sheet.save(OUT/(name.lower()+'-sheet.png'));meta[name.lower()]={'frames':len(frames),'duration':sum(dur),'source':p.relative_to(ROOT).as_posix()}
+ sheet.save(OUT/(name.lower()+'-sheet.png'));meta[name.lower()]={'frames':len(frames),'duration':sum(dur),'box':content_box(sheet,len(frames)),'source':p.relative_to(ROOT).as_posix()}
 for index,name in enumerate(['scout','replica','corrupt','sentinel','devourer','core']):
  frames=[]
  for i in range(4):
@@ -28,5 +32,5 @@ for index,name in enumerate(['scout','replica','corrupt','sentinel','devourer','
   d.rectangle((cx-r+16,cy-14,cx+r-16,cy+16),fill='#201f28');d.rectangle((cx-16,cy-7,cx+16,cy+9),fill='#f4dfa2');d.rectangle((cx-5,cy-5,cx+5,cy+7),fill='#fff9de');frames.append(img)
  sheet=Image.new('RGBA',(1024,256))
  for i,f in enumerate(frames):sheet.paste(f,(i*256,0))
- sheet.save(OUT/(name+'-sheet.png'));frames[0].crop(frames[0].getbbox()).save(OUT/(name+'.png'));meta[name]={'frames':4,'duration':1000,'source':'original-procedural-art'}
+ sheet.save(OUT/(name+'-sheet.png'));frames[0].crop(frames[0].getbbox()).save(OUT/(name+'.png'));meta[name]={'frames':4,'duration':1000,'box':content_box(sheet,4),'source':'original-procedural-art'}
 (ROOT/'src/game/sprites.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2)+'\n');print('Game sprites prepared:',len(meta))

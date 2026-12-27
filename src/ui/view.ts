@@ -1,19 +1,33 @@
-// 界面用的只读推导：出牌预览、效果摘要、敌方行动说明。不修改战斗状态。
+// 界面用的只读推导：出牌预览、卡面摘要、文字说明。不修改战斗状态。
 import {
   applyAction,
+  canEvolve,
   cardEffect,
+  cardFace,
   cardTime,
   cloneBattle,
+  defaultKeep,
   finishRound,
-  formSkill,
+  KEEP_LIMIT,
   needsTarget,
-  skillTime,
-  targetable,
+  patternAt,
+  ROUND_TICKS,
+  RULES,
+  sealsFrom,
+  targetsAt,
 } from '../game/battle';
-import { CARDS, FORMS } from '../game/content';
-import type { Action, Battle, BattleEvent, Effect, Enemy, EnemyAction } from '../game/types';
+import { cardDef, evolvedForm, FORM_NAMES, passiveValue, ROUTES } from '../game/content';
+import type {
+  Action,
+  Battle,
+  BattleEvent,
+  Effect,
+  Enemy,
+  EnemyAction,
+  EnemyActionDef,
+} from '../game/types';
 
-export type Selection = { kind: 'card'; uid: number } | { kind: 'skill' } | { kind: 'evolve' };
+export type Selection = { kind: 'card'; uid: number } | { kind: 'evolve' };
 
 export interface Choice {
   title: string;
@@ -23,69 +37,105 @@ export interface Choice {
   time: number;
   landing: number;
   playable: boolean;
+  /** 不能执行时的原因。 */
+  blocked?: string;
   /** 需要目标时可选的敌人下标；不需要目标为 null。 */
   targets: number[] | null;
+  /** 需要选择时刻来放符印。 */
+  needsTick: boolean;
 }
 
-/** 把当前选中的牌、形态技或进化整理成可展示、可执行的选项。 */
+/** 把当前选中的牌或进化整理成可展示、可执行的选项。 */
 export function describeSelection(b: Battle, selection: Selection): Choice | null {
   if (selection.kind === 'evolve') {
-    const next = FORMS[b.stage + 1];
-    if (!next) return null;
+    const passive =
+      b.route && b.tier >= 2 ? ROUTES[b.route].passive(passiveValue(b.route, b.tier)) : '';
     return {
-      title: `进化为${next.name}`,
-      text: `免费使用「${next.skill?.name ?? '形态技'}」。${next.passive}`,
+      title: `进化为${FORM_NAMES[evolvedForm(b.partner, b.route, b.tier)]}`,
+      text: `本回合手牌翻面${passive && `，${passive}`}`,
       effect: null,
       time: 0,
       landing: b.cursor,
-      playable: true,
+      playable: canEvolve(b),
+      blocked: `羁绊 ${b.bond}/${RULES.evolveCost}`,
       targets: null,
+      needsTick: false,
     };
   }
-  let effect: Effect;
-  let time: number;
-  let title: string;
-  let text: string;
-  if (selection.kind === 'skill') {
-    const skill = formSkill(b);
-    if (!skill) return null;
-    effect = skill;
-    time = skillTime(b);
-    title = skill.name;
-    text = `${effectText(b, skill)}。`;
-  } else {
-    const card = b.hand.find((c) => c.uid === selection.uid);
-    if (!card) return null;
-    effect = cardEffect(b, card.id);
-    time = cardTime(b, card.id);
-    title = CARDS[card.id].name;
-    text = CARDS[card.id].text;
-  }
+  const card = b.hand.find((c) => c.uid === selection.uid);
+  if (!card) return null;
+  const effect = cardEffect(b, card.id);
+  const time = cardTime(b, card.id);
   const landing = b.cursor + time;
-  const targets = needsTarget(effect)
-    ? b.enemies.flatMap((e, i) => (targetable(e, landing) ? [i] : []))
-    : null;
+  const targets = needsTarget(effect) ? targetsAt(b, landing) : null;
+  const inTime = landing <= ROUND_TICKS;
   return {
-    title,
-    text,
+    title: cardDef(card.id).name,
+    text: effectText(effect, cardDef(card.id).exhaust),
     effect,
     time,
     landing,
-    playable: landing <= b.ticks && (targets === null || targets.length > 0),
+    playable: inTime && targets?.length !== 0,
+    blocked: inTime ? '没有可选目标' : '时间不够',
     targets,
+    needsTick: !!effect.seal,
   };
 }
 
-export function toAction(selection: Selection, target: number | undefined): Action {
+export function toAction(selection: Selection, target?: number, at?: number): Action {
   if (selection.kind === 'evolve') return { type: 'evolve' };
-  if (selection.kind === 'skill') return { type: 'skill', target };
-  return { type: 'play', uid: selection.uid, target };
+  return { type: 'play', uid: selection.uid, target, at };
+}
+
+/** 某回合某时刻是否有敌人行动：本回合看实际时间轴，之后的回合看模板。 */
+export const actsAt = (b: Battle, round: number, at: number) =>
+  b.enemies.some(
+    (e) =>
+      e.hp > 0 &&
+      (round === b.round
+        ? e.actions.some((a) => a.at === at && a.state === 'pending')
+        : patternAt(e, round).some((a) => a.at === at)),
+  );
+
+/** 下回合某时刻敌人合计的伤害；没有攻击为 0。 */
+export const nextDamageAt = (b: Battle, at: number) =>
+  b.enemies
+    .filter((e) => e.hp > 0)
+    .flatMap((e) =>
+      patternAt(e, b.round + 1).map((a) =>
+        a.at === at && a.damage ? (a.damage + e.strength) * (a.hits ?? 1) : 0,
+      ),
+    )
+    .reduce((total, damage) => total + damage, 0);
+
+/** 符印的默认时刻：能踩中最多行动、且最早触发。 */
+export function defaultTick(b: Battle, effect: Effect, landing: number) {
+  const score = (at: number) => {
+    const seals = sealsFrom(b, effect, at, landing);
+    const stepped = seals.filter((seal) => actsAt(b, seal.round, seal.at)).length;
+    return stepped * 100 - (at <= landing ? 20 : 0) - at;
+  };
+  return [1, 2, 3, 4, 5, 6].sort((x, y) => score(y) - score(x))[0];
+}
+
+/**
+ * 回合结束时留下的牌：玩家指定的优先，空位按默认规则补满。
+ * pins 里 true 为指定留下，false 为指定不留，后指定的覆盖先指定的。
+ */
+export function keptCards(b: Battle, pins: [uid: number, keep: boolean][]) {
+  const inHand = (uid: number) => b.hand.some((card) => card.uid === uid);
+  const pinned = pins.filter(([uid, keep]) => keep && inHand(uid)).map(([uid]) => uid);
+  const chosen = pinned.slice(-KEEP_LIMIT);
+  const free = b.hand.filter((card) => !pins.some(([uid]) => uid === card.uid));
+  const auto = defaultKeep({ ...b, hand: free }).slice(0, KEEP_LIMIT - chosen.length);
+  return [...chosen, ...auto];
 }
 
 export interface Preview {
+  /** 走完这一步后的战斗状态。 */
+  battle: Battle;
   events: BattleEvent[];
   hpLost: number;
-  outcome: Battle['outcome'];
 }
 
 /** 在副本上试走一步，返回会发生的事。回合内没有随机，预览与实际结果一致。 */
@@ -93,56 +143,143 @@ export function previewAction(b: Battle, action: Action): Preview | null {
   const copy = cloneBattle(b);
   if (action.type === 'end') finishRound(copy);
   else if (!applyAction(copy, action)) return null;
-  return { events: copy.events, hpLost: b.hp - copy.hp, outcome: copy.outcome };
+  return { battle: copy, events: copy.events, hpLost: b.hp - copy.hp };
 }
 
-/** 把效果写成一句完整的话，用于形态技说明。 */
-export function effectText(b: Battle, effect: Effect) {
-  const parts: string[] = [];
-  if (effect.damage) {
-    const each = effect.damage + b.rally + (b.stage === 2 ? 2 : 0);
-    parts.push(
-      `${effect.all ? '全体 ' : ''}${each}${(effect.hits ?? 1) > 1 ? `×${effect.hits}` : ''} 伤害`,
-    );
-  }
-  if (effect.shield) parts.push(`${effect.shield} 护盾`);
-  if (effect.burn) parts.push(`${effect.burn} 灼烧`);
-  if ((effect.impact ?? 1) > 1) parts.push(`冲击 ${effect.impact}`);
-  return parts.join('，');
+const times = (count = 1) => (count > 1 ? `×${count}` : '');
+const share = (rate = 0) => (rate === 1 ? '' : `的 ${Math.round(rate * 100)}%`);
+
+/** 每条说明由哪些字段决定、怎么写；顺序即显示顺序。改数值时文字自动跟着变。 */
+const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | undefined][] = [
+  [['cost'], (e) => e.cost !== undefined && (e.cost ? `失去 ${e.cost} 生命` : '不失去生命')],
+  [
+    ['damage', 'hits'],
+    (e) => e.damage && `${e.all ? '全体 ' : ''}${e.damage}${times(e.hits)} 伤害`,
+  ],
+  [['blockDamage'], (e) => e.blockDamage && `追加当前护盾${share(e.blockDamage)}`],
+  [['parryDamage'], (e) => e.parryDamage && `追加本回合挡下伤害${share(e.parryDamage)}`],
+  [['preciseDamage'], (e) => e.preciseDamage && `本场每次精准防御＋${e.preciseDamage}`],
+  [['detonate'], (e) => e.detonate && `消耗灼烧，每层＋${e.detonate}`],
+  [['burnDamage'], (e) => e.burnDamage && `不消耗灼烧，每层＋${e.burnDamage}`],
+  [['burningBonus'], (e) => e.burningBonus && `目标有灼烧时每段＋${e.burningBonus}`],
+  [['firedDamage'], (e) => e.firedDamage && `本回合每触发一枚符印＋${e.firedDamage}`],
+  [['delayDamage'], (e) => e.delayDamage && `目标每被推迟一格＋${e.delayDamage}`],
+  [['impact'], (e) => (e.impact ?? 1) > 1 && `冲击 ${e.impact}`],
+  [['shield'], (e) => e.shield && `${e.shield} 护盾`],
+  [['burnShield'], (e) => e.burnShield && `场上每层灼烧＋${e.burnShield} 护盾`],
+  [['sealShield'], (e) => e.sealShield && `场上每枚符印＋${e.sealShield} 护盾`],
+  [['delayShield'], (e) => e.delayShield && `本回合每推迟一格＋${e.delayShield} 护盾`],
+  [['devour'], (e) => e.devour && `消耗灼烧，每层＋${e.devour} 护盾`],
+  [['holdBlock'], (e) => e.holdBlock && '护盾留到下回合'],
+  [['counter'], (e) => e.counter && '精准时，下次攻击翻倍'],
+  [['riposte'], (e) => e.riposte && `精准时，反伤 ${e.riposte}`],
+  [['burn'], (e) => e.burn && `${e.burn} 灼烧`],
+  [['burnDouble'], (e) => e.burnDouble && `灼烧翻倍，最多＋${e.burnDouble}`],
+  [
+    ['delay'],
+    (e) =>
+      e.delay &&
+      `${e.all ? '全体' : '敌人'}${e.delay > 0 ? '推迟' : '提前'} ${Math.abs(e.delay)} 格`,
+  ],
+  [
+    ['seal', 'sealSpan'],
+    (e) =>
+      e.seal &&
+      ((e.sealSpan ?? 1) > 1
+        ? `连放 ${e.sealSpan} 枚 ${e.seal} 威力的符印`
+        : `放一枚 ${e.seal} 威力的符印`),
+  ],
+  [['sealDelay'], (e) => e.sealDelay && `踩中时推迟 ${e.sealDelay} 格`],
+  [['sealBoost'], (e) => e.sealBoost && `场上符印＋${e.sealBoost}`],
+  [['release'], (e) => e.release && `立即触发全部符印，威力×${e.release}`],
+  [['rally'], (e) => e.rally && `本回合攻击每段＋${e.rally}`],
+  [['haste'], (e) => e.haste && `下一张牌耗时－${e.haste}`],
+  [['heal'], (e) => e.heal && `回复 ${e.heal} 生命`],
+  [['bond'], (e) => e.bond && `羁绊＋${e.bond}`],
+];
+
+/** 把效果写成一句话。 */
+export function effectText(e: Effect, exhaust = false) {
+  const parts = PHRASES.map(([, write]) => write(e)).filter(Boolean);
+  return [...parts, ...(exhaust ? ['每场一次'] : [])].join('，');
+}
+/** 进化面与基础面不同的部分；没有变化的内容不重复写。 */
+export function evolvedText(id: string) {
+  const def = cardDef(id);
+  const face = cardFace(id, true);
+  const changed = (key: keyof Effect) => face[key] !== def[key];
+  const parts = PHRASES.filter(([keys]) => keys.some(changed)).map(([, write]) => write(face));
+  if (face.time !== def.time) parts.unshift(`耗时 ${face.time}`);
+  return parts.filter(Boolean).join('，');
 }
 
+export type PartIcon =
+  | 'damage'
+  | 'shield'
+  | 'burn'
+  | 'impact'
+  | 'boost'
+  | 'bond'
+  | 'seal'
+  | 'delay'
+  | 'haste'
+  | 'heal'
+  | 'counter'
+  | 'cost';
 export interface Part {
-  icon: 'damage' | 'shield' | 'burn' | 'impact' | 'boost' | 'bond';
+  icon: PartIcon;
   text: string;
 }
 
-/** 把效果压缩成几个带图标的短语，用于卡面和形态技按钮。 */
-export function summarize(b: Battle, effect: Effect): Part[] {
+/** 随战况成长的首段伤害；目标不唯一时，取决于目标的部分无法确定。 */
+function currentBonus(e: Effect, b: Battle) {
+  const living = b.enemies.filter((enemy) => enemy.hp > 0);
+  const only = living.length === 1 ? living[0] : null;
+  const total =
+    Math.floor((e.blockDamage ?? 0) * b.block + (e.parryDamage ?? 0) * b.parried) +
+    (e.preciseDamage ?? 0) * b.stats.precise +
+    (e.firedDamage ?? 0) * b.fired +
+    (only
+      ? ((e.detonate ?? 0) + (e.burnDamage ?? 0)) * only.burn + (e.delayDamage ?? 0) * only.delayed
+      : 0);
+  return { total, exact: !!only };
+}
+
+/** 卡面摘要：只有图标和数字。给出战斗状态时，随战况成长的伤害直接显示当前值。 */
+export function summarize(e: Effect, b?: Battle): Part[] {
   const parts: Part[] = [];
-  if (effect.damage) {
-    const each = effect.damage + b.rally + (b.stage === 2 ? 2 : 0);
-    parts.push({
-      icon: 'damage',
-      text: `${effect.all ? '全体 ' : ''}${each}${(effect.hits ?? 1) > 1 ? `×${effect.hits}` : ''}`,
-    });
+  const add = (on: unknown, icon: PartIcon, text: string | number) =>
+    on && parts.push({ icon, text: `${text}` });
+  if (e.damage) {
+    const bonus = b ? currentBonus(e, b) : { total: 0, exact: false };
+    const byTarget = e.detonate || e.burnDamage || e.delayDamage || e.burningBonus;
+    const bySelf = e.blockDamage || e.parryDamage || e.preciseDamage || e.firedDamage;
+    const open = (byTarget && !bonus.exact) || (bySelf && !b);
+    const each = (e.damage + (b?.rally ?? 0) + bonus.total) * (b?.counter ? 2 : 1);
+    add(true, 'damage', `${e.all ? '全' : ''}${each}${times(e.hits)}${open ? '＋' : ''}`);
   }
-  if (effect.shield) parts.push({ icon: 'shield', text: `${effect.shield}` });
-  if (effect.burn) parts.push({ icon: 'burn', text: `${effect.burn}` });
-  if (effect.detonate) parts.push({ icon: 'burn', text: '引爆' });
-  if ((effect.impact ?? 1) > 1) parts.push({ icon: 'impact', text: `冲击 ${effect.impact}` });
-  if (effect.rally) parts.push({ icon: 'boost', text: `攻击＋${effect.rally}` });
-  if (effect.bond) parts.push({ icon: 'bond', text: `羁绊＋${effect.bond}` });
+  const grows = e.burnShield || e.sealShield || e.delayShield || e.devour ? '＋' : '';
+  add(e.shield, 'shield', `${e.shield}${grows}`);
+  add(e.counter, 'counter', '×2');
+  add(e.riposte, 'counter', `${e.riposte}`);
+  add(e.burn, 'burn', `${e.burn}`);
+  add(e.burnDouble, 'burn', '×2');
+  add(e.seal, 'seal', `${e.seal}${times(e.sealSpan)}`);
+  add(e.sealBoost, 'seal', `＋${e.sealBoost}`);
+  add(e.release, 'seal', `×${e.release}`);
+  add(e.delay, 'delay', `${(e.delay ?? 0) > 0 ? '＋' : '－'}${Math.abs(e.delay ?? 0)}`);
+  add(e.sealDelay, 'delay', `＋${e.sealDelay}`);
+  add((e.impact ?? 1) > 1, 'impact', `${e.impact}`);
+  add(e.rally, 'boost', `＋${e.rally}`);
+  add(e.haste, 'haste', `－${e.haste}`);
+  add(e.heal, 'heal', `＋${e.heal}`);
+  add(e.bond, 'bond', `＋${e.bond}`);
+  add(e.cost, 'cost', `－${e.cost}`);
   return parts;
 }
 
-/** 卡牌的进化效果是否已经生效。 */
-export const evoActive = (b: Battle, id: string) => {
-  const evo = CARDS[id].evo;
-  return !!evo && b.stage >= evo.stage;
-};
-
-export const actionDamage = (e: Enemy, a: EnemyAction) =>
-  a.damage ? `${a.damage + e.strength}${(a.hits ?? 1) > 1 ? `×${a.hits}` : ''}` : '';
+export const actionDamage = (e: Enemy, a: EnemyActionDef) =>
+  a.damage ? `${a.damage + e.strength}${times(a.hits)}` : '';
 
 /** 点开时间轴上的敌方行动时显示的一行说明。 */
 export function describeEnemyAction(e: Enemy, a: EnemyAction) {
@@ -151,9 +288,7 @@ export function describeEnemyAction(e: Enemy, a: EnemyAction) {
   if (a.shield) parts.push(`${a.shield} 护盾`);
   if (a.strength) parts.push(`每段伤害＋${a.strength}`);
   if (a.guardAllies) parts.push('替同伴承伤');
-  if (a.chargeFrom) parts.push(`时刻 ${a.chargeFrom} 起蓄力`);
-  if (a.swift) parts.push('迅捷：先于同时刻的牌');
-  if (a.pierce) parts.push('贯穿：无视一半护盾');
+  if (a.swift) parts.push('迅：先于同时刻的牌');
   const state = a.state === 'done' ? '（已结算）' : a.state === 'cancelled' ? '（已取消）' : '';
-  return `时刻 ${a.at}「${a.name}」${state} ${parts.join(' · ')}`;
+  return `时刻 ${a.at}「${a.name}」${state} ${parts.join('，')}`;
 }

@@ -207,6 +207,8 @@ try {
   // 离线从头开新局和手机布局。
   await abandon(page);
   await expect(page.getByText(ready)).toBeVisible();
+  // 妖狐兽的时间轴比基尔兽多一行，用来检查最挤的情况。
+  await page.getByRole('button', { name: /妖狐兽/ }).click();
   await startRun(page);
   await settings(page);
   for (const width of [320, 390]) {
@@ -217,13 +219,13 @@ try {
   }
   result('离线新开局正常；320／390px 设置无横向溢出');
   await closeSheet(page);
-  for (const [width, height] of [[320, 568], [375, 667], [390, 844]]) {
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844]]) {
     await page.setViewportSize({ width, height });
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight);
     assert(fits, `战斗画面在 ${width}×${height} 下超出一屏`);
     await page.screenshot({ path: join(screenshots, `battle-${width}.png`) });
   }
-  result('战斗画面在 320×568、375×667、390×844 下一屏放得下，无横向溢出');
+  result('战斗画面在 320×568、360×640、375×667、390×844 下一屏放得下，无横向溢出');
   await page.getByRole('button', { name: /结束回合/ }).click();
   await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key)).session.battle.round === 2, saveKey);
   const later = await save(page);

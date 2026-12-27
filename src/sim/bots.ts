@@ -1,102 +1,110 @@
-// 对照脚本。它们只读取公开信息：本回合的时间轴、手牌与场面，不偷看牌序。
+// 自动打法脚本。它们只读取公开信息：本回合与下回合的敌方时间轴、手牌与场面，不偷看牌序。
 import {
   applyAction,
   BOND_CARRY,
+  canEvolve,
   cardEffect,
+  cardTime,
   cloneBattle,
   finishRound,
-  formSkill,
   legalActions,
-  RULES,
-  upkeep,
+  patternAt,
+  preciseAt,
+  sealsFrom,
 } from '../game/battle';
-import type { Action, Battle, Effect, Policy } from '../game/types';
+import { cardDef } from '../game/content';
+import type { Action, Battle, Enemy, Policy } from '../game/types';
 
-const effectOf = (b: Battle, action: Action): Effect | undefined => {
-  if (action.type === 'play') {
-    const card = b.hand.find((c) => c.uid === action.uid);
-    return card ? cardEffect(b, card.id) : undefined;
-  }
-  return action.type === 'skill' ? formSkill(b) : undefined;
-};
-
-/** 不考虑时机的名义伤害：只看牌面数字。 */
-function nominalDamage(b: Battle, action: Action, effect: Effect) {
-  if (!effect.damage) return 0;
-  const base = effect.damage * (effect.hits ?? 1);
-  if (effect.all) return base * b.enemies.filter((e) => e.hp > 0).length;
-  const target =
-    'target' in action && action.target !== undefined ? b.enemies[action.target] : null;
-  return base + (effect.detonate && target ? target.burn * effect.detonate : 0);
-}
+type Play = Extract<Action, { type: 'play' }>;
 
 const pendingDamage = (b: Battle) =>
   b.enemies
     .filter((e) => e.hp > 0)
-    .map((e) =>
+    .flatMap((e) =>
       e.actions
         .filter((a) => a.state === 'pending' && a.damage)
-        .map((a) => ({ at: a.at, damage: (a.damage! + e.strength) * (a.hits ?? 1) })),
-    );
-/** 本回合时间轴上尚未结算的敌方伤害总和。 */
-const incoming = (b: Battle) =>
-  pendingDamage(b)
-    .flat()
-    .reduce((total, action) => total + action.damage, 0);
-/** 此刻进化能打断的伤害：每个敌人下一个尚未结算的行动。 */
-export const burstValue = (b: Battle) =>
-  b.enemies
-    .filter((e) => e.hp > 0)
-    .map((e) => e.actions.filter((a) => a.state === 'pending').sort((x, y) => x.at - y.at)[0])
-    .reduce(
-      (total, a, i) =>
-        total +
-        (a?.damage
-          ? (a.damage + b.enemies.filter((e) => e.hp > 0)[i].strength) * (a.hits ?? 1)
-          : 0),
-      0,
-    );
+        .map((a) => (a.damage! + e.strength) * (a.hits ?? 1)),
+    )
+    .reduce((total, damage) => total + damage, 0);
 
-function greedyAction(b: Battle, actions: Action[]): Action {
-  if (actions.some((a) => a.type === 'evolve')) return { type: 'evolve' };
-  let best: Action | null = null;
-  let bestScore = 0;
-  let fallback: Action | null = null;
-  let fallbackShield = -1;
-  for (const action of actions) {
-    const effect = effectOf(b, action);
-    if (!effect) continue;
-    const damage = nominalDamage(b, action, effect);
-    if (damage > 0) {
-      // 伤害相同时优先打生命最低的目标。
-      const hp =
-        'target' in action && action.target !== undefined ? b.enemies[action.target].hp : 0;
-      const score = damage * 1000 - hp;
-      if (score > bestScore) [best, bestScore] = [action, score];
-    } else if ((effect.shield ?? 0) > fallbackShield) {
-      [fallback, fallbackShield] = [action, effect.shield ?? 0];
-    }
-  }
-  return best ?? fallback ?? { type: 'end' };
+/** 某回合某时刻有几个敌人行动：本回合看实际时间轴，之后的回合看模板。 */
+function actorsAt(b: Battle, round: number, at: number) {
+  return b.enemies.filter(
+    (e) =>
+      e.hp > 0 &&
+      (round === b.round
+        ? e.actions.some((a) => a.at === at && a.state === 'pending')
+        : patternAt(e, round).some((a) => a.at === at)),
+  ).length;
 }
 
-/** 贪心：能进化就进化，然后按牌面伤害从高到低出牌，打不出伤害才出其他牌。从不加速。 */
-export const greedy: Policy = (b) => greedyAction(b, legalActions(b));
-
-/** 防守贪心：本回合还有打不住的伤害时先举盾，不看时机；其余同贪心。 */
-export const guardGreedy: Policy = (b) => {
-  const actions = legalActions(b);
-  if (b.block < incoming(b)) {
-    const guards = actions
-      .map((action) => ({ action, shield: effectOf(b, action)?.shield ?? 0 }))
-      .filter((entry) => entry.shield > 0)
-      .sort((x, y) => y.shield - x.shield);
-    if (guards.length) return guards[0].action;
+/** 符印的起点只考虑能踩中最多行动的两个时刻，避免把每个空时刻都搜一遍。 */
+function pruneSeals(b: Battle, actions: Action[]): Action[] {
+  const groups = new Map<string, { action: Play; score: number }[]>();
+  const rest: Action[] = [];
+  for (const action of actions) {
+    if (action.type !== 'play' || action.at === undefined) {
+      rest.push(action);
+      continue;
+    }
+    const id = b.hand.find((card) => card.uid === action.uid)!.id;
+    const landing = b.cursor + cardTime(b, id);
+    const seals = sealsFrom(b, cardEffect(b, id), action.at, landing);
+    const stepped = seals.reduce((n, seal) => n + actorsAt(b, seal.round, seal.at), 0);
+    // 踩中数相同时，越早触发越好。
+    const score = stepped * 100 - (seals[0].round - b.round) * 20 - seals[0].at;
+    const key = `${action.uid}:${action.target}`;
+    groups.set(key, [...(groups.get(key) ?? []), { action, score }]);
   }
-  return greedyAction(b, actions);
+  for (const group of groups.values())
+    rest.push(
+      ...group
+        .sort((x, y) => y.score - x.score)
+        .slice(0, 2)
+        .map((entry) => entry.action),
+    );
+  return rest;
+}
+
+/** 随手打：能进化就进化；有打不住的伤害就先举盾，不看时机；其余按牌面伤害从高到低。 */
+export const casual: Policy = (b) => {
+  if (canEvolve(b)) return { type: 'evolve' };
+  const plays = pruneSeals(b, legalActions(b)).filter((a): a is Play => a.type === 'play');
+  if (!plays.length) return { type: 'end' };
+  const exposed = b.block < pendingDamage(b);
+  let best = plays[0];
+  let bestScore = -Infinity;
+  for (const action of plays) {
+    const effect = cardEffect(b, b.hand.find((card) => card.uid === action.uid)!.id);
+    const target = action.target === undefined ? null : b.enemies[action.target];
+    const score =
+      (exposed ? (effect.shield ?? 0) * 3 : 0) +
+      (effect.damage ?? 0) * (effect.hits ?? 1) +
+      (effect.burn ?? 0) * 2 +
+      (effect.seal ?? 0) * (effect.sealSpan ?? 1) +
+      (effect.detonate ?? 0) * (target?.burn ?? 0) +
+      Math.max(0, effect.delay ?? 0) * 6 -
+      (target ? target.hp * 0.01 : 0);
+    if (score > bestScore) [best, bestScore] = [action, score];
+  }
+  return best;
 };
 
-/** 规划脚本对「打完这一回合后的局面」的估值。 */
+export interface PlannerOptions {
+  /** 每点羁绊的估值。 */
+  bondWeight?: number;
+  /** 进化时机：search 由搜索比较进化与不进化；asap 够羁绊就进化；never 从不。 */
+  evolve?: 'search' | 'asap' | 'never';
+  /** 每回合有该概率不做规划，改为随手打，用来近似会犯错的玩家。 */
+  lapse?: number;
+}
+/** 比每回合 1 点的收入略高：羁绊能换来一整回合的进化面。 */
+export const BOND_WEIGHT = 5;
+
+const nextStep = (b: Battle, e: Enemy, at: number) =>
+  patternAt(e, b.round + 1).some((a) => a.at === at);
+
+/** 对「打完这一回合后的局面」的估值。 */
 function evaluate(root: Battle, b: Battle, bondWeight: number) {
   if (b.outcome === 'lost') return -1e6;
   const hpWeight = 2 + 3 * (1 - b.hp / b.maxHp);
@@ -108,14 +116,17 @@ function evaluate(root: Battle, b: Battle, bondWeight: number) {
       if (root.enemies[i].hp > 0) score += 12;
       return;
     }
-    score += e.burn * 2.5;
-    // 冲击跨回合保留，离破绽越近越值钱。
-    if (!e.broken) score += e.poiseMax - e.poise;
+    // 灼烧按它之后还能造成的伤害估值，但不超过敌人剩余生命。
+    score += Math.min(e.hp, e.burn * 2.5);
+    if (!e.broken) score += (e.poiseMax - e.poise) * 1.5;
   });
-  score += b.bond * bondWeight;
-  // 下回合付得起维持费，形态才算留得住。
-  if (RULES.duration ? b.formRounds > 1 : b.bond + 1 >= upkeep(b.stage)) score += b.stage * 5;
-  return score;
+  for (const seal of b.seals) {
+    const steps = b.enemies.filter((e) => e.hp > 0 && nextStep(b, e, seal.at)).length;
+    score += seal.power * (steps ? 2 * steps : 1) * 0.8;
+  }
+  if (b.counter) score += 8;
+  if (b.holdBlock) score += b.block * 0.8;
+  return score + b.bond * bondWeight;
 }
 
 const stateKey = (b: Battle) =>
@@ -123,83 +134,87 @@ const stateKey = (b: Battle) =>
     b.cursor,
     b.hp,
     b.block,
+    b.parried,
     b.bond,
-    b.stage,
     b.rally,
-    +b.haste,
-    +b.skillUsed,
-    +b.skillFree,
-    +b.burnedThisRound,
+    b.haste,
+    b.fired,
+    b.stats.precise,
+    `${+b.evolved}${+b.counter}${+b.holdBlock}`,
     b.hand
       .map((c) => c.id)
+      .sort()
+      .join(','),
+    b.seals
+      .map((s) => `${s.round}.${s.at}.${s.power}.${s.delay}`)
       .sort()
       .join(','),
     b.enemies
       .map(
         (e) =>
-          `${e.hp}/${e.block}/${e.poise}/${e.burn}/${e.strength}/${+e.broken}${+e.guarding}/${e.actions.map((a) => a.state[0]).join('')}`,
+          `${e.hp}/${e.block}/${e.poise}/${e.burn}/${e.strength}/${+e.broken}${+e.guarding}${e.delayed}/${e.actions.map((a) => a.state[0] + a.at).join('')}`,
       )
       .join(';'),
   ].join('|');
 
 /** 单回合搜索的节点上限，超过后只评估已展开的走法。 */
-const NODE_LIMIT = 8000;
+const NODE_LIMIT = 2500;
 
-/** 规划脚本对每点羁绊的估值。 */
-export const BOND_WEIGHT = 2;
-
-export interface PlannerOptions {
-  bondWeight?: number;
-  /** 进化时机：不给则由搜索决定；给出函数时，回合开始满足条件就进化，搜索不再考虑进化。 */
-  evolve?: (b: Battle) => boolean;
-  /** 加速的用法：free 由搜索决定，never 从不用，always 有羁绊就用。 */
-  haste?: 'free' | 'never' | 'always';
-  /** 每回合有该概率不做规划，改用防守贪心，用来近似会犯错的玩家。 */
-  lapse?: number;
-}
-
-/** 穷举本回合内的出牌顺序、目标、进化与加速时机，取回合结束时估值最高的走法。 */
-function planRound(root: Battle, options: PlannerOptions): Action[] {
-  const legal = legalActions(root);
-  if (options.evolve && legal.some((action) => action.type === 'evolve') && options.evolve(root))
-    return [{ type: 'evolve' }];
-  if (options.haste === 'always' && legal.some((action) => action.type === 'haste'))
-    return [{ type: 'haste' }];
-  let best: Action[] = [{ type: 'end' }];
-  let bestScore = -Infinity;
+/** 穷举本回合内的出牌顺序、目标与符印位置，取回合结束时估值最高的走法。 */
+function search(root: Battle, start: Battle, bondWeight: number) {
+  let path: Action[] = [];
+  let score = -Infinity;
   let nodes = 0;
   const seen = new Set<string>();
-  const consider = (b: Battle, path: Action[]) => {
-    const score = evaluate(root, b, options.bondWeight ?? BOND_WEIGHT);
-    if (score > bestScore) [best, bestScore] = [path, score];
+  const consider = (b: Battle, steps: Action[]) => {
+    const value = evaluate(root, b, bondWeight);
+    if (value > score) [path, score] = [steps, value];
   };
-  const skip = (action: Action) =>
-    action.type === 'end' ||
-    (action.type === 'evolve' && !!options.evolve) ||
-    (action.type === 'haste' && (options.haste ?? 'free') !== 'free');
-  const visit = (b: Battle, path: Action[]) => {
+  const visit = (b: Battle, steps: Action[]) => {
     const ended = cloneBattle(b);
     finishRound(ended);
-    consider(ended, [...path, { type: 'end' }]);
+    consider(ended, [...steps, { type: 'end' }]);
     if (nodes >= NODE_LIMIT) return;
-    for (const action of legalActions(b)) {
-      if (skip(action)) continue;
+    const plays = pruneSeals(b, legalActions(b)).filter((a): a is Play => a.type === 'play');
+    // 先展开能精准防御的走法，节点用完时不至于漏掉。
+    const precise = (action: Play) => {
+      const id = b.hand.find((card) => card.uid === action.uid)!.id;
+      const time = cardTime(b, id);
+      return time > 0 && cardDef(id).kind === 'guard' && preciseAt(b, b.cursor + time) ? 1 : 0;
+    };
+    plays.sort((x, y) => precise(y) - precise(x));
+    for (const action of plays) {
+      if (nodes >= NODE_LIMIT) return;
       const next = cloneBattle(b);
       applyAction(next, action);
       nodes++;
-      const nextPath = [...path, action];
+      const nextSteps = [...steps, action];
       if (next.outcome !== 'ongoing') {
-        consider(next, nextPath);
+        consider(next, nextSteps);
         continue;
       }
       const key = stateKey(next);
       if (seen.has(key)) continue;
       seen.add(key);
-      visit(next, nextPath);
+      visit(next, nextSteps);
     }
   };
-  visit(root, []);
-  return best;
+  visit(start, []);
+  return { path, score };
+}
+
+function planRound(root: Battle, options: PlannerOptions): Action[] {
+  const weight = options.bondWeight ?? BOND_WEIGHT;
+  const mode = options.evolve ?? 'search';
+  const evolved = canEvolve(root) && mode !== 'never' ? cloneBattle(root) : null;
+  if (!evolved) return search(root, root, weight).path;
+  // 进化不耗时且只持续本回合，要用就在回合开始时用。
+  applyAction(evolved, { type: 'evolve' });
+  const withForm = search(root, evolved, weight);
+  const evolvePath: Action[] = [{ type: 'evolve' }, ...withForm.path];
+  if (mode === 'asap') return evolvePath;
+  const plain = search(root, root, weight);
+  return withForm.score > plain.score ? evolvePath : plain.path;
 }
 
 /** 规划：每回合开始时算好整回合的走法并依次执行。回合内没有随机，执行结果与搜索一致。 */
@@ -207,17 +222,17 @@ export function makePlanner(options: PlannerOptions = {}): Policy {
   let queue: Action[] = [];
   // 犯错用独立的随机序列，不影响对局本身的随机数。
   let noise = 0x9e3779b9;
-  let lapsedRound = -1;
   let stamp = '';
+  let lapsed = false;
   return (b) => {
     const now = `${b.rng}:${b.round}`;
-    if (options.lapse && now !== stamp) {
+    if (now !== stamp) {
       stamp = now;
-      noise = (Math.imul(1664525, noise) + 1013904223) >>> 0;
-      lapsedRound = noise / 4294967296 < options.lapse ? b.round : -1;
       queue = [];
+      noise = (Math.imul(1664525, noise) + 1013904223) >>> 0;
+      lapsed = noise / 4294967296 < (options.lapse ?? 0);
     }
-    if (lapsedRound === b.round) return guardGreedy(b);
+    if (lapsed) return casual(b);
     if (!queue.length) queue = planRound(b, options);
     return queue.shift()!;
   };
@@ -227,60 +242,13 @@ export interface Bot {
   id: string;
   name: string;
   make: () => Policy;
-  /** 对照组：只用来检验某条规则是否产生决策，不属于主对照。 */
-  ablation?: boolean;
 }
 export const BOTS: Bot[] = [
-  { id: 'greedy', name: '贪心', make: () => greedy },
-  { id: 'guardGreedy', name: '防守贪心', make: () => guardGreedy },
-  { id: 'lapse', name: '规划·三成回合凭直觉', make: () => makePlanner({ lapse: 0.3 }) },
+  { id: 'casual', name: '随手打', make: () => casual },
+  { id: 'lapse', name: '三成回合随手打', make: () => makePlanner({ lapse: 0.3 }) },
   { id: 'planner', name: '规划', make: () => makePlanner() },
-  ...[3, 4, 6, 8].map((weight): Bot => ({
-    id: `bond${weight}`,
-    name: `羁绊估值 ${weight}`,
-    make: () => makePlanner({ bondWeight: weight }),
-    ablation: true,
-  })),
-  {
-    id: 'evolveNever',
-    name: '进化·从不',
-    make: () => makePlanner({ evolve: () => false }),
-    ablation: true,
-  },
-  {
-    id: 'evolveAsap',
-    name: '进化·一有机会就进化',
-    make: () => makePlanner({ evolve: () => true }),
-    ablation: true,
-  },
-  {
-    id: 'evolveBurst12',
-    name: '进化·能打断 12 伤害才进化',
-    make: () => makePlanner({ evolve: (b) => burstValue(b) >= 12 }),
-    ablation: true,
-  },
-  {
-    id: 'evolveBurst20',
-    name: '进化·能打断 20 伤害才进化',
-    make: () => makePlanner({ evolve: (b) => burstValue(b) >= 20 }),
-    ablation: true,
-  },
-  {
-    id: 'evolveHold',
-    name: '进化·攒够能到最高阶段才进化',
-    make: () => makePlanner({ evolve: (b) => b.bond >= 3 * (b.maxStage - b.stage) }),
-    ablation: true,
-  },
-  {
-    id: 'hasteNever',
-    name: '加速·从不',
-    make: () => makePlanner({ haste: 'never' }),
-    ablation: true,
-  },
-  {
-    id: 'hasteAlways',
-    name: '加速·有羁绊就用',
-    make: () => makePlanner({ haste: 'always' }),
-    ablation: true,
-  },
+  { id: 'evolveAsap', name: '规划·够羁绊就进化', make: () => makePlanner({ evolve: 'asap' }) },
+  { id: 'evolveNever', name: '规划·从不进化', make: () => makePlanner({ evolve: 'never' }) },
+  { id: 'bond3', name: '规划·羁绊估值 3', make: () => makePlanner({ bondWeight: 3 }) },
+  { id: 'bond8', name: '规划·羁绊估值 8', make: () => makePlanner({ bondWeight: 8 }) },
 ];

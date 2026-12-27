@@ -94,19 +94,20 @@ progress::-moz-progress-bar {
 .sprite {
   position: absolute;
   display: block;
-  width: 256px !important;
-  height: 256px !important;
   left: 0;
   top: 0;
-  transform: scale(var(--sprite-scale));
   transform-origin: top left;
+  background-position: var(--from);
   background-repeat: no-repeat;
   image-rendering: pixelated;
   animation: idle var(--duration) steps(var(--frames)) infinite;
   filter: drop-shadow(0 6px 4px #07141b77);
 }
 @keyframes idle {
+  from {
+    background-position: var(--from);
+  }
   to {
-    background-position: var(--sheet-end) 0;
+    background-position: var(--to);
   }
 }

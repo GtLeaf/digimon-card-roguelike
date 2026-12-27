@@ -1,79 +1,296 @@
-// 多种子对照模拟：各档自动打法走完整局，用来校准难度。
-// 用法：npm run sim -- --count 300 --offset 0 --label mvp-20261217
-// 带 --label 时把结果写入 docs/reports/timeline-<label>.{md,json}；不带只打印。
+// 多种子对照模拟：自动打法走完整局，用来校准难度、检查卡牌强弱与卡组同质化。
+// 用法：npm run sim -- --suite routes|cards|rules|decks [--count 300] [--offset 0] [--label 20261226]
+//   routes 各路线 × 各档打法的通关率；cards 每张牌对通关率的提升；
+//   rules  换牌、升级、进化时机的对照；decks 通关卡组的集中程度与路线重合度。
+// 不带 --suite 时四组全跑。带 --label 时把结果写入 docs/reports/pools-<label>.{md,json}。
 import { build } from 'esbuild';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const args = process.argv.slice(2);
-const arg = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
-const count = Number(arg('--count', '300'));
-const offset = Number(arg('--offset', '0'));
-const label = arg('--label', '');
-if (!Number.isInteger(count) || count < 1 || !Number.isInteger(offset) || offset < 0)
-  throw Error('Invalid arguments');
-if (label && !/^[a-z0-9-]+$/.test(label)) throw Error('Invalid label');
-
-const temp = await mkdtemp(join(tmpdir(), 'digimon-sim-'));
-try {
-  const bundle = join(temp, 'simulate.mjs');
-  await build({
-    entryPoints: [join(root, 'src/sim/simulate.ts')],
-    bundle: true,
-    platform: 'node',
-    format: 'esm',
-    outfile: bundle,
+if (!isMainThread) {
+  const sim = await import(pathToFileURL(workerData.bundle).href);
+  sim.configure(workerData.rules, workerData.values);
+  parentPort.on('message', (task) => {
+    if (!task) return process.exit(0);
+    parentPort.postMessage({ key: task.key, runs: sim.runBatch(task.config, task.from, task.count) });
   });
-  const { runSuite, setRules } = await import(pathToFileURL(bundle).href);
-  // --rules upkeepBase=0,reEvolve=true,evolveBurst=shield,haste=false 覆盖规则开关做对比。
+  parentPort.postMessage(null);
+} else {
+  await main();
+}
+
+async function main() {
+  const root = dirname(dirname(fileURLToPath(import.meta.url)));
+  const args = process.argv.slice(2);
+  const arg = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+  const count = Number(arg('--count', '300'));
+  const offset = Number(arg('--offset', '0'));
+  const label = arg('--label', '');
+  const suites = arg('--suite', 'routes,cards,rules,decks').split(',');
+  if (!Number.isInteger(count) || count < 1 || !Number.isInteger(offset) || offset < 0)
+    throw Error('Invalid arguments');
+  if (label && !/^[a-z0-9-]+$/.test(label)) throw Error('Invalid label');
+  // --rules evolveCost=3,enemyHp=1.1 覆盖规则开关做对比。
   const rules = Object.fromEntries(
     arg('--rules', '')
       .split(',')
       .filter(Boolean)
-      .map((pair) => {
-        const [key, value] = pair.split('=');
-        return [key, value === 'true' ? true : value === 'false' ? false : isNaN(+value) ? value : +value];
-      }),
+      .map((pair) => pair.split('='))
+      .map(([key, value]) => [key, Number(value)]),
   );
-  setRules(rules);
-  const only = arg('--bots', '') ? arg('--bots', '').split(',') : undefined;
+
+  const temp = await mkdtemp(join(tmpdir(), 'digimon-sim-'));
   const started = Date.now();
-  const summary = runSuite(count, offset, only);
-  const pct = (value) => `${(value * 100).toFixed(1)}%`;
-  const num = (value) => value.toFixed(1);
-  const lines = [
-    `# 时间轴战斗多种子对照${label ? `：${label}` : ''}`,
-    '',
-    `每种脚本 ${count} 局，种子偏移 ${offset}；各脚本面对相同的阵容、牌序与奖励候选。${Object.keys(rules).length ? `规则覆盖：${JSON.stringify(rules)}。` : ''}`,
-    '',
-    '| 脚本 | 通关 | 通关率 | 平均过关场数 |',
-    '| --- | --- | --- | --- |',
-    ...summary.map(
-      (bot) => `| ${bot.name} | ${bot.wins}/${bot.runs} | ${pct(bot.winRate)} | ${num(bot.cleared)} |`,
-    ),
-    '',
-    '获胜场次的平均值：',
-    '',
-    '| 脚本 | 战斗 | 到达 | 胜率 | 失血 | 回合 | 精准防御 | 取消行动 | 进化 |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-    ...summary.flatMap((bot) =>
-      (args.includes('--brief') ? [] : bot.stages).map(
-        (stage) =>
-          `| ${bot.name} | ${stage.label} | ${stage.reached} | ${pct(stage.winRate)} | ${num(stage.hpLost)} | ${num(stage.rounds)} | ${num(stage.precise)} | ${num(stage.cancelled)} | ${num(stage.evolutions)} |`,
-      ),
-    ),
-    '',
-  ];
-  console.log(lines.join('\n'));
-  console.log(`耗时 ${((Date.now() - started) / 1000).toFixed(1)} 秒`);
-  if (label) {
-    const out = join(root, 'docs', 'reports', `timeline-${label}`);
-    await writeFile(`${out}.md`, lines.join('\n'));
-    await writeFile(`${out}.json`, JSON.stringify({ count, offset, summary }, null, 2) + '\n');
+  try {
+    const bundle = join(temp, 'simulate.mjs');
+    await build({
+      entryPoints: [join(root, 'src/sim/simulate.ts')],
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      outfile: bundle,
+    });
+    const sim = await import(pathToFileURL(bundle).href);
+    const nameOf = (route) => sim.ROUTES[route].tag;
+
+    /** 把每组配置拆成小批分给工作线程，返回按配置汇总的对局。 */
+    const run = async (configs, perConfig = count) => {
+      const chunk = 20;
+      const tasks = configs.flatMap((config, key) =>
+        Array.from({ length: Math.ceil(perConfig / chunk) }, (_, i) => ({
+          key,
+          config,
+          from: offset + i * chunk,
+          count: Math.min(chunk, perConfig - i * chunk),
+        })),
+      );
+      const results = configs.map(() => []);
+      // 留两个核给系统，避免整机卡顿。
+      const size = Math.max(1, Math.min(tasks.length, availableParallelism() - 2));
+      await Promise.all(
+        Array.from(
+          { length: size },
+          () =>
+            new Promise((resolve, reject) => {
+              const worker = new Worker(fileURLToPath(import.meta.url), { workerData: { bundle, rules } });
+              worker.on('message', (message) => {
+                if (message) results[message.key].push(...message.runs);
+                worker.postMessage(tasks.shift() ?? null);
+              });
+              worker.on('error', reject);
+              worker.on('exit', (code) => (code ? reject(Error(`工作线程退出：${code}`)) : resolve()));
+            }),
+        ),
+      );
+      return results;
+    };
+
+    const pct = (value) => `${(value * 100).toFixed(1)}%`;
+    const num = (value) => value.toFixed(1);
+    const mean = (values) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
+    const winRate = (runs) => mean(runs.map((r) => +r.won));
+    const lines = [
+      `# 卡池与进化路线模拟${label ? `：${label}` : ''}`,
+      '',
+      `每组 ${count} 局，种子偏移 ${offset}；同一种子面对相同的敌人与牌序。${Object.keys(rules).length ? `规则覆盖：${JSON.stringify(rules)}。` : ''}`,
+      '',
+    ];
+    const report = { count, offset, rules };
+
+    if (suites.includes('routes')) {
+      const bots = arg('--bots', 'casual,lapse,planner').split(',');
+      const builder = arg('--builder', 'smart');
+      const configs = sim.ALL_ROUTES.flatMap((entry) => bots.map((bot) => ({ ...entry, bot, builder })));
+      const results = await run(configs);
+      const names = bots.map((id) => sim.BOTS.find((bot) => bot.id === id).name);
+      lines.push(
+        '## 各路线通关率',
+        '',
+        `| 路线 | ${names.join(' | ')} |`,
+        `| --- |${bots.map(() => ' --- |').join('')}`,
+        ...sim.ALL_ROUTES.map(
+          ({ route }, i) =>
+            `| ${nameOf(route)} | ${bots.map((_, j) => pct(winRate(results[i * bots.length + j]))).join(' | ')} |`,
+        ),
+        '',
+        `「${names.at(-1)}」在各场战斗的过关率、失血与回合数（只统计获胜场次）：`,
+        '',
+        `| 路线 | ${sim.GAUNTLET.map((stage) => stage.label).join(' | ')} |`,
+        `| --- |${sim.GAUNTLET.map(() => ' --- |').join('')}`,
+        ...sim.ALL_ROUTES.map(({ route }, i) => {
+          const runs = results[i * bots.length + bots.length - 1];
+          const cells = sim.GAUNTLET.map((_, stage) => {
+            const reached = runs.flatMap((r) => r.battles[stage] ?? []);
+            const won = reached.filter((battle) => battle.won);
+            return `${pct(won.length / Math.max(1, reached.length))}，－${num(mean(won.map((b) => b.hpLost)))}，${num(mean(won.map((b) => b.rounds)))} 回合`;
+          });
+          return `| ${nameOf(route)} | ${cells.join(' | ')} |`;
+        }),
+        '',
+        '每场战斗平均触发的机制（同上，第三战起）：',
+        '',
+        '| 路线 | 精准防御 | 破绽 | 取消行动 | 推迟格数 | 触发符印 | 灼烧伤害占比 | 进化 |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- |',
+        ...sim.ALL_ROUTES.map(({ route }, i) => {
+          const battles = results[i * bots.length + bots.length - 1].flatMap((r) => r.battles.slice(2));
+          const avg = (key) => num(mean(battles.map((b) => b[key])));
+          const burned = mean(battles.map((b) => b.burned)) / mean(battles.map((b) => b.damageDealt));
+          return `| ${nameOf(route)} | ${avg('precise')} | ${avg('breaks')} | ${avg('cancelled')} | ${avg('delayed')} | ${avg('seals')} | ${pct(burned)} | ${avg('evolutions')} |`;
+        }),
+        '',
+      );
+      report.routes = configs.map((config, i) => ({
+        ...config,
+        winRate: winRate(results[i]),
+        cleared: mean(results[i].map((r) => r.cleared)),
+      }));
+    }
+
+    if (suites.includes('cards')) {
+      // 随机拿牌：对每次「给出了这张牌」的机会，比较拿与不拿两组的通关率，不受先赢后拿的影响。
+      const bot = arg('--bot', 'planner');
+      const samples = Number(arg('--card-count', String(count * 4)));
+      const results = await run(
+        sim.ALL_ROUTES.map((entry) => ({ ...entry, bot, builder: 'random' })),
+        samples,
+      );
+      const table = new Map();
+      results.forEach((runs, i) => {
+        for (const r of runs)
+          for (const choice of r.choices)
+            for (const id of choice.offers) {
+              const pool = sim.CARDS[id].pool;
+              const key = `${pool === 'common' ? 'common' : sim.ALL_ROUTES[i].route}:${id}`;
+              const entry = table.get(key) ?? { id, pool, taken: [], left: [] };
+              // 跳过和拿别的牌都算「没拿」。
+              (choice.taken === id ? entry.taken : entry.left).push(+r.won);
+              table.set(key, entry);
+            }
+      });
+      const cards = [...table.values()]
+        .map((e) => ({
+          id: e.id,
+          pool: e.pool,
+          name: sim.CARDS[e.id].name,
+          taken: e.taken.length,
+          lift: mean(e.taken) - mean(e.left),
+          error: Math.sqrt(
+            (mean(e.taken) * (1 - mean(e.taken))) / Math.max(1, e.taken.length) +
+              (mean(e.left) * (1 - mean(e.left))) / Math.max(1, e.left.length),
+          ),
+        }))
+        .sort((x, y) => (x.pool < y.pool ? -1 : x.pool > y.pool ? 1 : y.lift - x.lift));
+      lines.push(
+        '## 每张牌对通关率的提升',
+        '',
+        `「${sim.BOTS.find((entry) => entry.id === bot).name}」打法、随机拿牌，每条路线 ${samples} 局。基准通关率：${sim.ALL_ROUTES.map(({ route }, i) => `${nameOf(route)} ${pct(winRate(results[i]))}`).join('，')}。`,
+        '',
+        '| 卡池 | 卡牌 | 拿到次数 | 提升 | 标准误 |',
+        '| --- | --- | --- | --- | --- |',
+        ...cards.map(
+          (c) =>
+            `| ${c.pool === 'common' ? '通用' : nameOf(c.pool)} | ${c.name}（${c.id}） | ${c.taken} | ${c.lift >= 0 ? '＋' : '－'}${Math.abs(c.lift * 100).toFixed(1)} | ${(c.error * 100).toFixed(1)} |`,
+        ),
+        '',
+      );
+      report.cards = cards;
+    }
+
+    if (suites.includes('rules')) {
+      const groups = [
+        ['从不拿牌', { bot: 'planner', builder: 'skip' }],
+        ['随机拿牌', { bot: 'planner', builder: 'random' }],
+        ['按价值拿牌（基准）', { bot: 'planner', builder: 'smart' }],
+        ['营地选特训', { bot: 'planner', builder: 'forge' }],
+        ['够羁绊就进化', { bot: 'evolveAsap', builder: 'smart' }],
+        ['从不进化', { bot: 'evolveNever', builder: 'smart' }],
+        ['羁绊估值 3', { bot: 'bond3', builder: 'smart' }],
+        ['羁绊估值 8', { bot: 'bond8', builder: 'smart' }],
+      ];
+      const results = await run(
+        groups.flatMap(([, setup]) => sim.ALL_ROUTES.map((entry) => ({ ...entry, ...setup }))),
+      );
+      const width = sim.ALL_ROUTES.length;
+      lines.push(
+        '## 规则对照',
+        '',
+        `| 做法 | ${sim.ALL_ROUTES.map(({ route }) => nameOf(route)).join(' | ')} | 平均 | 平均失血 |`,
+        `| --- |${sim.ALL_ROUTES.map(() => ' --- |').join('')} --- | --- |`,
+        ...groups.map(([name], i) => {
+          const rows = results.slice(i * width, (i + 1) * width);
+          const lost = mean(rows.flat().map((r) => r.battles.reduce((n, b) => n + b.hpLost, 0)));
+          return `| ${name} | ${rows.map((r) => pct(winRate(r))).join(' | ')} | ${pct(winRate(rows.flat()))} | ${num(lost)} |`;
+        }),
+        '',
+      );
+      report.rules = groups.map(([name], i) => ({
+        name,
+        winRate: winRate(results.slice(i * width, (i + 1) * width).flat()),
+      }));
+    }
+
+    if (suites.includes('decks')) {
+      const results = await run(
+        sim.ALL_ROUTES.map((entry) => ({ ...entry, bot: 'planner', builder: 'smart' })),
+      );
+      const wins = results.map((runs) =>
+        runs.filter((r) => r.won).map((r) => r.deck.map((id) => id.replace('+', ''))),
+      );
+      const shared = (x, y) => {
+        const left = [...y];
+        return x.filter((id) => {
+          const at = left.indexOf(id);
+          if (at >= 0) left.splice(at, 1);
+          return at >= 0;
+        }).length;
+      };
+      /** 抽样两两比较，返回平均相同张数。 */
+      const overlap = (a, b, same) => {
+        const values = [];
+        for (let i = 0; i < Math.min(a.length, 150); i++)
+          for (let j = same ? i + 1 : 0; j < Math.min(b.length, 150); j++) values.push(shared(a[i], b[j]));
+        return mean(values);
+      };
+      lines.push(
+        '## 通关卡组',
+        '',
+        '通关卡组里出现最多的非起始、非核心牌：',
+        '',
+        '| 路线 | 通关局数 | 出现率前五 |',
+        '| --- | --- | --- |',
+        ...sim.ALL_ROUTES.map(({ route }, i) => {
+          const seen = new Map();
+          for (const deck of wins[i])
+            for (const id of new Set(deck))
+              if (sim.CARDS[id].pool !== 'starter' && !sim.ROUTES[route].core.includes(id))
+                seen.set(id, (seen.get(id) ?? 0) + 1);
+          const top = [...seen].sort((x, y) => y[1] - x[1]).slice(0, 5);
+          return `| ${nameOf(route)} | ${wins[i].length} | ${top.map(([id, n]) => `${sim.CARDS[id].name} ${pct(n / wins[i].length)}`).join('，')} |`;
+        }),
+        '',
+        '任取两套通关卡组，12 张里平均相同的张数：',
+        '',
+        `| | ${sim.ALL_ROUTES.map(({ route }) => nameOf(route)).join(' | ')} |`,
+        `| --- |${sim.ALL_ROUTES.map(() => ' --- |').join('')}`,
+        ...sim.ALL_ROUTES.map(
+          ({ route }, i) =>
+            `| ${nameOf(route)} | ${sim.ALL_ROUTES.map((_, j) => num(overlap(wins[i], wins[j], i === j))).join(' | ')} |`,
+        ),
+        '',
+      );
+    }
+
+    console.log(lines.join('\n'));
+    console.log(`耗时 ${((Date.now() - started) / 1000).toFixed(1)} 秒`);
+    if (label) {
+      const out = join(root, 'docs', 'reports', `pools-${label}`);
+      await writeFile(`${out}.md`, lines.join('\n'));
+      await writeFile(`${out}.json`, JSON.stringify(report, null, 2) + '\n');
+    }
+  } finally {
+    await rm(temp, { recursive: true, force: true });
   }
-} finally {
-  await rm(temp, { recursive: true, force: true });
 }

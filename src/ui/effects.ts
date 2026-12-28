@@ -16,6 +16,7 @@ interface Effect {
   draw: (put: Put, frame: number, random: Random) => void;
 }
 
+const INK = '#171321';
 const WHITE = '#ffffff';
 const CREAM = '#fff3b8';
 const GOLD = '#ffd033';
@@ -294,6 +295,35 @@ export const EFFECTS: Partial<Record<Cue, Effect>> = {
           MID + 6 + y - rise,
           Math.round(size),
         );
+      }
+    },
+  },
+  drop: {
+    frames: 8,
+    draw(put, f, random) {
+      // 一张牌从数据里翻着面升起来。
+      const y = MID + 16 - Math.min(f, 6) * 5;
+      const wide = [2, 7, 12, 7, 2, 9, 14, 14][f];
+      if (f > 4) star(put, [22, 28, 20][f - 5], 8, 0.7, [CREAM, GOLD], 0.35);
+      put(INK, MID - wide / 2 - 2, y - 12, wide + 4, 24);
+      put(f === 5 ? WHITE : GOLD, MID - wide / 2, y - 10, wide, 20);
+      if (wide > 8) {
+        put(CREAM, MID - wide / 2 + 2, y - 8, wide - 4, 9);
+        put(ORANGE, MID - wide / 2 + 2, y + 3, wide - 4, 2);
+      }
+      debris(put, random, f, 7, [WHITE, GOLD, CYAN], 3.4, 4);
+    },
+  },
+  dodge: {
+    frames: 6,
+    draw(put, f, random) {
+      // 残影留在原地，风从身边掠过。
+      for (let i = 0; i < 7; i++) {
+        const y = MID - 24 + i * 8 + random() * 3;
+        const long = (14 + random() * 16) * [0.5, 1, 1, 0.8, 0.5, 0.25][f];
+        const x = MID + 26 - f * 11 - random() * 14;
+        put(CYAN, x, y, long, 3);
+        put(WHITE, x + long * 0.3, y, long * 0.6, 2);
       }
     },
   },

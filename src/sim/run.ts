@@ -1,18 +1,20 @@
 // 脚本模拟一整局：与界面共用 session 流程。打法（bot）与组牌（builder）分开，便于单独对照。
-import { cardDef, GAUNTLET, isUpgraded, PARTNERS } from '../game/content';
+import { baseId, cardDef, GAUNTLET, isUpgraded, PARTNERS } from '../game/content';
 import {
   campRest,
   campTrain,
-  chooseRoute,
+  enterRoute,
   forfeit,
   newSession,
+  openRoutes,
   ROUND_CAP,
   sessionAct,
+  takeLoot,
   takeReward,
 } from '../game/session';
 import type { BattleRecord, Session } from '../game/session';
 import type { PartnerId, RouteId } from '../game/types';
-import { BOTS } from './bots';
+import { BOTS, makePlanner } from './bots';
 
 export interface Pick {
   id: string;
@@ -24,6 +26,8 @@ export interface Builder {
   reward: (s: Session, rand: () => number) => Pick | null;
   /** 营地升级哪张牌；返回 null 表示休息。 */
   camp: (s: Session, rand: () => number) => string | null;
+  /** 掉落的敌人牌带哪张；返回 null 表示都不要。 */
+  loot: (s: Session, rand: () => number) => string | null;
 }
 
 /**
@@ -32,7 +36,16 @@ export interface Builder {
  */
 // prettier-ignore
 export const CARD_VALUES: Record<string, number> = {
-  wall: 6, mend: 5, flurry: 2, ram: 1, cannon: 1, roar: -1, rush: -3, step: -3, sweep: -3, brace: -4, bulwark: 5, royal: 4, aegis: 2, bash: 2, provoke: 1, riposte: 0, verdict: 0, stance: -1, lance: -2, holylight: -3, snare: 0, barrier: 7, mist: 6, slumber: 4, ambush: 1, bind: 1, mirage: 0, izuna: -1, drain: 0, pipefox: -2, ember: 6, devour: 6, hellfire: 6, magma: 4, heatwave: 3, detonate: 1, amplify: 0, doomsday: -1, overheat: -3, fangs: -5, twinseal: 7, paper: 5, array: 4, spear: 4, diamond: 2, foxfire: 1, release: 1, purify: -2, kagura: -3, yinyang: -3,
+  cannon: 3, mend: 3, wall: 2, ram: 0, brace: -2, flurry: -2, sweep: -3, step: -3, roar: -3, rush: -4, royal: 5, lance: 3, aegis: 1, riposte: 1, bulwark: 0, bash: 0, verdict: 0, holylight: -2, stance: -3, provoke: -3, slumber: 7, barrier: 5, snare: 3, pipefox: 2, mist: 1, izuna: -1, ambush: -1, mirage: -2, bind: -2, drain: -3, ember: 8, heatwave: 8, devour: 5, doomsday: 3, magma: 2, detonate: 0, fangs: -1, hellfire: -2, overheat: -3, amplify: -4, array: 7, spear: 6, twinseal: 5, paper: 4, foxfire: 0, purify: 0, diamond: -1, yinyang: -2, release: -3, kagura: -6,
+};
+
+/**
+ * 敌人牌的取舍顺序：前一个数是还有好几场要打时的提升，后一个只算首领战。
+ * 来自「一直带着某一张」的对照（npm run sim -- --suite loot）。
+ */
+// prettier-ignore
+export const LOOT_VALUES: Record<string, [run: number, boss: number]> = {
+  club: [12, 3], vanish: [18, 5], scale: [14, 3], nibble: [11, 2], bastion: [12, 4], windup: [9, 1], web: [13, 3], deathclaw: [5, 5], overlord: [3, 3],
 };
 
 /** 每局对每张牌的个人偏好（±10），让脚本不会永远拿同一套牌。 */
@@ -53,7 +66,7 @@ const replaceable = (s: Session) =>
   );
 
 export const BUILDERS: Builder[] = [
-  { id: 'skip', name: '从不拿牌', reward: () => null, camp: () => null },
+  { id: 'skip', name: '从不拿牌', reward: () => null, camp: () => null, loot: () => null },
   {
     id: 'random',
     name: '随机拿牌',
@@ -70,6 +83,7 @@ export const BUILDERS: Builder[] = [
       return { id, replace: pool[Math.floor(rand() * pool.length)] ?? s.deck[0] };
     },
     camp: () => null,
+    loot: (s, rand) => s.drops[Math.floor(rand() * s.drops.length)],
   },
   {
     id: 'smart',
@@ -82,6 +96,13 @@ export const BUILDERS: Builder[] = [
       return { id, replace };
     },
     camp: () => null,
+    loot: (s) => {
+      const last = s.index === GAUNTLET.length - 2 ? 1 : 0;
+      const value = (id: string) =>
+        (LOOT_VALUES[baseId(id)]?.[last] ?? 0) * (isUpgraded(id) ? 1.4 : 1);
+      const [best] = [...s.drops].sort((x, y) => value(y) - value(x));
+      return !s.loot || value(best) > value(s.loot) ? best : null;
+    },
   },
   {
     id: 'forge',
@@ -91,6 +112,7 @@ export const BUILDERS: Builder[] = [
       [...s.deck]
         .filter((id) => !isUpgraded(id))
         .sort((x, y) => (CARD_VALUES[y] ?? -1) - (CARD_VALUES[x] ?? -1))[0] ?? null,
+    loot: (s, rand) => BUILDERS[2].loot(s, rand),
   },
 ];
 
@@ -99,6 +121,12 @@ export interface RunConfig {
   route: RouteId;
   bot: string;
   builder: string;
+  /** 一直带着这张敌人牌，不再换；null 为全程不带。不给则按掉落来。 */
+  loot?: string | null;
+  /** 从第几场起带着上面那张，默认第一场（0）。 */
+  lootFrom?: number;
+  /** 选路线之前按「只想两张」的打法去做这条路线的进化条件。 */
+  aim?: RouteId;
 }
 export interface RunResult {
   seed: number;
@@ -109,11 +137,16 @@ export interface RunResult {
   deck: string[];
   /** 每次奖励给了哪些牌、拿了哪张。 */
   choices: { index: number; offers: string[]; taken: string | null }[];
+  /** 选路线时，按进化条件开放了哪几条。 */
+  open: RouteId[];
+  /** 结束时带着的敌人牌。 */
+  loot: string | null;
   battles: BattleRecord[];
 }
 
 export function simulateRun(seed: number, config: RunConfig): RunResult {
-  const policy = BOTS.find((bot) => bot.id === config.bot)!.make();
+  const usual = BOTS.find((bot) => bot.id === config.bot)!.make();
+  const aimed = config.aim && makePlanner({ depth: 2, evolve: 'asap', aim: config.aim });
   const builder = BUILDERS.find((entry) => entry.id === config.builder)!;
   let rng = (seed ^ 0x5bd1e995) >>> 0;
   const rand = () => {
@@ -121,19 +154,35 @@ export function simulateRun(seed: number, config: RunConfig): RunResult {
     return rng / 4294967296;
   };
   const s = newSession(seed, config.partner);
+  const lootFrom = config.lootFrom ?? 0;
+  if (config.loot && !lootFrom) {
+    s.loot = config.loot;
+    s.battle!.hand.push({ uid: 0, id: config.loot });
+  }
   const choices: RunResult['choices'] = [];
+  let open: RouteId[] = [];
   while (s.phase !== 'won' && s.phase !== 'lost') {
+    // 每场打完后 index 还指着刚打完的那场，下一场就是 lootFrom 时把牌交到手上。
+    if (config.loot && s.phase !== 'battle' && s.index + 1 === lootFrom) s.loot = config.loot;
     if (s.phase === 'camp') {
       const upgrade = builder.camp(s, rand);
       if (!upgrade || !campTrain(s, upgrade)) campRest(s);
     } else if (s.phase === 'route') {
-      if (!chooseRoute(s, config.route)) throw Error('路线不属于这位搭档');
+      open = openRoutes(s);
+      // 每条路线都要量到，所以不看进化条件。
+      enterRoute(s, config.route);
+    } else if (s.phase === 'loot') {
+      const id = config.loot === undefined ? builder.loot(s, rand) : null;
+      if (!takeLoot(s, id)) throw Error('脚本选了没有掉落的敌人牌');
     } else if (s.phase === 'reward') {
       const pick = builder.reward(s, rand);
       choices.push({ index: s.index, offers: [...s.offers], taken: pick?.id ?? null });
       if (!takeReward(s, pick?.id ?? null, pick?.replace)) throw Error('脚本选了无效的奖励');
     } else if (s.battle!.round > ROUND_CAP) forfeit(s);
-    else if (!sessionAct(s, policy(s.battle!))) throw Error('脚本给出了非法行动');
+    else {
+      const policy = !s.route && aimed ? aimed : usual;
+      if (!sessionAct(s, policy(s.battle!))) throw Error('脚本给出了非法行动');
+    }
   }
   const cleared = s.records.filter((battle) => battle.won).length;
   return {
@@ -143,6 +192,8 @@ export function simulateRun(seed: number, config: RunConfig): RunResult {
     hpEnd: s.hp,
     deck: s.deck,
     choices,
+    open,
+    loot: s.loot,
     battles: s.records,
   };
 }

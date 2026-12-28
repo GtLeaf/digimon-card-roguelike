@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { newSession } from '../src/game/session';
+import { growth, newSession, openRoutes, sessionAct } from '../src/game/session';
 import { loadSave, storeSave } from '../src/ui/save';
 
 const KEY = 'digimon-journey-v2';
@@ -31,6 +31,27 @@ describe('本地存档', () => {
     expect(loadSave()).toEqual(save);
   });
 
+  it('v0.7.0 的对局没有敌人牌和进化条件的计数，补上空的接着打', () => {
+    const session = newSession(7, 'renamon');
+    sessionAct(session, { type: 'end' });
+    session.records = [
+      { ...session.battle!.stats, label: '第一战', enemies: [], won: true, hpBefore: 70 },
+    ];
+    const old = JSON.parse(JSON.stringify(session));
+    for (const key of ['loot', 'drops']) delete old[key];
+    for (const key of ['dodge', 'drops']) delete old.battle[key];
+    for (const stats of [old.battle.stats, ...old.records])
+      for (const key of ['burnCards', 'sealCards', 'delayCards']) delete stats[key];
+    store[KEY] = JSON.stringify({ version: 2, session: old, partner: 'renamon', runs: 1, wins: 0 });
+    const loaded = loadSave().session!;
+    expect(loaded).toEqual({ ...session, records: old.records });
+    expect(sessionAct(loaded, { type: 'end' })).toBe(true);
+    // 打完的那场没数过，两条路线都开放。
+    expect(growth(loaded.records, 'sakuya')).toBe(0);
+    loaded.records[0].precise = 9;
+    expect(openRoutes(loaded)).toEqual(['sakuya', 'kuzuha']);
+  });
+
   it('版本不符时放弃进行中的对局，但保留战绩', () => {
     storeSave({ session: newSession(7, 'guilmon'), partner: 'guilmon', runs: 3, wins: 1 });
     store[KEY] = JSON.stringify({ ...JSON.parse(store[KEY]), version: 1 });
@@ -45,6 +66,7 @@ describe('本地存档', () => {
       { ...session, battle: null },
       { ...session, partner: 'agumon' },
       { ...session, deck: ['removed-card'] },
+      { ...session, loot: 'removed-card' },
       { ...session, plan: undefined },
     ]) {
       store[KEY] = JSON.stringify({

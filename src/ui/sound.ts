@@ -97,6 +97,12 @@ const SOUNDS = {
     voice('square', E5, 0.32, 0.26, { to: 55 }),
     voice('thin', [E7, B6, G6, B6, E6, G6, D6, B5, D6, E5], 0.032, 0.15, { at: 0.06 }),
   ],
+  /** 掉落敌人牌：一串上行的亮音，像捡到东西。 */
+  drop: [
+    voice('pulse', [E5, B5, E6], 0.05, 0.36),
+    voice('pulse', B6, 0.24, 0.3, { at: 0.15 }),
+    voice('triangle', [E4, B4, E5], 0.05, 0.5),
+  ],
 
   // —— 敌人蓄势或举盾 ——
   rage: [
@@ -116,6 +122,11 @@ const SOUNDS = {
     voice('pulse', A5, 0.16, 0.4),
     voice('thin', E6, 0.13, 0.3),
     voice('triangle', 220, 0.09, 0.8, { to: 110 }),
+  ],
+  /** 闪开：一阵风掠过。 */
+  dodge: [
+    voice('noise', 2200, 0.22, 0.62, { to: 11000, swell: 0.09 }),
+    voice('thin', [B5, E6, B6], 0.045, 0.3, { at: 0.06 }),
   ],
   shield: [
     voice('triangle', E4, 0.12, 0.5, { to: B4 }),

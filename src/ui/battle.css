@@ -233,9 +233,24 @@
 .tl-statuses:empty {
   display: none;
 }
-/* 韧性：打空一条就露出破绽。 */
+/* 韧性：打空一条就露出破绽。末尾的小牌在破绽时亮起来：这时击败它会掉牌。 */
+.tl-stagger {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tl-stagger .tl-icon-deck {
+  color: #a79fbd;
+  filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink))
+    drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink));
+}
+.is-broken .tl-stagger .tl-icon-deck {
+  color: var(--go);
+  animation: tl-bob 0.4s steps(3) infinite alternate;
+}
 .tl-poise {
   display: flex;
+  flex: 1;
   gap: 2px;
   height: 5px;
 }
@@ -452,6 +467,17 @@
 .tl-banner {
   background: rgb(23 19 33 / 0.8);
   animation: tl-banner 0.9s steps(14) both;
+}
+/* 开场说明这一场起能进化成谁。 */
+.tl-banner.is-form {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--evo);
+  font-size: 20px;
+  animation-duration: 1.8s;
+  animation-delay: 0.35s;
 }
 @keyframes tl-banner {
   0% {
@@ -899,21 +925,30 @@
   line-height: 16px;
 }
 .tl-evolve {
+  min-width: 0;
+  padding: 0 8px;
   background: #2c253b;
   color: #d5cfe3;
+}
+.tl-evolve strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 .tl-bond {
   display: flex;
   gap: 3px;
+  width: 100%;
+  max-width: 114px;
 }
 .tl-bond i {
-  width: 14px;
+  flex: 14;
   height: 8px;
   background: #50475f;
 }
 /* 前五格攒满就能进化，后三格是富余。 */
 .tl-bond i:nth-child(n + 6) {
-  width: 6px;
+  flex: 6;
 }
 .tl-bond i:nth-child(5) {
   margin-right: 5px;
@@ -946,6 +981,34 @@
   to {
     filter: brightness(1.18);
   }
+}
+/* 敌人牌：另占一格，夹在进化与结束回合之间。 */
+.tl-loot {
+  position: relative;
+  flex: none;
+  width: 60px;
+  transition: transform 0.1s steps(3);
+}
+.tl-loot .tl-card {
+  --cw: 100%;
+  --ch: 100%;
+  --art: 100%;
+  padding: 2px;
+  touch-action: none;
+}
+.tl-loot .is-motif {
+  --zoom: 0.8;
+}
+.tl-loot.is-selected {
+  z-index: 5;
+  transform: translateY(-6px);
+}
+.tl-loot.is-dragging {
+  z-index: 9;
+  transition: none;
+}
+.tl-loot .tl-card.is-dim {
+  filter: brightness(0.5) saturate(0.3);
 }
 .tl-end {
   background: linear-gradient(#fff 0 3px, #e8e6ee 3px calc(100% - 5px), #b9b4c9 calc(100% - 5px));
@@ -982,6 +1045,9 @@
   .tl-lcd {
     height: 48px;
     margin-top: 10px;
+  }
+  .tl-lcd p {
+    gap: 0;
   }
   .tl-hand {
     height: calc(var(--ch-m) + 30px);

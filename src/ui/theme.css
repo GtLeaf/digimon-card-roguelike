@@ -87,6 +87,15 @@
     var(--go-dark) calc(100% - 5px)
   );
 }
+/* 黄色只留给现在能按的主按钮。 */
+.tl-button.is-main:disabled {
+  background: linear-gradient(
+    #d5cfe3 0 3px,
+    #b3abc6 3px calc(100% - 5px),
+    #857d9b calc(100% - 5px)
+  );
+  color: #5d5572;
+}
 .tl-button.is-danger {
   background: linear-gradient(
     #ffb3a8 0 3px,
@@ -324,6 +333,66 @@
   left: 50%;
   transform-origin: 50% 0;
   image-rendering: pixelated;
+}
+
+/* 进化条件：头像加圆点，做满后底色变青。 */
+.tl-goals {
+  display: flex;
+  gap: 8px;
+}
+.tl-goal {
+  --edge: var(--ink);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 5px 0 1px;
+  background: #3b3250;
+  color: #d5cfe3;
+  text-shadow: none;
+  pointer-events: auto;
+  box-shadow:
+    0 -2px 0 var(--edge),
+    0 2px 0 var(--edge),
+    -2px 0 0 var(--edge),
+    2px 0 0 var(--edge);
+}
+/* 小牌只有 20px 高，手指能按到的范围要大一圈。 */
+.tl-goal::after {
+  content: '';
+  position: absolute;
+  inset: -14px -4px -10px;
+}
+.tl-goal.is-full {
+  background: #14606f;
+  color: #fff;
+}
+.tl-goal.is-active {
+  --edge: var(--go);
+}
+.tl-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.tl-meter .tl-icon {
+  margin-right: 1px;
+}
+.tl-meter i {
+  width: 5px;
+  height: 7px;
+  background: #6a6280;
+}
+.tl-meter .is-on {
+  background: var(--evo);
+  animation: tl-lit 0.4s steps(4);
+}
+@keyframes tl-lit {
+  from {
+    background: #fff;
+    transform: scale(2.2);
+  }
 }
 
 /* 系统开启「减弱动态效果」时，只保留数码兽的待机动画。 */

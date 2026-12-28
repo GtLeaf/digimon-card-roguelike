@@ -1,5 +1,7 @@
 // 卡牌：竖版卡面（手牌、奖励、牌组共用，靠 size 区分大小）与两面效果的文字说明。
-import type { ComponentProps, CSSProperties } from 'react';
+// 卡面上是谁在用这张牌：自己的牌画搭档现在的形态，只有敌人牌画别的数码兽。
+import { createContext, useContext } from 'react';
+import type { ComponentProps } from 'react';
 import art from '../game/card-art.json';
 import { cardFace } from '../game/battle';
 import { baseId, cardDef, isUpgraded } from '../game/content';
@@ -21,38 +23,54 @@ const PART_ICONS: Record<PartIcon, IconName> = {
   haste: 'time',
   heal: 'heal',
   counter: 'counter',
+  dodge: 'ghost',
   cost: 'cost',
 };
 
-/** 卡面与头像的图集。地址先换成绝对的：写在 CSS 变量里的相对路径会按样式表的位置解析。 */
+/** 卡面上的搭档：平时与进化后各是哪种形态。 */
+export const Forms = createContext<[base: string, evolved: string]>(['guilmon', 'growlmon']);
+
+/** 图集：招式图案、出招的数码兽、头像各占一片。 */
 const SHEET = new URL(`${import.meta.env.BASE_URL}cards.webp`, document.baseURI).href;
-const CARD_IDS = Object.keys(art.cards);
-const [CELL_W, CELL_H] = art.cell;
-const HEAD_TOP = Math.ceil(CARD_IDS.length / art.cols) * CELL_H;
-const cellStyle = (x: number, y: number): CSSProperties => ({
-  backgroundImage: `url("${SHEET}")`,
-  backgroundPosition: `${-x}px ${-y}px`,
-});
+/** 从图集里取一格。 */
+function Cut({ kind, id, scale }: { kind: keyof typeof art; id: string; scale?: number }) {
+  const { w, h, top, cols, ids } = art[kind];
+  const index = ids.indexOf(id);
+  return (
+    <i
+      className={`is-${kind}`}
+      style={{
+        width: w,
+        height: h,
+        backgroundImage: `url("${SHEET}")`,
+        backgroundPosition: `${-(index % cols) * w}px ${-top - Math.floor(index / cols) * h}px`,
+        ...(scale && { transform: `translateX(-50%) scale(${scale})` }),
+      }}
+    />
+  );
+}
 
 /** 提前取回图集，进入战斗时卡面不会空一下。 */
 export const preloadCards = () => {
   new Image().src = SHEET;
 };
 
-/** 数码兽的头像，用在时间轴与路线图上。 */
+/** 数码兽的头像，用在时间轴、路线图与进化条件上。 */
 export function Head({ id, size = 28 }: { id: string; size?: number }) {
-  const index = art.heads.indexOf(id);
   return (
     <span className="tl-head" style={{ width: size, height: size }} aria-hidden="true">
-      <i
-        style={{
-          ...cellStyle(index * art.head, HEAD_TOP),
-          width: art.head,
-          height: art.head,
-          transform: `translateX(-50%) scale(${size / 28})`,
-        }}
-      />
+      <Cut kind="head" id={id} scale={size / 28} />
     </span>
+  );
+}
+/** 卡面的画：右上是出招的数码兽，左下是招式。 */
+export function CardArt({ id, evolved = false }: { id: string; evolved?: boolean }) {
+  const forms = useContext(Forms);
+  return (
+    <>
+      <Cut kind="figure" id={cardDef(id).from ?? forms[evolved ? 1 : 0]} />
+      <Cut kind="motif" id={baseId(id)} />
+    </>
   );
 }
 
@@ -127,24 +145,17 @@ export function Card({
   ...rest
 }: CardProps) {
   const def = cardDef(id);
-  const index = CARD_IDS.indexOf(baseId(id));
   const { main, rest: more } = splitParts(def.kind, parts);
   return (
     <button
       type="button"
-      className={`tl-card is-${size} is-${def.kind}${evolved ? ' is-evolved' : ''}${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''} ${className}`}
+      className={`tl-card is-${size} is-${def.kind}${def.from ? ' is-loot' : ''}${evolved ? ' is-evolved' : ''}${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''} ${className}`}
       aria-pressed={selected}
       {...rest}
     >
       <span key={evolved ? 'evolved' : 'base'} className="tl-card-face">
         <span className="tl-card-art">
-          <i
-            style={{
-              ...cellStyle((index % art.cols) * CELL_W, Math.floor(index / art.cols) * CELL_H),
-              width: CELL_W,
-              height: CELL_H,
-            }}
-          />
+          <CardArt id={id} evolved={evolved} />
           <Pips time={time} />
           {isUpgraded(id) && <Icon name="star" label="已升级" />}
         </span>

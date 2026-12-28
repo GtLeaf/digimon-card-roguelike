@@ -271,8 +271,8 @@ const cards: CardDef[] = [
     time: 2,
     kind: 'attack',
     damage: 7,
-    preciseDamage: 3,
-    evo: { damage: 10, preciseDamage: 4 },
+    preciseDamage: 2,
+    evo: { damage: 10, preciseDamage: 3 },
   },
   {
     id: 'holylight',
@@ -294,8 +294,8 @@ const cards: CardDef[] = [
     time: 1,
     kind: 'attack',
     damage: 2,
-    burn: 4,
-    evo: { damage: 4, burn: 6 },
+    burn: 5,
+    evo: { damage: 4, burn: 7 },
   },
   {
     id: 'detonate',
@@ -304,8 +304,8 @@ const cards: CardDef[] = [
     time: 1,
     kind: 'attack',
     damage: 3,
-    detonate: 4,
-    evo: { damage: 5, detonate: 0, burnDamage: 4 },
+    detonate: 5,
+    evo: { damage: 5, detonate: 0, burnDamage: 5 },
   },
   {
     id: 'heatwave',
@@ -499,8 +499,9 @@ const cards: CardDef[] = [
     time: 1,
     kind: 'attack',
     damage: 4,
+    shield: 3,
     delay: 1,
-    evo: { damage: 6, delay: 2 },
+    evo: { damage: 6, shield: 5, delay: 2 },
   },
   {
     id: 'ambush',
@@ -508,9 +509,9 @@ const cards: CardDef[] = [
     pool: 'kuzuha',
     time: 1,
     kind: 'attack',
-    damage: 5,
-    delayDamage: 4,
-    evo: { damage: 8, delayDamage: 6 },
+    damage: 6,
+    delayDamage: 5,
+    evo: { damage: 9, delayDamage: 7 },
   },
   {
     id: 'snare',
@@ -592,6 +593,116 @@ const cards: CardDef[] = [
     seal: 5,
     evo: { time: 2, shield: 11, seal: 7 },
   },
+
+  // ---------- 敌人牌：在破绽时击败它才掉落，只带一张，每场用一次 ----------
+  {
+    id: 'club',
+    name: '重击',
+    pool: 'loot',
+    from: 'goblimon',
+    time: 1,
+    kind: 'attack',
+    damage: 20,
+    impact: 4,
+    exhaust: true,
+    evo: { damage: 28, impact: 6 },
+  },
+  {
+    id: 'vanish',
+    name: '隐身',
+    pool: 'loot',
+    from: 'bakemon',
+    time: 3,
+    kind: 'skill',
+    dodge: 1,
+    exhaust: true,
+    evo: { time: 2, dodge: 2 },
+  },
+  {
+    id: 'scale',
+    name: '鳞甲硬化',
+    pool: 'loot',
+    from: 'monodramon',
+    time: 1,
+    kind: 'guard',
+    shield: 8,
+    rally: 2,
+    exhaust: true,
+    evo: { shield: 12, rally: 3 },
+  },
+  {
+    id: 'nibble',
+    name: '啃咬',
+    pool: 'loot',
+    from: 'kuramon',
+    time: 0,
+    kind: 'attack',
+    damage: 5,
+    hits: 3,
+    exhaust: true,
+    evo: { hits: 5 },
+  },
+  {
+    id: 'bastion',
+    name: '举盾',
+    pool: 'loot',
+    from: 'knightmon',
+    time: 2,
+    kind: 'guard',
+    shield: 8,
+    holdBlock: true,
+    exhaust: true,
+    evo: { shield: 14 },
+  },
+  {
+    id: 'windup',
+    name: '上紧发条',
+    pool: 'loot',
+    from: 'hagurumon',
+    time: 0,
+    kind: 'skill',
+    rally: 4,
+    haste: 2,
+    exhaust: true,
+    evo: { rally: 6 },
+  },
+  {
+    id: 'web',
+    name: '毒丝',
+    pool: 'loot',
+    from: 'dokugumon',
+    time: 1,
+    kind: 'skill',
+    burn: 3,
+    delay: 1,
+    all: true,
+    exhaust: true,
+    evo: { burn: 5, delay: 2 },
+  },
+  {
+    id: 'deathclaw',
+    name: '死亡之爪',
+    pool: 'loot',
+    from: 'devimon',
+    time: 2,
+    kind: 'attack',
+    damage: 20,
+    heal: 8,
+    exhaust: true,
+    evo: { damage: 28, heal: 12 },
+  },
+  {
+    id: 'overlord',
+    name: '霸王拳',
+    pool: 'loot',
+    from: 'ogremon',
+    time: 3,
+    kind: 'attack',
+    damage: 38,
+    impact: 6,
+    exhaust: true,
+    evo: { time: 2, damage: 46, impact: 8 },
+  },
 ];
 export const CARDS: Record<string, CardDef> = Object.fromEntries(cards.map((c) => [c.id, c]));
 
@@ -632,12 +743,15 @@ export function cardDef(id: string): CardDef {
 /** 能升级的牌：未升级过即可。 */
 export const upgradable = (id: string) => !isUpgraded(id);
 
+/** 敌人掉落的牌；首领没有。 */
+export const lootOf = (enemy: string) => cards.find((card) => card.from === enemy)?.id;
+
 export interface PartnerDef {
   id: PartnerId;
   name: string;
   tag: string;
-  /** 成长期、成熟期、完全体；究极体由路线决定。 */
-  forms: [string, string, string];
+  /** 成长期、成熟期；完全体与究极体由路线决定。 */
+  forms: [string, string];
   deck: string[];
   routes: RouteId[];
 }
@@ -647,13 +761,13 @@ export const PARTNERS: Record<PartnerId, PartnerDef> = {
     id: 'guilmon',
     name: '基尔兽',
     tag: '等时机',
-    forms: ['guilmon', 'growlmon', 'wargrowlmon'],
+    forms: ['guilmon', 'growlmon'],
     deck: [
       ...repeat('claw', 3),
       ...repeat('guard', 3),
       ...repeat('block', 2),
-      ...repeat('fireball', 2),
-      ...repeat('rock', 2),
+      ...repeat('fireball', 3),
+      ...repeat('rock', 1),
     ],
     routes: ['duke', 'megidra'],
   },
@@ -661,13 +775,13 @@ export const PARTNERS: Record<PartnerId, PartnerDef> = {
     id: 'renamon',
     name: '妖狐兽',
     tag: '先布置',
-    forms: ['renamon', 'kyubimon', 'taomon'],
+    forms: ['renamon', 'kyubimon'],
     deck: [
       ...repeat('leaf', 3),
       ...repeat('guard', 3),
       ...repeat('block', 2),
-      ...repeat('charm', 3),
-      ...repeat('shade', 1),
+      ...repeat('charm', 2),
+      ...repeat('shade', 2),
     ],
     routes: ['sakuya', 'kuzuha'],
   },
@@ -675,10 +789,18 @@ export const PARTNERS: Record<PartnerId, PartnerDef> = {
 export const PARTNER_IDS = Object.keys(PARTNERS) as PartnerId[];
 export const DECK_SIZE = 12;
 
+/** 进化条件：选路线前的两场战斗里，这件事做满几次就开放这条路线。 */
+export interface Goal {
+  stat: 'precise' | 'burnCards' | 'sealCards' | 'delayCards';
+  count: number;
+  text: (count: number) => string;
+}
 export interface RouteDef {
   id: RouteId;
-  form: string;
+  /** 完全体、究极体。 */
+  forms: [string, string];
   tag: string;
+  goal: Goal;
   /** 选定路线时直接换入的两张核心牌，以及被换掉的起始牌。 */
   core: [string, string];
   replaces: string;
@@ -686,30 +808,36 @@ export interface RouteDef {
   power: [number, number];
   /** 被动说明。 */
   passive: (power: number) => string;
+  /** 护盾早一格落下也算精准防御。 */
+  early?: boolean;
 }
 export const ROUTES: Record<RouteId, RouteDef> = {
   duke: {
     id: 'duke',
-    form: 'dukemon',
+    forms: ['wargrowlmon', 'dukemon'],
     tag: '防守反击',
+    goal: { stat: 'precise', count: 4, text: (count) => `精准防御 ${count} 次` },
     core: ['aegis', 'verdict'],
     replaces: 'claw',
-    power: [5, 8],
+    power: [3, 5],
     passive: (power) => `精准防御时反伤 ${power}`,
+    early: true,
   },
   megidra: {
     id: 'megidra',
-    form: 'megidramon',
+    forms: ['blackwargrowlmon', 'megidramon'],
     tag: '灼烧引爆',
+    goal: { stat: 'burnCards', count: 6, text: (count) => `打出 ${count} 张灼烧牌` },
     core: ['hellfire', 'detonate'],
     replaces: 'claw',
-    power: [2, 3],
+    power: [3, 5],
     passive: (power) => `施加灼烧＋${power}`,
   },
   sakuya: {
     id: 'sakuya',
-    form: 'sakuyamon',
+    forms: ['taomon', 'sakuyamon'],
     tag: '符印连锁',
+    goal: { stat: 'sealCards', count: 6, text: (count) => `打出 ${count} 张符印牌` },
     core: ['twinseal', 'release'],
     replaces: 'leaf',
     power: [1, 2],
@@ -717,11 +845,12 @@ export const ROUTES: Record<RouteId, RouteDef> = {
   },
   kuzuha: {
     id: 'kuzuha',
-    form: 'kuzuhamon',
+    forms: ['doumon', 'kuzuhamon'],
     tag: '推迟行动',
+    goal: { stat: 'delayCards', count: 4, text: (count) => `打出 ${count} 张推迟牌` },
     core: ['bind', 'ambush'],
     replaces: 'leaf',
-    power: [4, 6],
+    power: [5, 8],
     passive: (power) => `每推迟一格造成 ${power} 伤害`,
   },
 };
@@ -733,17 +862,21 @@ export const FORM_NAMES: Record<string, string> = {
   guilmon: '基尔兽',
   growlmon: '古拉兽',
   wargrowlmon: '大古拉兽',
+  blackwargrowlmon: '黑大古拉兽',
   dukemon: '红莲骑士兽',
   megidramon: '灭世魔龙兽',
   renamon: '妖狐兽',
   kyubimon: '九尾狐兽',
   taomon: '祭师兽',
+  doumon: '道士兽',
   sakuyamon: '沙古牙兽',
   kuzuhamon: '葛叶兽',
 };
-/** 该阶段进化后的形态编号。 */
+/** 该阶段进化后的形态编号：选定路线之前最多到成熟期。 */
 export const evolvedForm = (partner: PartnerId, route: RouteId | null, tier: number) =>
-  tier >= 3 && route ? ROUTES[route].form : PARTNERS[partner].forms[Math.min(tier, 2)];
+  tier >= 2 && route
+    ? ROUTES[route].forms[Math.min(tier, 3) - 2]
+    : PARTNERS[partner].forms[Math.min(tier, 1)];
 
 /** 某个卡池里的全部卡牌编号。 */
 export const poolCards = (pool: CardDef['pool']) =>
@@ -981,7 +1114,7 @@ export const GAUNTLET: Stage[] = [
     tier: 2,
     picks: 2,
     hp: 1.55,
-    damage: 1.4,
+    damage: 1.5,
   },
   {
     label: '第四战',
@@ -1001,15 +1134,15 @@ export const GAUNTLET: Stage[] = [
     tier: 3,
     picks: 2,
     hp: 1,
-    damage: 1,
+    damage: 1.06,
   },
   {
     label: '首领',
     encounters: [['beelzebumon']],
     tier: 3,
     picks: 0,
-    hp: 1,
-    damage: 1,
+    hp: 1.1,
+    damage: 1.1,
     camp: { rest: 0.4, train: 0.3 },
   },
 ];

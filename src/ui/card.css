@@ -1,4 +1,4 @@
-/* 卡牌：白色卡纸是画面里最亮的东西。左上角的黄块是耗时，图案底色与纹理区分种类。 */
+/* 卡牌：白色卡纸是画面里最亮的东西。左上角的黄块是耗时，图案底色与纹理区分种类；敌人牌用黑色卡纸。 */
 .tl-app {
   --cw-m: min(82px, 17.2 * var(--u));
   --ch-m: 132px;
@@ -52,17 +52,26 @@
 }
 .tl-card-art {
   position: relative;
+  display: block;
   flex: none;
   height: var(--art);
   overflow: hidden;
 }
 .tl-card-art > i {
   position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%) scale(var(--zoom));
-  transform-origin: 50% 0;
+  transform: scale(var(--zoom));
   image-rendering: pixelated;
+}
+/* 出招的数码兽在右上，招式朝左下打出去。 */
+.tl-card-art > .is-figure {
+  top: 0;
+  right: calc(-2px * var(--zoom));
+  transform-origin: 100% 0;
+}
+.tl-card-art > .is-motif {
+  bottom: calc(-2px * var(--zoom));
+  left: calc(-3px * var(--zoom));
+  transform-origin: 0 100%;
 }
 .tl-card.is-attack .tl-card-art {
   background: repeating-linear-gradient(115deg, var(--attack) 0 9px, var(--attack-2) 9px 18px);
@@ -139,6 +148,41 @@
 .tl-part.is-impact {
   color: #8a5a00;
 }
+.tl-part.is-dodge {
+  color: #0f7f8c;
+}
+/* 敌人牌：黑卡纸、亮色字。 */
+.tl-card.is-loot {
+  background: #2c253b;
+  color: #fff;
+}
+.is-loot .tl-part.is-damage,
+.is-loot .tl-part.is-cost {
+  color: #ff9a8c;
+}
+.is-loot .tl-part.is-shield {
+  color: #9ed2ff;
+}
+.is-loot .tl-part.is-burn {
+  color: #ffb14a;
+}
+.is-loot .tl-part.is-seal,
+.is-loot .tl-part.is-delay {
+  color: #dcbcff;
+}
+.is-loot .tl-part.is-heal,
+.is-loot .tl-part.is-boost,
+.is-loot .tl-part.is-bond {
+  color: #a4f3ae;
+}
+.is-loot .tl-part.is-haste,
+.is-loot .tl-part.is-counter,
+.is-loot .tl-part.is-impact {
+  color: var(--go);
+}
+.is-loot .tl-part.is-dodge {
+  color: var(--evo);
+}
 .tl-card-main {
   display: flex;
   flex: 1;
@@ -152,9 +196,13 @@
 .tl-card-main small {
   font-size: 12px;
 }
+/* 牌叠得多时每张只露出一截，图标缩小，和数字挨紧。 */
 .is-crowded .tl-card-main .tl-icon {
   width: 12px;
   height: 12px;
+}
+.is-crowded .tl-part {
+  gap: 0;
 }
 .tl-card-main.is-long b,
 .is-crowded .tl-card-main.is-wide b {
@@ -261,6 +309,23 @@
 @media (max-width: 340px) {
   .tl-card.is-s {
     --main: 14px;
+  }
+  /* 四个字的牌名刚好放下。 */
+  .is-s .tl-card-face {
+    padding-inline: 2px;
+  }
+  .tl-grid {
+    column-gap: 7px;
+  }
+  /* 缚咒这样附带两项的牌，最窄的手机上也要排得下。 */
+  .is-m .tl-card-more {
+    gap: 2px;
+  }
+  .is-m .tl-card-more .tl-part {
+    gap: 0;
+  }
+  .is-crowded .tl-card-main.is-wide b {
+    font-size: 12px;
   }
 }
 @media (min-height: 800px) {

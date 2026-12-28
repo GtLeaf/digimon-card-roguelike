@@ -78,6 +78,8 @@ describe('提示', () => {
     expect(cue({ kind: 'hit', amount: 0 })).toBe('clink');
     expect(cue({ kind: 'hit', amount: 5, source: 'seal' })).toBe('seal');
     expect(cue({ kind: 'hit', amount: 5, source: 'passive' })).toBe('spark');
+    expect(cue({ kind: 'dodge' })).toBe('dodge');
+    expect(cue({ kind: 'drop' })).toBe('drop');
   });
 
   it('只影响之后的牌也有提示：强化落在自己身上，添火落在选中的敌人身上', () => {

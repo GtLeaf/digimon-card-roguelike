@@ -1,8 +1,8 @@
 // 多种子对照模拟：自动打法走完整局，用来校准难度、检查卡牌强弱与卡组同质化。
-// 用法：npm run sim -- --suite routes|cards|rules|decks [--count 300] [--offset 0] [--label 20261226]
-//   routes 各路线 × 各档打法的通关率；cards 每张牌对通关率的提升；
-//   rules  换牌、升级、进化时机的对照；decks 通关卡组的集中程度与路线重合度。
-// 不带 --suite 时四组全跑。带 --label 时把结果写入 docs/reports/pools-<label>.{md,json}。
+// 用法：npm run sim -- --suite routes|goals|loot|cards|rules|decks [--count 300] [--offset 0] [--label 20261226]
+//   routes 各路线 × 各档打法的通关率；goals 进化条件好不好做、能不能引导；loot 每张敌人牌的强弱；
+//   cards  每张牌对通关率的提升；rules 换牌、升级、进化时机的对照；decks 通关卡组的集中程度与路线重合度。
+// 不带 --suite 时全跑。带 --label 时把结果写入 docs/reports/pools-<label>.{md,json}。
 import { build } from 'esbuild';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -29,7 +29,7 @@ async function main() {
   const count = Number(arg('--count', '300'));
   const offset = Number(arg('--offset', '0'));
   const label = arg('--label', '');
-  const suites = arg('--suite', 'routes,cards,rules,decks').split(',');
+  const suites = arg('--suite', 'routes,goals,loot,cards,rules,decks').split(',');
   if (!Number.isInteger(count) || count < 1 || !Number.isInteger(offset) || offset < 0)
     throw Error('Invalid arguments');
   if (label && !/^[a-z0-9-]+$/.test(label)) throw Error('Invalid label');
@@ -101,7 +101,7 @@ async function main() {
     const report = { count, offset, rules };
 
     if (suites.includes('routes')) {
-      const bots = arg('--bots', 'casual,lapse,planner').split(',');
+      const bots = arg('--bots', 'casual,pair,lapse,planner').split(',');
       const builder = arg('--builder', 'smart');
       const configs = sim.ALL_ROUTES.flatMap((entry) => bots.map((bot) => ({ ...entry, bot, builder })));
       const results = await run(configs);
@@ -147,6 +147,91 @@ async function main() {
         winRate: winRate(results[i]),
         cleared: mean(results[i].map((r) => r.cleared)),
       }));
+    }
+
+    if (suites.includes('goals')) {
+      // 只看选路线之前的两场，所以用哪条路线、怎么拿牌都不影响结果。
+      const pairs = Object.values(sim.PARTNERS).flatMap(({ id, routes }) =>
+        [null, ...routes].map((aim) => ({ partner: id, routes, aim })),
+      );
+      const results = await run(
+        pairs.map(({ partner, routes, aim }) => ({
+          partner,
+          route: routes[0],
+          bot: 'pair',
+          builder: 'smart',
+          ...(aim && { aim }),
+        })),
+      );
+      const open = (runs, id) => mean(runs.filter((r) => r.open.length).map((r) => +r.open.includes(id)));
+      lines.push(
+        '## 进化条件',
+        '',
+        '「只想两张」打完前两场时，各路线开放的比例；带箭头的是有意往那条路线打：',
+        '',
+        '| 搭档 | 打法 | 第一条路线 | 第二条路线 | 两条都开 | 前两场失血 |',
+        '| --- | --- | --- | --- | --- | --- |',
+        ...pairs.map(({ partner, routes, aim }, i) => {
+          const lost = mean(results[i].map((r) => r.battles.slice(0, 2).reduce((n, b) => n + b.hpLost, 0)));
+          const both = mean(results[i].filter((r) => r.open.length).map((r) => +(r.open.length > 1)));
+          return `| ${sim.PARTNERS[partner].name} | ${aim ? `→ ${nameOf(aim)}` : '随意'} | ${routes.map((id) => `${nameOf(id)} ${pct(open(results[i], id))}`).join(' | ')} | ${pct(both)} | ${num(lost)} |`;
+        }),
+        '',
+      );
+      report.goals = pairs.map(({ partner, routes, aim }, i) => ({
+        partner,
+        aim,
+        open: Object.fromEntries(routes.map((id) => [id, open(results[i], id)])),
+      }));
+    }
+
+    if (suites.includes('loot')) {
+      // 每张都从最早能掉到它的下一场带起；另量一遍只在首领战带着，精英的牌本来就只赶得上这一场。
+      const bot = arg('--bot', 'pair');
+      const boss = sim.GAUNTLET.length - 1;
+      const first = (id) =>
+        1 + sim.GAUNTLET.findIndex((stage) => stage.encounters.flat().includes(sim.CARDS[id].from));
+      const cards = sim.poolCards('loot');
+      const groups = [
+        { loot: null },
+        ...cards.map((loot) => ({ loot, lootFrom: first(loot) })),
+        ...cards.filter((id) => first(id) < boss).map((loot) => ({ loot, lootFrom: boss })),
+      ];
+      const results = await run(
+        groups.flatMap((group) =>
+          sim.ALL_ROUTES.map((entry) => ({ ...entry, bot, builder: 'smart', ...group })),
+        ),
+      );
+      const width = sim.ALL_ROUTES.length;
+      const rates = groups.map((_, i) =>
+        Array.from({ length: width }, (_, j) => winRate(results[i * width + j])),
+      );
+      const lift = (i) => mean(rates[i]) - mean(rates[0]);
+      const signed = (value) => `${value >= 0 ? '＋' : '－'}${Math.abs(value * 100).toFixed(1)}`;
+      const table = cards.map((id, i) => ({
+        id,
+        from: first(id),
+        rates: rates[i + 1],
+        lift: lift(i + 1),
+        bossLift: lift(
+          groups.findIndex((group) => group.loot === id && group.lootFrom === boss),
+        ),
+      }));
+      lines.push(
+        '## 敌人牌',
+        '',
+        `「${sim.BOTS.find((entry) => entry.id === bot).name}」打法，从最早能掉到它的下一场起一直带着同一张；最后一列是只在首领战带着：`,
+        '',
+        `| 敌人牌 | 起 | ${sim.ALL_ROUTES.map(({ route }) => nameOf(route)).join(' | ')} | 提升 | 只在首领战 |`,
+        `| --- | --- |${sim.ALL_ROUTES.map(() => ' --- |').join('')} --- | --- |`,
+        `| 不带 | | ${rates[0].map(pct).join(' | ')} | | |`,
+        ...table.map(
+          (row) =>
+            `| ${sim.CARDS[row.id].name}（${sim.ENEMIES[sim.CARDS[row.id].from].name}） | ${sim.GAUNTLET[row.from].label} | ${row.rates.map(pct).join(' | ')} | ${signed(row.lift)} | ${signed(row.bossLift)} |`,
+        ),
+        '',
+      );
+      report.loot = table;
     }
 
     if (suites.includes('cards')) {

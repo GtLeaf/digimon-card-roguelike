@@ -9,6 +9,7 @@ import {
   startBattle,
 } from '../src/game/battle';
 import type { BattleSetup } from '../src/game/battle';
+import { ENEMIES } from '../src/game/content';
 import type { EnemyActionDef, EnemyDef } from '../src/game/types';
 
 const foe = (actions: EnemyActionDef[], over: Partial<EnemyDef> = {}): EnemyDef => ({
@@ -171,6 +172,7 @@ describe('进化', () => {
     expect(form(1, null)).toBe('growlmon');
     expect(form(2, 'duke')).toBe('wargrowlmon');
     expect(form(3, 'duke')).toBe('dukemon');
+    expect(form(2, 'megidra')).toBe('blackwargrowlmon');
     expect(form(3, 'megidra')).toBe('megidramon');
   });
 
@@ -181,14 +183,36 @@ describe('进化', () => {
     const evolved = setup([foe([hit(1, 5)])], ['guard'], { route: 'duke', tier: 2 });
     evolve(evolved);
     play(evolved, 0);
-    expect(evolved.enemies[0].hp).toBe(95);
+    expect(evolved.enemies[0].hp).toBe(97);
   });
 });
 
 describe('红莲骑士兽：防守反击', () => {
+  it('走上这条路线后，护盾早 1 格也算精准，反伤给那一格的敌人', () => {
+    const early = (at: number, route: BattleSetup['route']) => {
+      const b = setup([foe([hit(at, 10)])], ['guard'], { route, tier: 2 });
+      evolve(b);
+      play(b, 0);
+      return b;
+    };
+    const b = early(2, 'duke');
+    // 进化面的防御 9，精准再加 4。
+    expect(b).toMatchObject({ block: 13, stats: { precise: 1 } });
+    expect(b.enemies[0].hp).toBe(97);
+    expect(early(3, 'duke').stats.precise).toBe(0);
+    expect(early(2, 'megidra').stats.precise).toBe(0);
+    // 两格都有攻击时，只算正好的那一格。
+    const both = setup([foe([hit(1, 4)]), foe([hit(2, 4)])], ['guard'], { route: 'duke', tier: 2 });
+    evolve(both);
+    play(both, 0);
+    expect(both.stats.precise).toBe(1);
+    expect(both.enemies.map((e) => e.hp)).toEqual([97, 100]);
+  });
+
   it('圣盾精准时，下一次攻击翻倍一次；不精准则没有', () => {
     const b = setup([foe([hit(1, 5)])], ['aegis', 'claw', 'claw']);
     play(b, 0);
+    // 护盾 6，精准加 4，挡下 5。
     expect(b).toMatchObject({ counter: true, block: 5 });
     play(b, 1);
     expect(b.enemies[0].hp).toBe(88);
@@ -239,12 +263,12 @@ describe('灭世魔龙兽：灼烧引爆', () => {
     const b = setup([foe([])], ['detonate']);
     b.enemies[0].burn = 5;
     play(b, 0);
-    expect(b.enemies[0]).toMatchObject({ hp: 77, burn: 0 });
+    expect(b.enemies[0]).toMatchObject({ hp: 72, burn: 0 });
     const evolved = setup([foe([])], ['detonate']);
     evolved.enemies[0].burn = 5;
     evolve(evolved);
     play(evolved, 0);
-    expect(evolved.enemies[0]).toMatchObject({ hp: 75, burn: 5 });
+    expect(evolved.enemies[0]).toMatchObject({ hp: 70, burn: 5 });
   });
 });
 
@@ -303,7 +327,8 @@ describe('葛叶兽：推迟行动', () => {
       { at: 7, state: 'cancelled' },
     ]);
     end(b);
-    expect(b.hp).toBe(71);
+    // 剩下的一次 9 伤害，缚咒的 3 护盾挡掉一部分。
+    expect(b.hp).toBe(74);
   });
 
   it('每个敌人每回合最多推迟 3 格', () => {
@@ -323,11 +348,11 @@ describe('葛叶兽：推迟行动', () => {
     });
     evolve(b);
     play(b, 0);
-    // 缚咒 6，推迟 2 格各 4。
-    expect(b.enemies[0].hp).toBe(86);
+    // 缚咒 6，推迟 2 格各 5。
+    expect(b.enemies[0].hp).toBe(84);
     play(b, 1);
-    // 伏击 8 + 2 × 6。
-    expect(b.enemies[0].hp).toBe(66);
+    // 伏击 9 + 2 × 7。
+    expect(b.enemies[0].hp).toBe(61);
   });
 
   it('挑衅让行动提前，但不会早于指针的下一格', () => {
@@ -356,6 +381,84 @@ describe('留牌', () => {
     const heavy = foe([], { pattern: [[], [hit(5, 30)]] });
     expect(defaultKeep(setup([heavy], ['cannon', 'guard', 'block']))).toEqual([102, 101]);
     expect(defaultKeep(setup([foe([])], ['guard', 'claw', 'cannon']))).toEqual([102, 101]);
+  });
+});
+
+describe('敌人牌', () => {
+  const withLoot = (loot: string, enemies = [foe([])]) => {
+    const b = setup(enemies, []);
+    b.hand = [{ uid: 100, id: loot }];
+    return b;
+  };
+
+  it('开场就在手里，不占留牌名额；没用就一直留着，用过这一场不再有', () => {
+    const b = startBattle({
+      seed: 1,
+      deck: Array.from({ length: 12 }, () => 'claw'),
+      enemies: [foe([])],
+      hp: 80,
+      maxHp: 80,
+      loot: 'nibble',
+    });
+    const loot = () => b.hand.filter((card) => card.id === 'nibble');
+    expect(b.hand).toHaveLength(6);
+    expect(loot()).toHaveLength(1);
+    const keep = b.hand.filter((card) => card.id === 'claw').slice(0, 2);
+    expect(
+      end(
+        b,
+        keep.map((card) => card.uid),
+      ),
+    ).toBe(true);
+    // 留 2 张、抽 5 张，敌人牌另算。
+    expect(b.hand).toHaveLength(8);
+    expect(loot()).toHaveLength(1);
+    expect(applyAction(b, { type: 'play', uid: loot()[0].uid, target: 0 })).toBe(true);
+    expect(b.enemies[0].hp).toBe(85);
+    for (let round = 0; round < 6; round++) end(b);
+    expect(loot()).toHaveLength(0);
+    expect(b.exhausted.map((card) => card.id)).toEqual(['nibble']);
+  });
+
+  it('只有在破绽时击败，才会掉下它的牌', () => {
+    const kill = (broken: boolean, id: string) => {
+      const b = setup([foe([], { id, hp: 5 }), foe([])], ['claw']);
+      b.enemies[0].broken = broken;
+      play(b, 0);
+      expect(b.enemies[0].hp).toBeLessThanOrEqual(0);
+      return b.drops;
+    };
+    expect(kill(true, 'kuramon')).toEqual(['kuramon']);
+    expect(kill(false, 'kuramon')).toEqual([]);
+    // 首领没有牌可掉。
+    expect(ENEMIES).toHaveProperty('beelzebumon');
+    expect(kill(true, 'beelzebumon')).toEqual([]);
+  });
+
+  it('隐身躲开之后的一次攻击，再下一次照常受伤，回合结束就失效', () => {
+    const b = withLoot('vanish', [foe([hit(4, 10), hit(5, 7)])]);
+    play(b, 0);
+    expect(b.dodge).toBe(1);
+    end(b);
+    expect(b.hp).toBe(73);
+    const spare = withLoot('vanish');
+    play(spare, 0);
+    end(spare);
+    expect(spare.dodge).toBe(0);
+  });
+});
+
+describe('进化条件的计数', () => {
+  it('按打出的张数算，两面都算；提前敌人的牌不算推迟', () => {
+    const b = setup([foe([hit(6, 1)])], ['fireball', 'charm', 'shade', 'claw', 'provoke']);
+    evolve(b);
+    play(b, 0);
+    play(b, 1, 0, 6);
+    expect(b.stats).toMatchObject({ burnCards: 1, sealCards: 1, delayCards: 0 });
+    end(b);
+    b.hand = ['shade', 'claw', 'provoke'].map((id, index) => ({ uid: 100 + index, id }));
+    for (const index of [0, 1, 2]) play(b, index);
+    expect(b.stats).toMatchObject({ burnCards: 1, sealCards: 1, delayCards: 1 });
   });
 });
 

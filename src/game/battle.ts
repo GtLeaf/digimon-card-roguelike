@@ -1,5 +1,5 @@
 // 时间轴战斗引擎：纯函数式状态变更，不依赖界面。回合内没有随机，界面预览与实际结果一致。
-import { cardDef, ENEMIES, evolvedForm, FORM_NAMES, passiveValue } from './content';
+import { cardDef, ENEMIES, evolvedForm, FORM_NAMES, lootOf, passiveValue, ROUTES } from './content';
 import type {
   Action,
   Battle,
@@ -58,6 +58,8 @@ export interface BattleSetup {
   route?: RouteId | null;
   tier?: number;
   bond?: number;
+  /** 随身带的敌人牌，开场就在手上。 */
+  loot?: string | null;
 }
 
 export function startBattle(setup: BattleSetup): Battle {
@@ -79,6 +81,7 @@ export function startBattle(setup: BattleSetup): Battle {
     rally: 0,
     haste: 0,
     counter: false,
+    dodge: 0,
     seals: [],
     fired: 0,
     draw: [],
@@ -101,6 +104,7 @@ export function startBattle(setup: BattleSetup): Battle {
         actions: [],
       };
     }),
+    drops: [],
     outcome: 'ongoing',
     stats: {
       rounds: 0,
@@ -114,6 +118,9 @@ export function startBattle(setup: BattleSetup): Battle {
       delayed: 0,
       burned: 0,
       played: 0,
+      burnCards: 0,
+      sealCards: 0,
+      delayCards: 0,
     },
     events: [],
   };
@@ -121,6 +128,7 @@ export function startBattle(setup: BattleSetup): Battle {
     b,
     setup.deck.map((id) => ({ uid: ++b.seq, id })),
   );
+  if (setup.loot) b.hand.push({ uid: ++b.seq, id: setup.loot });
   beginRound(b);
   return b;
 }
@@ -135,6 +143,7 @@ export function cloneBattle(b: Battle): Battle {
     discard: [...b.discard],
     exhausted: [...b.exhausted],
     enemies: b.enemies.map((e) => ({ ...e, actions: e.actions.map((a) => ({ ...a })) })),
+    drops: [...b.drops],
     stats: { ...b.stats },
     events: [],
   };
@@ -181,6 +190,7 @@ function beginRound(b: Battle) {
   b.evolved = false;
   b.rally = 0;
   b.haste = 0;
+  b.dodge = 0;
   b.fired = 0;
   for (const e of alive(b)) {
     // 破绽在下回合恢复：韧性回满且上限加 2。未被打出破绽时，已削减的韧性保留。
@@ -203,6 +213,16 @@ function beginRound(b: Battle) {
 function killEnemy(b: Battle, e: Enemy) {
   for (const a of e.actions) if (a.state === 'pending') a.state = 'cancelled';
   emit(b, { kind: 'kill', tone: 'good', text: `击败${e.def.name}`, enemy: b.enemies.indexOf(e) });
+  const loot = e.broken && lootOf(e.def.id);
+  if (loot) {
+    b.drops.push(e.def.id);
+    emit(b, {
+      kind: 'drop',
+      tone: 'good',
+      text: `掉落「${cardDef(loot).name}」`,
+      enemy: b.enemies.indexOf(e),
+    });
+  }
   if (e.def.onDeathStrength) {
     for (const ally of alive(b)) ally.strength += e.def.onDeathStrength;
     if (alive(b).length)
@@ -247,6 +267,17 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
       kind: 'act',
       tone: 'info',
       text: `${e.def.name}使用${a.name}`,
+      enemy: index,
+      action,
+    });
+    return;
+  }
+  if (b.dodge > 0) {
+    b.dodge--;
+    emit(b, {
+      kind: 'dodge',
+      tone: 'good',
+      text: `躲开了${e.def.name}的${a.name}`,
       enemy: index,
       action,
     });
@@ -493,7 +524,7 @@ function applyEffect(
       });
       countered = !!effect.counter;
       const riposte = (effect.riposte ?? 0) + passive(b, 'duke');
-      if (riposte) for (const e of attackersAt(b, tick)) hitEnemy(b, e, riposte, 1, 'passive');
+      if (riposte) for (const e of preciseFoes(b, tick)) hitEnemy(b, e, riposte, 1, 'passive');
     } else emit(b, { kind: 'shield', tone: 'good', text: `护盾 ${shield}`, amount: shield });
   }
   if (effect.holdBlock) b.holdBlock = true;
@@ -536,6 +567,7 @@ function applyEffect(
   // 咆哮与提速只影响之后的牌，放在最后。
   if (effect.rally) b.rally += effect.rally;
   if (effect.haste) b.haste += effect.haste;
+  if (effect.dodge) b.dodge += effect.dodge;
 }
 
 /** 从所选时刻起连续放置的符印。起点已经走过时算下回合，放满一回合后接着排到再下一回合。 */
@@ -553,8 +585,13 @@ const attackersAt = (b: Battle, tick: number) =>
   alive(b).filter((e) =>
     e.actions.some((a) => a.at === tick && a.state === 'pending' && !!a.damage && !a.swift),
   );
+/** 护盾牌落在该时刻算精准防御时，被挡下的敌人；有的路线早一格也算。 */
+function preciseFoes(b: Battle, tick: number) {
+  const now = attackersAt(b, tick);
+  return now.length || !b.route || !ROUTES[b.route].early ? now : attackersAt(b, tick + 1);
+}
 /** 该时刻有尚未结算的非迅捷攻击：护盾牌落在这里算精准防御。 */
-export const preciseAt = (b: Battle, tick: number) => attackersAt(b, tick).length > 0;
+export const preciseAt = (b: Battle, tick: number) => preciseFoes(b, tick).length > 0;
 
 /** 指针经过一个时刻：符印先触发，再结算敌方行动。 */
 function passTick(b: Battle, tick: number) {
@@ -648,14 +685,18 @@ export function defaultKeep(b: Battle) {
     const guard = !!def.shield && def.kind === 'guard';
     return (guard === heavy ? 100 : 0) + (heavy ? (def.shield ?? 0) : def.time * 10);
   };
-  return [...b.hand]
+  return b.hand
+    .filter((card) => !isLoot(card))
     .sort((x, y) => value(y.id) - value(x.id))
     .slice(0, KEEP_LIMIT)
     .map((card) => card.uid);
 }
 
+/** 敌人牌另占一个位置：不会弃掉，也不占留牌的名额，用掉为止。 */
+export const isLoot = (card: Card) => cardDef(card.id).pool === 'loot';
+
 function nextRound(b: Battle, keep: number[]) {
-  const stays = (card: Card) => keep.includes(card.uid);
+  const stays = (card: Card) => isLoot(card) || keep.includes(card.uid);
   b.discard.push(...b.hand.filter((card) => !stays(card)));
   b.hand = b.hand.filter(stays);
   beginRound(b);
@@ -705,6 +746,9 @@ function perform(b: Battle, action: Action): boolean {
   b.hand = b.hand.filter((c) => c !== card);
   (cardDef(card.id).exhaust ? b.exhausted : b.discard).push(card);
   b.stats.played++;
+  if (effect.burn) b.stats.burnCards++;
+  if (effect.seal) b.stats.sealCards++;
+  if ((effect.delay ?? 0) > 0) b.stats.delayCards++;
   advance(b, time, effect, action.target, action.at);
   return true;
 }

@@ -25,6 +25,22 @@
   font-size: 14px;
   line-height: 16px;
 }
+.tl-page h2 small {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+/* 牌组弹层里另起一行的敌人牌。 */
+.tl-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tl-extra h3 {
+  font-size: 14px;
+  line-height: 16px;
+}
 .tl-page .is-tip {
   color: var(--go);
 }
@@ -142,6 +158,120 @@
   from {
     transform: translateY(-14px) scale(0.86);
   }
+}
+/* 选进化路线：两只一样亮，选中的站在黄圈里；没开放的只有剪影。 */
+.tl-heading {
+  position: relative;
+  z-index: 2;
+  margin: calc(50px + env(safe-area-inset-top)) 0 0;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 24px;
+  text-shadow:
+    2px 0 var(--ink),
+    -2px 0 var(--ink),
+    0 2px var(--ink),
+    0 -2px var(--ink);
+}
+.tl-paths {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  padding: 0 8px 12px;
+}
+.tl-paths button {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 13px;
+}
+.tl-paths .tl-plate {
+  align-items: center;
+  gap: 6px;
+}
+.tl-paths .tl-plate strong {
+  font-size: 16px;
+}
+.tl-paths .tl-meter {
+  height: 18px;
+  padding: 0 6px;
+  background: var(--ink);
+  text-shadow: none;
+}
+.tl-paths .is-selected strong {
+  color: var(--go);
+}
+.tl-paths .is-selected .tl-figure::before {
+  right: 2%;
+  bottom: -9px;
+  left: 2%;
+  height: 20px;
+  background: rgb(255 208 51 / 0.55);
+  box-shadow: 0 0 0 3px var(--go);
+}
+.tl-paths .is-selected:not(.is-locked) .tl-figure {
+  animation: tl-step 0.2s steps(4);
+}
+.tl-paths .is-locked .tl-figure > span {
+  filter: brightness(0) opacity(0.7);
+}
+.tl-paths .tl-icon-lock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  margin: -12px 0 0 -12px;
+  color: #fff;
+}
+.tl-path {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  font-size: 14px;
+  line-height: 18px;
+}
+.tl-lcd .tl-path > p {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0 6px;
+  color: var(--evo);
+}
+/* 不进化也有的本事，换个颜色。 */
+.tl-lcd .tl-path > p > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 4px;
+  color: #9ed2ff;
+  font-size: 14px;
+  line-height: 18px;
+}
+.tl-lcd .tl-path > .is-bad {
+  color: #ff9a8c;
+}
+.tl-chain {
+  display: flex;
+  gap: 8px;
+}
+.tl-chain > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tl-chain small {
+  display: block;
+  color: #a79fbd;
+  font-size: 12px;
+  line-height: 14px;
+}
+.tl-chain .tl-icon-next {
+  margin-right: 2px;
+  color: var(--evo);
 }
 .tl-button.is-big {
   min-height: 60px;

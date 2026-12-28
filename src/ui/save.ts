@@ -23,6 +23,8 @@ const count = (value: unknown) =>
 const validPartner = (value: unknown): value is PartnerId =>
   typeof value === 'string' && Object.hasOwn(PARTNERS, value);
 
+const validCard = (id: unknown) => typeof id === 'string' && Object.hasOwn(CARDS, baseId(id));
+
 function validSession(value: unknown): value is Session {
   if (typeof value !== 'object' || value === null) return false;
   const s = value as Partial<Session>;
@@ -31,12 +33,28 @@ function validSession(value: unknown): value is Session {
     validPartner(s.partner) &&
     Number.isInteger(s.index) &&
     Array.isArray(s.deck) &&
-    s.deck.every((id) => typeof id === 'string' && Object.hasOwn(CARDS, baseId(id))) &&
+    s.deck.every(validCard) &&
+    [s.loot, ...(s.drops ?? [])].every((id) => id == null || validCard(id)) &&
     Array.isArray(s.plan) &&
     Array.isArray(s.offers) &&
     Array.isArray(s.records) &&
     (s.phase !== 'battle' || (typeof s.battle === 'object' && s.battle !== null))
   );
+}
+
+/** v0.7.0 及以前的对局没有敌人牌和进化条件的计数：补上空的，接着打。打完的几场没数过，保持原样。 */
+function complete(s: Session): Session {
+  return {
+    ...s,
+    loot: s.loot ?? null,
+    drops: s.drops ?? [],
+    battle: s.battle && {
+      ...s.battle,
+      dodge: s.battle.dodge ?? 0,
+      drops: s.battle.drops ?? [],
+      stats: { ...{ burnCards: 0, sealCards: 0, delayCards: 0 }, ...s.battle.stats },
+    },
+  };
 }
 
 export function loadSave(): SaveData {
@@ -46,7 +64,8 @@ export function loadSave(): SaveData {
     if (!raw) return empty;
     const data = JSON.parse(raw) as Partial<SaveData> & { version?: number };
     return {
-      session: data.version === SAVE_VERSION && validSession(data.session) ? data.session : null,
+      session:
+        data.version === SAVE_VERSION && validSession(data.session) ? complete(data.session) : null,
       partner: validPartner(data.partner) ? data.partner : empty.partner,
       runs: count(data.runs),
       wins: count(data.wins),

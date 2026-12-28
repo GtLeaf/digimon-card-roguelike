@@ -1,4 +1,4 @@
-// 战斗画面：上半是场景，中间是刷卡轨道，下半是搭档配色的机身（说明屏、手牌、进化与结束）。
+// 战斗画面：上半是场景，中间是刷卡轨道，下半是搭档配色的机身（说明屏、手牌、进化、敌人牌与结束）。
 // 文字从简：平时只有图标和数字，说明屏只写眼下最要紧的一件事。
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -6,18 +6,20 @@ import {
   BOND_CAP,
   canEvolve,
   currentForm,
+  isLoot,
   KEEP_LIMIT,
   patternAt,
   preciseAt,
   RULES,
   sealsFrom,
 } from '../game/battle';
-import { cardDef, FORM_NAMES } from '../game/content';
-import type { Action, Battle } from '../game/types';
+import { cardDef, evolvedForm, FORM_NAMES, GAUNTLET, lootOf } from '../game/content';
+import { growth } from '../game/session';
+import type { Action, Battle, BattleStats, RouteId } from '../game/types';
 import { Card, Head, Pips } from './Card';
 import { mainCue, pitchOf } from './cues';
-import { Hand } from './Hand';
-import type { Aim } from './Hand';
+import { Goals, GoalText } from './Goals';
+import { Hand, LootSlot } from './Hand';
 import { Icon } from './icons';
 import { Rail } from './Rail';
 import type { Trail } from './Rail';
@@ -27,6 +29,7 @@ import { Scene } from './Scene';
 import { playSound } from './sound';
 import { Sprite } from './Sprite';
 import { TopBar } from './TopBar';
+import type { Aim } from './useDrag';
 import {
   actionDamage,
   attackResults,
@@ -37,6 +40,7 @@ import {
   describeSelection,
   keptCards,
   nextThreat,
+  ownHand,
   previewAction,
   toAction,
 } from './view';
@@ -55,6 +59,7 @@ interface Flight {
 export function BattleView({
   battle: b,
   stageIndex,
+  records,
   replay,
   learning,
   onAction,
@@ -63,6 +68,8 @@ export function BattleView({
 }: {
   battle: Battle;
   stageIndex: number;
+  /** 之前打完的几场，用来数进化条件。 */
+  records: BattleStats[];
   /** 上一个行动的经过，用来逐条播放。 */
   replay: Replay | null;
   /** 第一次玩：给出下一步该点哪里。 */
@@ -76,6 +83,8 @@ export function BattleView({
   const [target, setTarget] = useState<number | null>(null);
   const [tick, setTick] = useState<number | null>(null);
   const [inspect, setInspect] = useState<{ enemy: number; action?: number } | null>(null);
+  /** 点开的进化条件。 */
+  const [goal, setGoal] = useState<RouteId | null>(null);
   const [pins, setPins] = useState<[uid: number, keep: boolean][]>([]);
   const [keeping, setKeeping] = useState(false);
   const [trail, setTrail] = useState<(Trail & { round: number })[]>([]);
@@ -91,6 +100,7 @@ export function BattleView({
   useEffect(() => {
     setSelection(null);
     setInspect(null);
+    setGoal(null);
     setPins([]);
     setKeeping(false);
   }, [b.round]);
@@ -174,6 +184,7 @@ export function BattleView({
   const clear = () => {
     setSelection(null);
     setInspect(null);
+    setGoal(null);
     setTick(null);
     setKeeping(false);
   };
@@ -191,14 +202,14 @@ export function BattleView({
           { round: b.round, from: b.cursor + 1, to: plan.choice.landing, icon: KIND_ICON[kind] },
         ]);
       // 攻击飞向敌人，符印飞向那一格，其余飞向搭档自己。
-      const goal =
+      const spot =
         plan.at !== undefined
           ? `[data-tick="${plan.at}"]`
           : plan.foe !== undefined
             ? `[data-foe="${plan.foe}"] .tl-figure`
             : '.tl-ally .tl-figure';
       const from = document.querySelector(`[data-uid="${card.uid}"]`)?.getBoundingClientRect();
-      const to = document.querySelector(goal)?.getBoundingClientRect();
+      const to = document.querySelector(spot)?.getBoundingClientRect();
       if (from && to && !calm())
         setFlight({
           key: card.uid,
@@ -238,9 +249,24 @@ export function BattleView({
     if (!keeping) return select({ kind: 'card', uid });
     setPins([...pins.filter(([pinned]) => pinned !== uid), [uid, !kept.includes(uid)]]);
   };
+  const drag = {
+    onDrag: (uid: number, aim: Aim) => {
+      if (selection?.kind !== 'card' || selection.uid !== uid) {
+        clear();
+        setSelection({ kind: 'card', uid });
+        playSound('pick');
+      }
+      if (aim.target !== null) setTarget(aim.target);
+      if (aim.tick !== null) setTick(aim.tick);
+    },
+    onDrop: (uid: number, aim: Aim, play: boolean) => {
+      if (play)
+        commit({ kind: 'card', uid }, { target: aim.target ?? target, tick: aim.tick ?? tick });
+    },
+  };
   const endTurn = () => {
     // 手牌多于能留的张数时，先让玩家看清留下哪几张；连点两次就按默认的留。
-    if (!keeping && b.hand.length > KEEP_LIMIT) {
+    if (!keeping && ownHand(b).length > KEEP_LIMIT) {
       clear();
       setKeeping(true);
       return;
@@ -249,13 +275,18 @@ export function BattleView({
     onAction(end);
   };
 
-  const hand = ending
-    ? b.hand.filter((c) => replay!.before.hand.some((h) => h.uid === c.uid))
-    : b.hand;
+  const own = ownHand(b);
+  const hand = ending ? own.filter((c) => replay!.before.hand.some((h) => h.uid === c.uid)) : own;
+  // 敌人牌用掉以后仍留在原位变暗，下一场再亮起来。
+  const loot = [...b.hand, ...b.exhausted].find(isLoot);
   const looked = inspect ? b.enemies[inspect.enemy] : null;
   const lookedAction =
     looked && inspect?.action !== undefined ? looked.actions[inspect.action] : null;
   const threat = nextThreat(b);
+  const drops = looked?.broken ? lootOf(looked.def.id) : undefined;
+  const nextForm = evolvedForm(b.partner, b.route, b.tier);
+  // 这一场起能进化成新的形态，开场说一声。
+  const unlocked = !replay && b.round === 1 && b.tier > (GAUNTLET[stageIndex - 1]?.tier ?? 0);
 
   let screen;
   if (frame) screen = <p className={`is-${frame.event.tone}`}>{frame.event.text}</p>;
@@ -290,6 +321,8 @@ export function BattleView({
         <strong>{looked.def.name}</strong>
         {lookedAction ? (
           <span>{describeEnemyAction(looked, lookedAction)}</span>
+        ) : drops ? (
+          <span>现在击败，掉落「{cardDef(drops).name}」</span>
         ) : (
           <span>
             {looked.def.trait ??
@@ -300,6 +333,7 @@ export function BattleView({
         )}
       </p>
     );
+  else if (goal) screen = <GoalText id={goal} done={growth(records, goal, view.stats)} />;
   else if (tip) screen = <p className="is-tip">{tip.text}</p>;
   else if (threat)
     screen = (
@@ -345,6 +379,20 @@ export function BattleView({
         }
         onFoe={tapFoe}
         onEmpty={clear}
+        goals={
+          !b.route && (
+            <Goals
+              partner={b.partner}
+              records={records}
+              now={view.stats}
+              active={goal}
+              onTap={(id) => {
+                clear();
+                if (id !== goal) setGoal(id);
+              }}
+            />
+          )
+        }
       >
         <TopBar index={stageIndex} onOpen={onOpen}>
           <span className="tl-round">回合 {view.round}</span>
@@ -354,6 +402,12 @@ export function BattleView({
             <Sprite id={form} size={180} zoom={2} flip />
             <strong>{FORM_NAMES[form]}</strong>
           </div>
+        )}
+        {unlocked && (
+          <strong className="tl-banner is-form">
+            <Head id={nextForm} size={32} />
+            可进化为{FORM_NAMES[nextForm]}
+          </strong>
         )}
         {replay?.action.type === 'end' && !playing && !over && (
           <strong key={b.round} className="tl-banner">
@@ -399,22 +453,7 @@ export function BattleView({
           hints={hints}
           tip={tip?.uid}
           onTap={tapCard}
-          onDrag={(uid, aim) => {
-            if (selection?.kind !== 'card' || selection.uid !== uid) {
-              clear();
-              setSelection({ kind: 'card', uid });
-              playSound('pick');
-            }
-            if (aim.target !== null) setTarget(aim.target);
-            if (aim.tick !== null) setTick(aim.tick);
-          }}
-          onDrop={(uid, aim, play) => {
-            if (play)
-              commit(
-                { kind: 'card', uid },
-                { target: aim.target ?? target, tick: aim.tick ?? tick },
-              );
-          }}
+          {...drag}
         />
         <footer className="tl-bottom">
           <button
@@ -423,7 +462,10 @@ export function BattleView({
             disabled={b.evolved || over}
             onClick={() => select({ kind: 'evolve' })}
           >
-            <strong>{b.evolved ? '进化中' : '进化'}</strong>
+            <strong>
+              {b.evolved ? '进化中' : '进化'}
+              <Head id={nextForm} size={20} />
+            </strong>
             <span
               className="tl-bond"
               role="img"
@@ -434,6 +476,18 @@ export function BattleView({
               ))}
             </span>
           </button>
+          {loot && (
+            <LootSlot
+              battle={b}
+              card={loot}
+              evolved={showEvolved}
+              selected={selection?.kind === 'card' && selection.uid === loot.uid}
+              disabled={keeping || over || !b.hand.includes(loot)}
+              hint={hints.get(loot.uid)}
+              onTap={(uid) => select({ kind: 'card', uid })}
+              {...drag}
+            />
+          )}
           <button
             type="button"
             className={`tl-end${tip?.at === 'end' ? ' is-tip' : ''}`}

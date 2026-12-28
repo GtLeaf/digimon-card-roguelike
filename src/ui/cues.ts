@@ -16,6 +16,7 @@ export type Cue =
   | 'delay'
   | 'hasten'
   | 'kill'
+  | 'drop'
   // 敌人蓄势或举盾
   | 'rage'
   | 'brace'
@@ -29,6 +30,7 @@ export type Cue =
   | 'cost'
   | 'evolve'
   | 'boost'
+  | 'dodge'
   // 只有声音
   | 'charge'
   | 'cancel'
@@ -86,7 +88,17 @@ export function cueOf(e: BattleEvent, battle: Battle, strike: Cue): Cue {
   }
 }
 
-const ON_ALLY: Cue[] = ['hurt', 'block', 'shield', 'precise', 'counter', 'heal', 'cost', 'evolve'];
+const ON_ALLY: Cue[] = [
+  'hurt',
+  'block',
+  'dodge',
+  'shield',
+  'precise',
+  'counter',
+  'heal',
+  'cost',
+  'evolve',
+];
 /** 这件事的效果画不画在 who 身上。敌人倒下时让同伴变强，画在还站着的同伴身上。 */
 export function landsOn({ event, battle, cue }: Frame, who: 'ally' | number) {
   if (ON_ALLY.includes(cue)) return who === 'ally';
@@ -98,9 +110,11 @@ export function landsOn({ event, battle, cue }: Frame, who: 'ally' | number) {
 const WEIGHT: Cue[] = [
   'evolve',
   'hurt',
+  'drop',
   'precise',
   'break',
   'kill',
+  'dodge',
   'smash',
   'fire',
   'seal',

@@ -1,12 +1,12 @@
 // 模拟工具的入口：由 tools/simulate.mjs 打包后在多个工作线程里并行执行。
 import { RULES } from '../game/battle';
-import { CARDS, ENEMIES, GAUNTLET, PARTNERS, ROUTES } from '../game/content';
+import { CARDS, ENEMIES, GAUNTLET, PARTNERS, poolCards, ROUTES } from '../game/content';
 import { BOTS } from './bots';
 import { ALL_ROUTES, BUILDERS, CARD_VALUES, simulateRun } from './run';
 import type { RunConfig, RunResult } from './run';
 
 export type { RunConfig, RunResult };
-export { ALL_ROUTES, BOTS, BUILDERS, CARDS, ENEMIES, GAUNTLET, PARTNERS, ROUTES };
+export { ALL_ROUTES, BOTS, BUILDERS, CARDS, ENEMIES, GAUNTLET, PARTNERS, poolCards, ROUTES };
 
 export const seedAt = (index: number) => index * 7919 + 42;
 

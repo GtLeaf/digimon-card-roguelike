@@ -1,6 +1,7 @@
 from pathlib import Path
 from PIL import Image,ImageDraw
 import json
+from sprite_recolor import RECOLORS,recolor
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'assets/vendor/digimon-ds/original';OUT=ROOT/'public/sprites';SPARE=ROOT/'assets/spare/sprites'
 for folder in (OUT,SPARE):folder.mkdir(parents=True,exist_ok=True)
@@ -13,11 +14,12 @@ def content_box(sheet,count):
  # 各帧实际画面的并集（左、上、右、下），界面据此把立绘缩放到合适大小。
  boxes=[sheet.crop((i*256,0,(i+1)*256,256)).getbbox() for i in range(count)]
  return [min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes)]
-for name in names:
- p=next(SOURCE.rglob(name+'.gif'));frames=[];dur=[]
+for name in [*names,*RECOLORS]:
+ base,table=RECOLORS.get(name,(name,{}))
+ p=next(SOURCE.rglob(base+'.gif'));frames=[];dur=[]
  with Image.open(p) as im:
   for i in range(im.n_frames):
-   im.seek(i);frames.append(im.convert('RGBA').copy());dur.append(im.info.get('duration',200))
+   im.seek(i);frames.append(recolor(im.convert('RGBA').copy(),table));dur.append(im.info.get('duration',200))
  boxes=[f.getbbox() for f in frames];box=(min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes))
  w,h=box[2]-box[0],box[3]-box[1];factor=2 if max(w,h)<=80 else 1
  while w*factor>240 or h*factor>220:factor*=.9

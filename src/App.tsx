@@ -1,30 +1,33 @@
 // 游戏根组件：按当前阶段切换页面，并管理存档与菜单、牌组、玩法、设置等弹层。
 import { Component, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { cloneBattle } from './game/battle';
+import { cloneBattle, isLoot } from './game/battle';
+import { evolvedForm, GAUNTLET } from './game/content';
 import {
   campRest,
   campTrain,
   chooseRoute,
   newSession,
   sessionAct,
+  takeLoot,
   takeReward,
 } from './game/session';
 import type { Session } from './game/session';
 import type { Action } from './game/types';
 import { BattleView } from './ui/BattleView';
-import { CardText, DeckGrid, preloadCards } from './ui/Card';
+import { Card, CardText, DeckGrid, Forms, preloadCards } from './ui/Card';
 import { castOf, cueOf, strikeCue } from './ui/cues';
 import { Help } from './ui/Help';
 import { Icon } from './ui/icons';
 import { OfflinePanel } from './ui/OfflinePanel';
-import { CampPage, ResultPage, RewardPage, RoutePage, TitlePage } from './ui/pages';
+import { CampPage, LootPage, ResultPage, RewardPage, RoutePage, TitlePage } from './ui/pages';
 import type { Frame, Replay } from './ui/replay';
 import { loadSave, storeSave } from './ui/save';
 import type { SaveData } from './ui/save';
 import { Sheet } from './ui/Sheet';
 import { playSound } from './ui/sound';
 import { SoundSwitch } from './ui/SoundSwitch';
+import { ownHand } from './ui/view';
 import './ui/theme.css';
 import './ui/card.css';
 import './ui/battle.css';
@@ -34,6 +37,8 @@ import './ui/pages.css';
 function Deck({ session: s }: { session: Session }) {
   const [look, setLook] = useState<string | null>(null);
   const b = s.phase === 'battle' ? s.battle : null;
+  const used = b ? b.exhausted.filter((card) => !isLoot(card)).length : 0;
+  const pick = (id: string) => setLook(id === look ? null : id);
   return (
     <>
       <div className="tl-lcd is-tall" aria-live="polite">
@@ -45,15 +50,23 @@ function Deck({ session: s }: { session: Session }) {
             {b && (
               <span>
                 <i>待抽 {b.draw.length}</i>
-                <i>手牌 {b.hand.length}</i>
+                <i>手牌 {ownHand(b).length}</i>
                 <i>弃牌 {b.discard.length}</i>
-                {b.exhausted.length > 0 && <i>用尽 {b.exhausted.length}</i>}
+                {used > 0 && <i>用尽 {used}</i>}
               </span>
             )}
           </p>
         )}
       </div>
-      <DeckGrid deck={s.deck} selected={look} onPick={(id) => setLook(id === look ? null : id)} />
+      <DeckGrid deck={s.deck} selected={look} onPick={pick} />
+      {s.loot && (
+        <div className="tl-extra">
+          <h3>敌人牌</h3>
+          <div className="tl-grid">
+            <Card id={s.loot} size="s" selected={look === s.loot} onClick={() => pick(s.loot!)} />
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -141,11 +154,23 @@ function Game() {
         key={session.index}
         battle={session.battle}
         stageIndex={session.index}
+        records={session.records.slice(0, session.index)}
         replay={replay}
         learning={session.index === 0 && save.wins === 0 && save.runs <= 1}
         onAction={act}
         onOpen={open}
         onFinish={finish}
+      />
+    );
+  else if (session.phase === 'loot')
+    screen = (
+      <LootPage
+        session={session}
+        onTake={(id) => {
+          if (id) playSound('gain');
+          mutate((s) => void takeLoot(s, id));
+        }}
+        onOpen={open}
       />
     );
   else if (session.phase === 'reward')
@@ -187,48 +212,52 @@ function Game() {
     );
   else screen = <ResultPage session={session} save={save} onStart={start} onTitle={toTitle} />;
 
+  const partner = session?.partner ?? save.partner;
+  const stage = GAUNTLET[session?.index ?? 0];
   return (
-    <div className="tl-app" data-partner={session?.partner ?? save.partner}>
-      {saveFailed && (
-        <p className="tl-warning" role="alert">
-          进度无法保存到本机
-        </p>
-      )}
-      {screen}
-      {sheet === 'help' && (
-        <Sheet title="玩法" onClose={() => open(null)}>
-          <Help partner={session?.partner ?? save.partner} />
-        </Sheet>
-      )}
-      {sheet === 'settings' && (
-        <Sheet title="设置" onClose={() => open(null)}>
-          <SoundSwitch />
-          <OfflinePanel />
-        </Sheet>
-      )}
-      {sheet === 'deck' && session && (
-        <Sheet title="牌组" onClose={() => open(null)}>
-          <Deck session={session} />
-        </Sheet>
-      )}
-      {sheet === 'menu' && (
-        <Sheet title="菜单" onClose={() => open(null)}>
-          <button type="button" className="tl-button" onClick={() => open('help')}>
-            <Icon name="help" size={16} /> 玩法
-          </button>
-          <button type="button" className="tl-button" onClick={() => open('settings')}>
-            <Icon name="gear" size={16} /> 设置
-          </button>
-          <button
-            type="button"
-            className={`tl-button ${confirmQuit ? 'is-danger' : 'is-quiet'}`}
-            onClick={() => (confirmQuit ? toTitle() : setConfirmQuit(true))}
-          >
-            {confirmQuit ? '确认放弃' : '放弃本局'}
-          </button>
-        </Sheet>
-      )}
-    </div>
+    <Forms value={[partner, evolvedForm(partner, session?.route ?? null, stage.tier)]}>
+      <div className="tl-app" data-partner={partner}>
+        {saveFailed && (
+          <p className="tl-warning" role="alert">
+            进度无法保存到本机
+          </p>
+        )}
+        {screen}
+        {sheet === 'help' && (
+          <Sheet title="玩法" onClose={() => open(null)}>
+            <Help partner={partner} />
+          </Sheet>
+        )}
+        {sheet === 'settings' && (
+          <Sheet title="设置" onClose={() => open(null)}>
+            <SoundSwitch />
+            <OfflinePanel />
+          </Sheet>
+        )}
+        {sheet === 'deck' && session && (
+          <Sheet title="牌组" onClose={() => open(null)}>
+            <Deck session={session} />
+          </Sheet>
+        )}
+        {sheet === 'menu' && (
+          <Sheet title="菜单" onClose={() => open(null)}>
+            <button type="button" className="tl-button" onClick={() => open('help')}>
+              <Icon name="help" size={16} /> 玩法
+            </button>
+            <button type="button" className="tl-button" onClick={() => open('settings')}>
+              <Icon name="gear" size={16} /> 设置
+            </button>
+            <button
+              type="button"
+              className={`tl-button ${confirmQuit ? 'is-danger' : 'is-quiet'}`}
+              onClick={() => (confirmQuit ? toTitle() : setConfirmQuit(true))}
+            >
+              {confirmQuit ? '确认放弃' : '放弃本局'}
+            </button>
+          </Sheet>
+        )}
+      </div>
+    </Forms>
   );
 }
 

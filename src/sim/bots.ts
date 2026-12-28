@@ -6,14 +6,18 @@ import {
   cardEffect,
   cardTime,
   cloneBattle,
+  defaultKeep,
   finishRound,
+  isLoot,
+  KEEP_LIMIT,
   legalActions,
   patternAt,
   preciseAt,
   sealsFrom,
 } from '../game/battle';
-import { cardDef } from '../game/content';
-import type { Action, Battle, Enemy, Policy } from '../game/types';
+import { cardDef, ROUTES } from '../game/content';
+import type { Goal } from '../game/content';
+import type { Action, Battle, CardDef, Enemy, Policy, RouteId } from '../game/types';
 
 type Play = Extract<Action, { type: 'play' }>;
 
@@ -97,15 +101,23 @@ export interface PlannerOptions {
   evolve?: 'search' | 'asap' | 'never';
   /** 每回合有该概率不做规划，改为随手打，用来近似会犯错的玩家。 */
   lapse?: number;
+  /** 每次只往后想几张牌，打出一张再重新想；不给则一次想完整个回合。 */
+  depth?: number;
+  /** 想走的路线：选路线之前会偏向去做它的进化条件。 */
+  aim?: RouteId;
 }
 /** 比每回合 1 点的收入略高：羁绊能换来一整回合的进化面。 */
 export const BOND_WEIGHT = 5;
+/** 敌人牌每场只能用一次，收益低于这个值就先留着。 */
+const LOOT_WEIGHT = 8;
+/** 为了进化条件多做一次，愿意放弃多少收益。 */
+const AIM_WEIGHT = 9;
 
 const nextStep = (b: Battle, e: Enemy, at: number) =>
   patternAt(e, b.round + 1).some((a) => a.at === at);
 
 /** 对「打完这一回合后的局面」的估值。 */
-function evaluate(root: Battle, b: Battle, bondWeight: number) {
+function evaluate(root: Battle, b: Battle, { bondWeight = BOND_WEIGHT, aim }: PlannerOptions) {
   if (b.outcome === 'lost') return -1e6;
   const hpWeight = 2 + 3 * (1 - b.hp / b.maxHp);
   let score = -(root.hp - b.hp) * hpWeight;
@@ -126,6 +138,11 @@ function evaluate(root: Battle, b: Battle, bondWeight: number) {
   }
   if (b.counter) score += 8;
   if (b.holdBlock) score += b.block * 0.8;
+  if (b.hand.some(isLoot)) score += LOOT_WEIGHT;
+  if (aim) {
+    const { stat } = ROUTES[aim].goal;
+    score += (b.stats[stat] - root.stats[stat]) * AIM_WEIGHT;
+  }
   return score + b.bond * bondWeight;
 }
 
@@ -138,6 +155,7 @@ const stateKey = (b: Battle) =>
     b.bond,
     b.rally,
     b.haste,
+    b.dodge,
     b.fired,
     b.stats.precise,
     `${+b.evolved}${+b.counter}${+b.holdBlock}`,
@@ -161,20 +179,20 @@ const stateKey = (b: Battle) =>
 const NODE_LIMIT = 2500;
 
 /** 穷举本回合内的出牌顺序、目标与符印位置，取回合结束时估值最高的走法。 */
-function search(root: Battle, start: Battle, bondWeight: number) {
+function search(root: Battle, start: Battle, options: PlannerOptions) {
   let path: Action[] = [];
   let score = -Infinity;
   let nodes = 0;
   const seen = new Set<string>();
   const consider = (b: Battle, steps: Action[]) => {
-    const value = evaluate(root, b, bondWeight);
+    const value = evaluate(root, b, options);
     if (value > score) [path, score] = [steps, value];
   };
   const visit = (b: Battle, steps: Action[]) => {
     const ended = cloneBattle(b);
     finishRound(ended);
     consider(ended, [...steps, { type: 'end' }]);
-    if (nodes >= NODE_LIMIT) return;
+    if (nodes >= NODE_LIMIT || steps.length >= (options.depth ?? Infinity)) return;
     const plays = pruneSeals(b, legalActions(b)).filter((a): a is Play => a.type === 'play');
     // 先展开能精准防御的走法，节点用完时不至于漏掉。
     const precise = (action: Play) => {
@@ -204,20 +222,36 @@ function search(root: Battle, start: Battle, bondWeight: number) {
 }
 
 function planRound(root: Battle, options: PlannerOptions): Action[] {
-  const weight = options.bondWeight ?? BOND_WEIGHT;
   const mode = options.evolve ?? 'search';
   const evolved = canEvolve(root) && mode !== 'never' ? cloneBattle(root) : null;
-  if (!evolved) return search(root, root, weight).path;
+  if (!evolved) return search(root, root, options).path;
   // 进化不耗时且只持续本回合，要用就在回合开始时用。
   applyAction(evolved, { type: 'evolve' });
-  const withForm = search(root, evolved, weight);
+  const withForm = search(root, evolved, options);
   const evolvePath: Action[] = [{ type: 'evolve' }, ...withForm.path];
   if (mode === 'asap') return evolvePath;
-  const plain = search(root, root, weight);
+  const plain = search(root, root, options);
   return withForm.score > plain.score ? evolvePath : plain.path;
 }
 
-/** 规划：每回合开始时算好整回合的走法并依次执行。回合内没有随机，执行结果与搜索一致。 */
+/** 这张牌打出去能不能推进这条路线的进化条件。 */
+const SERVES: Record<Goal['stat'], (def: CardDef) => boolean> = {
+  precise: (def) => def.kind === 'guard' && def.time > 0,
+  burnCards: (def) => !!def.burn,
+  sealCards: (def) => !!def.seal,
+  delayCards: (def) => (def.delay ?? 0) > 0,
+};
+/** 有意往某条路线打时，回合结束优先留下用得上的牌。 */
+function keepFor(b: Battle, aim: RouteId) {
+  const serves = SERVES[ROUTES[aim].goal.stat];
+  const wanted = b.hand.filter((card) => !isLoot(card) && serves(cardDef(card.id)));
+  return [...new Set([...wanted.map((card) => card.uid), ...defaultKeep(b)])].slice(0, KEEP_LIMIT);
+}
+
+/**
+ * 规划：每回合开始时算好整回合的走法并依次执行。回合内没有随机，执行结果与搜索一致。
+ * 给了 depth 时只看得到眼前几张牌，每打一张重新想，比较接近真人。
+ */
 export function makePlanner(options: PlannerOptions = {}): Policy {
   let queue: Action[] = [];
   // 犯错用独立的随机序列，不影响对局本身的随机数。
@@ -234,7 +268,10 @@ export function makePlanner(options: PlannerOptions = {}): Policy {
     }
     if (lapsed) return casual(b);
     if (!queue.length) queue = planRound(b, options);
-    return queue.shift()!;
+    const next = queue.shift()!;
+    if (options.depth) queue = [];
+    if (options.aim && next.type === 'end') return { ...next, keep: keepFor(b, options.aim) };
+    return next;
   };
 }
 
@@ -245,6 +282,7 @@ export interface Bot {
 }
 export const BOTS: Bot[] = [
   { id: 'casual', name: '随手打', make: () => casual },
+  { id: 'pair', name: '只想两张', make: () => makePlanner({ depth: 2, evolve: 'asap' }) },
   { id: 'lapse', name: '三成回合随手打', make: () => makePlanner({ lapse: 0.3 }) },
   { id: 'planner', name: '规划', make: () => makePlanner() },
   { id: 'evolveAsap', name: '规划·够羁绊就进化', make: () => makePlanner({ evolve: 'asap' }) },

@@ -34,8 +34,8 @@ function Token({
   action: EnemyAction;
   /** 选中的牌打出后，这个行动会变成什么样。 */
   next?: EnemyAction;
-  /** 选中的牌打出后，这次攻击会让你失去的生命；还轮不到它时为 undefined。 */
-  lost?: number;
+  /** 选中的牌打出后，这次攻击会让你失去的生命，dodge 为躲开；还轮不到它时为 undefined。 */
+  lost?: number | 'dodge';
   urgent: boolean;
   active: boolean;
   onTap: () => void;
@@ -54,7 +54,7 @@ function Token({
       ? 'is-done'
       : lost === undefined
         ? ''
-        : lost
+        : lost && lost !== 'dodge'
           ? 'is-hurt'
           : 'is-blocked';
   return (
@@ -68,7 +68,8 @@ function Token({
       <span>
         {state === 'is-blocked' ? (
           <>
-            <Icon name="shield" />挡
+            <Icon name={lost ? 'ghost' : 'shield'} />
+            {lost ? '躲' : '挡'}
           </>
         ) : (
           <>
@@ -121,7 +122,7 @@ export function Rail({
   /** 选中的牌打出后的战斗状态。 */
   after: Battle | null;
   /** 选中的牌打出后，途中每次攻击造成的失血。 */
-  results: Map<string, number>;
+  results: Map<string, number | 'dodge'>;
   /** 选中的牌将要放下的符印。 */
   planned: Seal[];
   /** 正在挑选符印时刻时为当前选中的时刻。 */

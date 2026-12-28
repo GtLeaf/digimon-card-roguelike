@@ -50,3 +50,8 @@ Fusion Pixel Font — Copyright (c) 2022, TakWolf (https://takwolf.com)
 Licensed under the SIL Open Font License, Version 1.1. https://openfontlicense.org
 https://github.com/TakWolf/fusion-pixel-font
 许可证全文保存于 assets/vendor/fusion-pixel-font/OFL.txt。
+
+卡面改为自己的招式（2026-12-29）：
+卡面上的招式图案由本项目 tools/card_motifs.py 绘制；出招的数码兽与头像仍由同一固定版本的原始档案裁切而成，来源及权利说明同上。
+道士兽 / Doumon 的横排动画由本项目将 Taomon 的原始动画重新配色得到，不是官方图片；角色与原始动画属于原权利人。
+随游戏发布的数码兽横排动画现为 22 种，新增 BlackWarGrowlmon 与上述道士兽。

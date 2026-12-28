@@ -2,8 +2,8 @@
 
 export type PartnerId = 'guilmon' | 'renamon';
 export type RouteId = 'duke' | 'megidra' | 'sakuya' | 'kuzuha';
-/** 卡池：起始牌只在开局牌组里，通用池两位搭档共用，其余按进化路线区分。 */
-export type Pool = 'starter' | 'common' | RouteId;
+/** 卡池：起始牌只在开局牌组里，通用池两位搭档共用，敌人牌靠掉落得到，其余按进化路线区分。 */
+export type Pool = 'starter' | 'common' | 'loot' | RouteId;
 
 /** 卡牌效果。伤害类字段作用于目标，其余作用于自己或整条时间轴。 */
 export interface Effect {
@@ -23,6 +23,8 @@ export interface Effect {
   rally?: number;
   /** 下一张有耗时的牌少花的时刻。 */
   haste?: number;
+  /** 本回合躲开接下来的几次攻击。 */
+  dodge?: number;
 
   // —— 反击 ——
   /** 精准防御时获得反击：下一次攻击伤害翻倍。 */
@@ -86,6 +88,8 @@ export interface CardDef extends Effect {
   time: number;
   kind: 'attack' | 'guard' | 'skill';
   exhaust?: boolean;
+  /** 敌人牌：掉落它的敌人。 */
+  from?: string;
   /** 进化面：进化的那一回合，用这里的字段覆盖基础面。 */
   evo: Effect & { time?: number };
 }
@@ -168,6 +172,10 @@ export interface BattleStats {
   delayed: number;
   burned: number;
   played: number;
+  /** 打出的灼烧牌、符印牌、推迟牌张数，进化条件按张数算。 */
+  burnCards: number;
+  sealCards: number;
+  delayCards: number;
 }
 
 /** 结算记录的种类，界面据此选动效。 */
@@ -180,7 +188,9 @@ export type EventKind =
   | 'shift'
   | 'kill'
   | 'rage'
+  | 'drop'
   | 'attack'
+  | 'dodge'
   | 'act'
   | 'shield'
   | 'precise'
@@ -229,6 +239,8 @@ export interface Battle {
   haste: number;
   /** 下一次攻击伤害翻倍。 */
   counter: boolean;
+  /** 本回合还能躲开几次攻击。 */
+  dodge: number;
   seals: Seal[];
   /** 本回合触发过的符印枚数。 */
   fired: number;
@@ -237,6 +249,8 @@ export interface Battle {
   discard: Card[];
   exhausted: Card[];
   enemies: Enemy[];
+  /** 在破绽时被击败的敌人，各掉落一张自己的牌。 */
+  drops: string[];
   outcome: 'ongoing' | 'won' | 'lost';
   stats: BattleStats;
   events: BattleEvent[];

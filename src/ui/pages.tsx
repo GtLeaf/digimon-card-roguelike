@@ -1,8 +1,9 @@
-// 战斗之外的页面：标题、奖励、进化路线、营地、结算。
+// 战斗之外的页面：标题、敌人牌、奖励、进化路线、营地、结算。
 // 和战斗用同一套布局：上面是场景，下面是搭档配色的机身，点过的牌在说明屏上看效果。
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
+  baseId,
   cardDef,
   ENEMIES,
   evolvedForm,
@@ -15,11 +16,12 @@ import {
   ROUTES,
   upgradable,
 } from '../game/content';
-import { campHeal } from '../game/session';
+import { campHeal, growth, openRoutes } from '../game/session';
 import type { Session } from '../game/session';
 import type { PartnerId, RouteId } from '../game/types';
 import { Campfire } from './Campfire';
-import { Card, CardText, DeckGrid, Head } from './Card';
+import { Card, CardText, DeckGrid, Forms, Head } from './Card';
+import { GoalMeter, Goals, GoalText } from './Goals';
 import { Icon } from './icons';
 import { OfflineStatus, UpdateNotice } from './OfflinePanel';
 import type { SaveData } from './save';
@@ -104,6 +106,7 @@ function Ahead({
   gain = 0,
   onOpen,
   className,
+  goals,
   children,
 }: {
   session: Session;
@@ -112,6 +115,8 @@ function Ahead({
   gain?: number;
   onOpen: OpenSheet;
   className?: string;
+  /** 进化条件，选定路线之前才有。 */
+  goals?: ReactNode;
   /** 场景里的摆设；矮屏放不下时不画。 */
   children?: ReactNode;
 }) {
@@ -151,6 +156,7 @@ function Ahead({
                 </span>
               </span>
               <span className="tl-plate">
+                {goals}
                 <span className="tl-plate-name">
                   <strong>{FORM_NAMES[form]}</strong>
                   <span>
@@ -235,6 +241,97 @@ export function TitlePage({
   );
 }
 
+/** 途中的进化条件：点一枚小牌，说明屏上写出条件。 */
+function useGoals(s: Session) {
+  const [goal, setGoal] = useState<RouteId | null>(null);
+  return {
+    clear: () => setGoal(null),
+    text: goal && <GoalText id={goal} done={growth(s.records, goal)} />,
+    chips: (onTap: () => void) =>
+      !s.route && (
+        <Goals
+          partner={s.partner}
+          records={s.records}
+          active={goal}
+          onTap={(id) => {
+            onTap();
+            setGoal(id === goal ? null : id);
+          }}
+        />
+      ),
+  };
+}
+
+/** 敌人牌：只能带一张，现在带着的摆在旁边好比较。 */
+export function LootPage({
+  session: s,
+  onTake,
+  onOpen,
+}: {
+  session: Session;
+  /** null 表示都不要。 */
+  onTake: (id: string | null) => void;
+  onOpen: OpenSheet;
+}) {
+  const [picked, setPicked] = useState<string | null>(s.drops.length > 1 ? null : s.drops[0]);
+  const [look, setLook] = useState<string | null>(picked);
+  const goals = useGoals(s);
+  const show = (id: string) => {
+    goals.clear();
+    setLook(id);
+  };
+  const upgrade = (id: string) => !!s.loot && baseId(id) === s.loot;
+  return (
+    <div className="tl-page">
+      <Ahead
+        session={s}
+        index={s.index + 1}
+        onOpen={onOpen}
+        goals={goals.chips(() => setLook(null))}
+      />
+      <section className="tl-body">
+        <Screen>
+          {goals.text ||
+            (look ? <CardText id={look} /> : <p className="is-tip is-title">带走哪一张</p>)}
+        </Screen>
+        <h2>
+          敌人牌 <small>只带一张，每场用一次</small>
+        </h2>
+        <div className="tl-offers" role="group" aria-label="敌人牌">
+          {s.loot && <Card id={s.loot} size="l" dim tag="现有" onClick={() => show(s.loot!)} />}
+          {s.drops.map((id) => (
+            <Card
+              key={id}
+              id={id}
+              size="l"
+              selected={id === picked}
+              dim={picked !== null && id !== picked}
+              tag={upgrade(id) ? '升级' : '掉落'}
+              onClick={() => {
+                setPicked(id);
+                show(id);
+              }}
+            />
+          ))}
+        </div>
+        <footer className="tl-bottom">
+          <button type="button" className="tl-button" onClick={() => onTake(null)}>
+            不要
+          </button>
+          <button
+            type="button"
+            className="tl-button is-main"
+            disabled={!picked}
+            onClick={() => onTake(picked)}
+          >
+            {picked && upgrade(picked) ? '升级' : s.loot ? '换上' : '带上'}
+          </button>
+        </footer>
+      </section>
+    </div>
+  );
+}
+
 export function RewardPage({
   session: s,
   onTake,
@@ -249,6 +346,7 @@ export function RewardPage({
   const [replace, setReplace] = useState<string | null>(null);
   /** 说明屏上的牌：最后点的那一张。 */
   const [look, setLook] = useState<string | null>(null);
+  const goals = useGoals(s);
   const total = GAUNTLET[s.index].picks;
   const owned = (id: string) => s.deck.includes(id);
   const swapping = picked !== null && !owned(picked);
@@ -260,10 +358,17 @@ export function RewardPage({
   };
   return (
     <div className="tl-page">
-      <Ahead session={s} index={s.index + 1} onOpen={onOpen} />
+      <Ahead
+        session={s}
+        index={s.index + 1}
+        onOpen={onOpen}
+        goals={goals.chips(() => setLook(null))}
+      />
       <section className="tl-body">
         <Screen>
-          {look ? (
+          {goals.text ? (
+            goals.text
+          ) : look ? (
             <CardText id={look} />
           ) : (
             <p className="is-tip is-title">
@@ -283,6 +388,7 @@ export function RewardPage({
                 dim={picked !== null && id !== picked}
                 tag={owned(id) ? '升级' : undefined}
                 onClick={() => {
+                  goals.clear();
                   setPicked(id);
                   setReplace(null);
                   setLook(shown);
@@ -299,6 +405,7 @@ export function RewardPage({
           selected={replace}
           tag="换掉"
           onPick={(id) => {
+            goals.clear();
             if (swapping) setReplace(id);
             setLook(id);
           }}
@@ -321,6 +428,11 @@ export function RewardPage({
   );
 }
 
+/** 某个进化阶段用在第几场。 */
+const stagesOf = (tier: number) =>
+  `第 ${GAUNTLET.flatMap((stage, i) => (stage.tier === tier ? [i + 1] : [])).join('、')} 场`;
+
+/** 选进化路线：两条并排，条件没做满的锁着。 */
 export function RoutePage({
   session: s,
   onChoose,
@@ -331,66 +443,114 @@ export function RoutePage({
   onOpen: OpenSheet;
 }) {
   const { routes } = PARTNERS[s.partner];
-  const [picked, setPicked] = useState<RouteId>(routes[0]);
+  const open = openRoutes(s);
+  const [picked, setPicked] = useState<RouteId>(open[0]);
   const [look, setLook] = useState<string | null>(null);
   const route = ROUTES[picked];
+  const locked = !open.includes(picked);
   // 核心牌排在最前，选定后直接入组。
   const pool = [...route.core, ...poolCards(picked).filter((id) => !route.core.includes(id))];
   return (
-    <div className="tl-page">
-      <View stage={s.index + 1}>
-        {({ width, height }) => (
-          <>
-            <TopBar index={s.index + 1} onOpen={onOpen} />
-            <Duo
-              label="进化路线"
-              options={routes.map((id) => ({
-                ...ROUTES[id],
-                name: FORM_NAMES[ROUTES[id].form],
-              }))}
-              picked={picked}
-              size={Math.round(Math.max(84, Math.min(270, height - 112, width * 0.6)))}
-              onPick={(id) => {
-                setPicked(id);
-                setLook(null);
-              }}
-            />
-          </>
-        )}
-      </View>
-      <section className="tl-body">
-        <Screen>
-          {look ? (
-            <CardText id={look} />
-          ) : (
-            <p className="is-title">
-              {route.tag}
-              <span>
-                <Icon name="spark" label="进化时" />
-                {route.passive(passiveValue(picked, 2))}
-              </span>
-            </p>
-          )}
-        </Screen>
-        <div className="tl-grid">
-          {pool.map((id) => (
-            <Card
-              key={id}
-              id={id}
-              size="s"
-              tag={route.core.includes(id) ? '获得' : undefined}
-              selected={id === look}
-              onClick={() => setLook(id === look ? null : id)}
-            />
-          ))}
-        </div>
-        <footer className="tl-bottom">
-          <button type="button" className="tl-button is-main" onClick={() => onChoose(picked)}>
-            选择{FORM_NAMES[route.form]}
-          </button>
-        </footer>
-      </section>
-    </div>
+    <Forms value={route.forms}>
+      <div className="tl-page">
+        <View stage={s.index + 1}>
+          {({ width, height }) => {
+            const size = Math.round(Math.max(56, Math.min(200, height - 132, width * 0.44)));
+            return (
+              <>
+                <TopBar index={s.index + 1} onOpen={onOpen} />
+                <h1 className="tl-heading">选一条进化路线</h1>
+                <div className="tl-paths" role="group" aria-label="进化路线">
+                  {routes.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`${id === picked ? 'is-selected' : ''}${open.includes(id) ? '' : ' is-locked'}`}
+                      aria-pressed={id === picked}
+                      onClick={() => {
+                        setPicked(id);
+                        setLook(null);
+                      }}
+                    >
+                      <span className="tl-figure" style={{ width: size, height: size }}>
+                        <span>
+                          <Sprite id={ROUTES[id].forms[0]} size={size} zoom={2} />
+                        </span>
+                        {!open.includes(id) && <Icon name="lock" size={24} label="未开放" />}
+                      </span>
+                      <span className="tl-plate">
+                        <strong>{FORM_NAMES[ROUTES[id].forms[0]]}</strong>
+                        <GoalMeter id={id} done={growth(s.records, id)} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            );
+          }}
+        </View>
+        <section className="tl-body">
+          <Screen>
+            {look ? (
+              <CardText id={look} />
+            ) : (
+              <div className="tl-path">
+                <div className="tl-chain">
+                  {route.forms.map((form, i) => (
+                    <span key={form}>
+                      {i > 0 && <Icon name="next" />}
+                      <Head id={form} size={32} />
+                      <span>
+                        {FORM_NAMES[form]}
+                        <small>{stagesOf(i + 2)}</small>
+                      </span>
+                    </span>
+                  ))}
+                </div>
+                {locked ? (
+                  <p className="is-bad">
+                    <Icon name="lock" /> {route.goal.text(route.goal.count)}才开放
+                  </p>
+                ) : (
+                  <p>
+                    <Icon name="spark" label="进化时" />
+                    {route.passive(passiveValue(picked, 2))}
+                    {route.early && (
+                      <span>
+                        <Icon name="shield" />早 1 格也算精准
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
+          </Screen>
+          <div className="tl-grid">
+            {pool.map((id) => (
+              <Card
+                key={id}
+                id={id}
+                size="s"
+                dim={locked}
+                tag={route.core.includes(id) && !locked ? '获得' : undefined}
+                selected={id === look}
+                onClick={() => setLook(id === look ? null : id)}
+              />
+            ))}
+          </div>
+          <footer className="tl-bottom">
+            <button
+              type="button"
+              className="tl-button is-main"
+              disabled={locked}
+              onClick={() => onChoose(picked)}
+            >
+              {locked ? '未开放' : `选择${FORM_NAMES[route.forms[0]]}`}
+            </button>
+          </footer>
+        </section>
+      </div>
+    </Forms>
   );
 }
 

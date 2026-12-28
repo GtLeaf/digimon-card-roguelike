@@ -1,0 +1,1159 @@
+"""每张牌的招式图案：46×46 的像素画，全部由代码画出，不取自任何素材。
+
+画法只有两种：实物用 solid（左上受光、右下背光），火焰、光、气一类用 glow（从外到里逐层变亮）。
+最后统一描一圈深色边，放在任何底色上都看得清。招式从右上的数码兽身上发出，朝左下打。
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Iterable
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+SIZE = 46
+Mask = np.ndarray
+Point = tuple[float, float]
+
+INK = '#171321'
+WHITE = '#ffffff'
+CREAM = '#fff3b8'
+YELLOW = '#ffd033'
+ORANGE = '#ff8a2a'
+RED = '#e2412c'
+CRIMSON = '#a3172e'
+STEEL = ('#5d6a86', '#a9b6cf', '#eef3fb')
+GOLD = ('#a8650f', '#f2b429', '#ffe890')
+SKY = ('#1d5fb0', '#5fb0f2', '#d6f0ff')
+PAPER = ('#c9b78f', '#f7edd2', '#ffffff')
+STONE = ('#5c5148', '#9a8b7a', '#d0c4b2')
+WOOD = ('#6b3b17', '#a9652c', '#d99a55')
+JADE = ('#13754f', '#3cc487', '#c8f7dc')
+VIOLET = ('#4b2a94', '#8a5be0', '#d9c2ff')
+NIGHT = ('#1b1430', '#3a2a63', '#6d53ab')
+FIRE = (CRIMSON, RED, ORANGE, YELLOW, CREAM)
+HELL = ('#3b0c2e', '#7d1238', '#d3262c', ORANGE, YELLOW)
+FOX = ('#27379c', '#4f6bea', '#8fb4ff', '#e6f2ff')
+HOLY = ('#e8a21c', YELLOW, CREAM, WHITE)
+CURSE = ('#3a1f7a', '#7d4fd6', '#c39bff', '#f6ecff')
+FROST = ('#2a78c8', '#7cc6f7', '#d6f0ff', WHITE)
+
+YY, XX = np.mgrid[0:SIZE, 0:SIZE]
+XX = XX + 0.5
+YY = YY + 0.5
+
+
+# ---------- 形状：都返回同样大小的布尔矩阵 ----------
+def disc(x: float, y: float, rx: float, ry: float | None = None, turn: float = 0) -> Mask:
+    ry = rx if ry is None else ry
+    if min(rx, ry) <= 0:
+        return np.zeros((SIZE, SIZE), bool)
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    dx, dy = XX - x, YY - y
+    return ((dx * c + dy * s) / rx) ** 2 + ((dy * c - dx * s) / ry) ** 2 <= 1
+
+
+def poly(points: Iterable[Point]) -> Mask:
+    # 放大四倍画再取样，斜边的台阶比直接画更均匀。
+    k = 4
+    image = Image.new('L', (SIZE * k, SIZE * k))
+    ImageDraw.Draw(image).polygon([(x * k, y * k) for x, y in points], fill=255)
+    big = np.asarray(image, dtype=np.float32).reshape(SIZE, k, SIZE, k).mean(axis=(1, 3))
+    return big >= 128
+
+
+def turned(points: Iterable[Point], angle: float, about: Point) -> list[Point]:
+    c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    ax, ay = about
+    return [(ax + (x - ax) * c - (y - ay) * s, ay + (x - ax) * s + (y - ay) * c) for x, y in points]
+
+
+def rect(x: float, y: float, w: float, h: float, turn: float = 0, about: Point | None = None) -> Mask:
+    corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+    return poly(turned(corners, turn, about or (x + w / 2, y + h / 2)))
+
+
+def curve(*points: Point, steps: int = 60) -> list[Point]:
+    """贝塞尔曲线上的点，控制点数量不限。"""
+    result = []
+    for i in range(steps + 1):
+        t = i / steps
+        level = list(points)
+        while len(level) > 1:
+            level = [
+                (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+                for a, b in zip(level, level[1:])
+            ]
+        result.append(level[0])
+    return result
+
+
+def stroke(points: list[Point], width: float | Callable[[float], float]) -> Mask:
+    """沿一串点画线；width 给函数时按 0～1 的进度变化粗细。"""
+    result = np.zeros((SIZE, SIZE), bool)
+    for i, (x, y) in enumerate(points):
+        size = width(i / max(1, len(points) - 1)) if callable(width) else width
+        if size > 0.3:
+            result |= disc(x, y, size / 2)
+    return result
+
+
+def line(a: Point, b: Point, width: float | Callable[[float], float]) -> Mask:
+    return stroke(curve(a, b), width)
+
+
+def swell(width: float, power: float = 1) -> Callable[[float], float]:
+    """两头尖、中间粗。"""
+    return lambda t: width * math.sin(math.pi * t) ** power
+
+
+def taper(start: float, end: float) -> Callable[[float], float]:
+    return lambda t: start + (end - start) * t
+
+
+def ring(x: float, y: float, r: float, width: float) -> Mask:
+    return disc(x, y, r) & ~disc(x, y, r - width)
+
+
+def arc(x: float, y: float, r: float, width: float | Callable[[float], float], start: float, end: float) -> Mask:
+    points = []
+    for i in range(81):
+        a = math.radians(start + (end - start) * i / 80)
+        points.append((x + math.cos(a) * r, y + math.sin(a) * r))
+    return stroke(points, width)
+
+
+def star(x: float, y: float, outer: float, inner: float, count: int, turn: float = 0) -> Mask:
+    points = []
+    for i in range(count * 2):
+        a = math.radians(turn) + math.pi * i / count - math.pi / 2
+        r = inner if i % 2 else outer
+        points.append((x + math.cos(a) * r, y + math.sin(a) * r))
+    return poly(points)
+
+
+def spark(x: float, y: float, r: float) -> Mask:
+    """四角星的小闪光。"""
+    return star(x, y, r, r * 0.28, 4)
+
+
+def blade(x: float, y: float, length: float, width: float, turn: float) -> Mask:
+    """两头尖的叶片形，turn 为 0 时竖着。"""
+    a, b = (x, y - length / 2), (x, y + length / 2)
+    left, right = (x - width, y), (x + width, y)
+    side = curve(a, left, b, steps=24) + curve(b, right, a, steps=24)
+    return poly(turned(side, turn, (x, y)))
+
+
+def kite(x: float, y: float, w: float, h: float) -> Mask:
+    """上平下尖的盾形。"""
+    top, side = y - h / 2, y - h / 2 + h * 0.45
+    left = curve((x - w / 2, side), (x - w / 2, y + h * 0.3), (x, y + h / 2), steps=24)
+    right = curve((x, y + h / 2), (x + w / 2, y + h * 0.3), (x + w / 2, side), steps=24)
+    crown = [(x + w / 2, top + 2), (x, top - 1), (x - w / 2, top + 2)]
+    return poly(left + right + crown)
+
+
+def flame(x: float, y: float, size: float, lean: float = 0) -> Mask:
+    """一簇火苗：底部在 (x, y)，高约 size，lean 让尖端偏向一边。"""
+    s = size
+    body = disc(x, y - s * 0.3, s * 0.34, s * 0.31)
+    tip = stroke(
+        curve((x, y - s * 0.3), (x - s * 0.24, y - s * 0.68), (x + lean, y - s * 1.02)),
+        taper(s * 0.64, 0.6),
+    )
+    left = stroke(
+        curve((x - s * 0.16, y - s * 0.26), (x - s * 0.46, y - s * 0.4), (x - s * 0.34, y - s * 0.74)),
+        taper(s * 0.36, 0.6),
+    )
+    right = stroke(
+        curve((x + s * 0.16, y - s * 0.24), (x + s * 0.46, y - s * 0.36), (x + s * 0.38, y - s * 0.66)),
+        taper(s * 0.36, 0.6),
+    )
+    return body | tip | left | right
+
+
+# ---------- 上色 ----------
+def shift(mask: Mask, dx: int, dy: int) -> Mask:
+    result = np.zeros_like(mask)
+    h, w = mask.shape
+    result[max(0, dy) : h + min(0, dy), max(0, dx) : w + min(0, dx)] = mask[
+        max(0, -dy) : h + min(0, -dy), max(0, -dx) : w + min(0, -dx)
+    ]
+    return result
+
+
+def shrink(mask: Mask, steps: float = 1) -> Mask:
+    """向内收 steps 像素；边界外算空，隔一步带上斜角，收出来接近圆角。"""
+    for i in range(int(steps)):
+        next_ = mask & shift(mask, 1, 0) & shift(mask, -1, 0) & shift(mask, 0, 1) & shift(mask, 0, -1)
+        if i % 2:
+            next_ &= shift(mask, 1, 1) & shift(mask, -1, -1) & shift(mask, 1, -1) & shift(mask, -1, 1)
+        mask = next_
+    return mask
+
+
+def rgb(color: str) -> tuple[int, int, int, int]:
+    return (int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16), 255)
+
+
+class Art:
+    def __init__(self) -> None:
+        self.px = np.zeros((SIZE, SIZE, 4), np.uint8)
+
+    @property
+    def mask(self) -> Mask:
+        return self.px[..., 3] > 0
+
+    def fill(self, mask: Mask, color: str) -> 'Art':
+        self.px[mask] = rgb(color)
+        return self
+
+    def solid(self, mask: Mask, ramp: tuple[str, str, str], depth: int = 2, edge: bool = True) -> 'Art':
+        """实物：暗、中、亮三色，先描边把它和后面的东西分开。"""
+        if edge:
+            self.rim(mask)
+        dark, mid, light = ramp
+        self.fill(mask, mid)
+        self.fill(mask & ~shift(mask, -depth, -depth), dark)
+        self.fill(mask & ~shift(mask, depth, depth), light)
+        return self
+
+    def glow(self, mask: Mask, colors: Iterable[str], step: float = 2, edge: bool = True) -> 'Art':
+        """发光的东西：从外到里逐层换色。"""
+        if edge:
+            self.rim(mask)
+        for color in colors:
+            self.fill(mask, color)
+            mask = shrink(mask, step)
+        return self
+
+    def rim(self, mask: Mask, color: str = INK) -> 'Art':
+        """在形状外面描一圈边。"""
+        around = shift(mask, 1, 0) | shift(mask, -1, 0) | shift(mask, 0, 1) | shift(mask, 0, -1)
+        return self.fill(around & ~mask, color)
+
+    def erase(self, mask: Mask) -> 'Art':
+        self.px[mask] = 0
+        return self
+
+    def image(self) -> Image.Image:
+        self.rim(self.mask)
+        return Image.fromarray(self.px)
+
+
+MOTIFS: dict[str, Callable[[], Art]] = {}
+
+
+def motif(name: str):
+    def keep(draw: Callable[[], Art]) -> Callable[[], Art]:
+        MOTIFS[name] = draw
+        return draw
+
+    return keep
+
+
+# ---------- 反复用到的物件 ----------
+def talisman(a: Art, x: float, y: float, w: float, h: float, turn: float, ink: str = CRIMSON, ramp=PAPER) -> None:
+    """一张符纸：中间一列符文。"""
+    centre = (x, y)
+    a.solid(rect(x - w / 2, y - h / 2, w, h, turn), ramp, 1)
+    k = w / 16
+
+    def mark(px: float, py: float, pw: float, ph: float) -> None:
+        a.fill(rect(x + px * k, y + py * k, pw * k, ph * k, turn, centre), ink)
+
+    scale = h / w
+    mark(-4.5, -5.4 * scale, 9, 2.2)
+    mark(-1.1, -6.6 * scale, 2.4, 12 * scale)
+    mark(-4.5, -1.6 * scale, 2.2, 5)
+    mark(2.5, -1.6 * scale, 2.2, 5)
+    mark(-4.5, 3.4 * scale, 9, 2.2)
+
+
+def burst(a: Art, x: float, y: float, r: float, colors=(ORANGE, YELLOW, WHITE), count: int = 8, turn: float = 8) -> None:
+    """打中的瞬间炸开的光。"""
+    a.rim(star(x, y, r, r * 0.52, count, turn))
+    for i, color in enumerate(colors):
+        k = 1 - i * 0.27
+        a.fill(star(x, y, r * k, r * 0.52 * k, count, turn), color)
+
+
+def fist(a: Art, x: float, y: float, s: float, ramp) -> None:
+    """朝左下打出的拳头。"""
+    a.solid(rect(x - s * 0.1, y - s * 1.05, s * 1.1, s * 0.9, 40, (x, y)), ramp)
+    a.solid(disc(x, y, s * 0.86, s * 0.78, -40), ramp)
+    for i in range(4):
+        fx, fy = turned([(x - s * 0.6 + i * s * 0.4, y + s * 0.42)], 40, (x, y))[0]
+        a.solid(disc(fx, fy, s * 0.27, s * 0.34, 40), ramp, 1)
+    tx, ty = turned([(x + s * 0.42, y - s * 0.06)], 40, (x, y))[0]
+    a.solid(disc(tx, ty, s * 0.42, s * 0.22, 70), ramp, 1)
+
+
+# ---------- 起始牌 ----------
+@motif('claw')
+def _() -> Art:
+    a = Art()
+    for lane in (-1, 0, 1):
+        x, y = 23 + lane * 11, 23 + lane * 3
+        side = stroke(curve((x + 14, y - 22), (x + 6, y + 4), (x - 14, y + 20)), swell(9 if lane == 0 else 7.5))
+        a.glow(side, (YELLOW, WHITE), 1)
+    return a
+
+
+@motif('guard')
+def _() -> Art:
+    a = Art()
+    a.solid(disc(22, 24, 19), STEEL)
+    a.solid(disc(22, 24, 13.5), SKY)
+    a.solid(disc(22, 24, 5), STEEL, 1)
+    return a
+
+
+@motif('block')
+def _() -> Art:
+    a = Art()
+    a.solid(kite(23, 23, 36, 42), STEEL)
+    inner = kite(23, 22.5, 27, 32)
+    a.solid(inner, SKY)
+    a.fill(inner & (rect(20, 0, 6, 46) | rect(0, 15, 46, 6)), WHITE)
+    a.fill(inner & (rect(24, 0, 2, 46) | rect(0, 19, 46, 2)), STEEL[1])
+    return a
+
+
+@motif('fireball')
+def _() -> Art:
+    a = Art()
+    tail = stroke(curve((17, 29), (30, 20), (44, 3)), taper(24, 1))
+    tail |= stroke(curve((22, 34), (36, 30), (45, 17)), taper(15, 1))
+    tail |= stroke(curve((12, 22), (17, 10), (31, 1)), taper(14, 1))
+    a.glow(disc(17, 29, 15.5) | tail, FIRE[1:], 2.6)
+    a.fill(disc(15, 31, 6), WHITE)
+    return a
+
+
+@motif('rock')
+def _() -> Art:
+    a = Art()
+    burst(a, 13, 34, 13)
+    body = poly([(14, 20), (22, 8), (35, 6), (43, 16), (42, 30), (32, 38), (20, 34)])
+    a.solid(body, STONE, 3)
+    crack = stroke([*curve((14, 30), (22, 25)), *curve((22, 25), (25, 28)), *curve((25, 28), (34, 14))], taper(3.6, 1))
+    a.fill(body & crack, INK)
+    a.solid(poly([(4, 18), (10, 14), (11, 21)]), STONE, 1)
+    a.solid(poly([(27, 41), (34, 40), (30, 45)]), STONE, 1)
+    return a
+
+
+@motif('leaf')
+def _() -> Art:
+    a = Art()
+    for x, y, long in ((35, 9, 17), (13, 13, 18), (36, 31, 18), (21, 27, 27), (8, 38, 13)):
+        a.glow(blade(x, y, long, long * 0.42, 45), ('#e8a21c', YELLOW, WHITE), 1.6)
+    return a
+
+
+@motif('charm')
+def _() -> Art:
+    a = Art()
+    a.glow(disc(22, 24, 20), CURSE[:3], 3)
+    talisman(a, 22, 23, 21, 37, -14)
+    return a
+
+
+def fox_head(x: float, y: float, s: float) -> Mask:
+    """狐狸头的剪影：两只大耳朵，尖下巴。"""
+    pts = [(-1, -1.25), (-0.42, -0.5), (0.42, -0.5), (1, -1.25), (0.98, -0.05), (0.42, 0.55), (0, 1.05), (-0.42, 0.55), (-0.98, -0.05)]
+    return poly([(x + px * s, y + py * s) for px, py in pts])
+
+
+@motif('shade')
+def _() -> Art:
+    a = Art()
+    a.glow(fox_head(32, 18, 13), (VIOLET[2],))
+    a.glow(fox_head(27, 21, 15), (VIOLET[1],))
+    a.solid(fox_head(20, 25, 18), NIGHT)
+    for side in (-1, 1):
+        a.fill(blade(20 + side * 7, 24, 9, 4.4, 90 - side * 28), '#7be9f4')
+        a.fill(blade(20 + side * 7, 24, 5, 2, 90 - side * 28), WHITE)
+    return a
+
+
+# ---------- 通用牌 ----------
+@motif('step')
+def _() -> Art:
+    a = Art()
+    for y, x0, x1 in ((9, 16, 44), (22, 30, 45), (36, 27, 44)):
+        a.glow(line((x0, y), (x1, y - 3), taper(4.5, 1)), (FROST[1], WHITE), 1)
+
+    def paw(x: float, y: float, s: float) -> None:
+        a.solid(disc(x, y + s * 0.3, s * 0.62, s * 0.5), FROST[1:], 1)
+        for i, (px, py) in enumerate(((-0.72, -0.18), (-0.27, -0.62), (0.27, -0.62), (0.72, -0.18))):
+            a.solid(disc(x + px * s, y + py * s, s * 0.24, s * 0.3), FROST[1:], 1)
+
+    paw(13, 33, 12)
+    paw(27, 15, 10)
+    return a
+
+
+@motif('roar')
+def _() -> Art:
+    a = Art()
+    for r, w in ((16, 6), (28, 7), (41, 8)):
+        a.glow(arc(43, 4, r, swell(w, 0.5), 88, 182), (ORANGE, YELLOW, WHITE), 1)
+    return a
+
+
+@motif('cannon')
+def _() -> Art:
+    a = Art()
+    burst(a, 20, 26, 23, count=11)
+    fist(a, 23, 23, 14, ('#b8443a', '#ff9d6b', '#ffe3cd'))
+    return a
+
+
+@motif('flurry')
+def _() -> Art:
+    a = Art()
+    burst(a, 35, 11, 10, count=7)
+    burst(a, 26, 32, 12, count=8, turn=20)
+    burst(a, 12, 15, 13, count=8)
+    return a
+
+
+@motif('sweep')
+def _() -> Art:
+    a = Art()
+    big = disc(24, 15, 25, 24) & ~disc(27, 7, 25, 21)
+    a.glow(big, (FROST[1], FROST[2], WHITE), 2)
+    a.glow(spark(7, 9, 6), (WHITE,))
+    a.glow(spark(38, 41, 5), (WHITE,))
+    return a
+
+
+@motif('wall')
+def _() -> Art:
+    a = Art()
+    for row in range(3):
+        for col in range(3):
+            x = 2 + col * 14.5 - (7 if row % 2 else 0)
+            for left in (x, x + 43.5):
+                brick = rect(left, 5 + row * 13, 13.5, 12) & (XX > 2) & (XX < 44)
+                if brick.any():
+                    a.solid(brick, ('#4d5a75', '#8997b3', '#ccd6e8'), 2)
+    for x, y in ((6, 9), (40, 9), (6, 39), (40, 39)):
+        a.fill(disc(x, y, 1.6), INK)
+    return a
+
+
+@motif('rush')
+def _() -> Art:
+    a = Art()
+    for y, x0 in ((10, 33), (21, 37), (32, 34)):
+        a.glow(line((x0, y), (45, y), taper(4, 1.5)), (YELLOW, WHITE), 1)
+    a.solid(rect(16, 1, 8, 8), GOLD)
+    a.solid(disc(20, 26, 18), GOLD)
+    a.solid(disc(20, 26, 13), PAPER, 1)
+    a.fill(line((20, 26), (20, 16), 3), INK)
+    a.fill(line((20, 26), (13, 30), 3), RED)
+    a.fill(disc(20, 26, 2.4), INK)
+    return a
+
+
+@motif('ram')
+def _() -> Art:
+    a = Art()
+    shield = kite(24, 22, 34, 40)
+    gap = stroke([*curve((29, -2), (22, 12)), *curve((22, 12), (28, 20)), *curve((28, 20), (19, 32)), *curve((19, 32), (24, 46))], 4.5)
+    left, right = shield & ~gap & (XX < 25), shield & ~gap & (XX >= 25)
+    # 裂缝左右两半分开画，中间露出光。
+    a.fill(shield, YELLOW)
+    halves = shield & ~gap
+    a.solid(halves, STEEL)
+    burst(a, 12, 33, 12, count=8)
+    return a
+
+
+@motif('mend')
+def _() -> Art:
+    a = Art()
+
+    def plus(x: float, y: float, s: float) -> None:
+        a.solid(rect(x - s * 0.34, y - s, s * 0.68, s * 2) | rect(x - s, y - s * 0.34, s * 2, s * 0.68), JADE, 2 if s > 8 else 1)
+
+    plus(19, 26, 17)
+    plus(38, 10, 6)
+    a.glow(spark(38, 36, 6), (WHITE,))
+    a.glow(spark(5, 6, 5), (WHITE,))
+    return a
+
+
+def sword(a: Art, tip: Point, hilt: Point, width: float, ramp=STEEL, guard_=GOLD) -> None:
+    dx, dy = hilt[0] - tip[0], hilt[1] - tip[1]
+    long = math.hypot(dx, dy)
+    ux, uy = dx / long, dy / long
+    nx, ny = -uy, ux
+    neck = (hilt[0] - ux * long * 0.24, hilt[1] - uy * long * 0.24)
+    shoulder = (tip[0] + ux * width, tip[1] + uy * width)
+    w = width / 2
+    a.solid(line(neck, hilt, width * 0.55), WOOD, 1)
+    a.solid(
+        poly([tip, (shoulder[0] + nx * w, shoulder[1] + ny * w), (neck[0] + nx * w, neck[1] + ny * w), (neck[0] - nx * w, neck[1] - ny * w), (shoulder[0] - nx * w, shoulder[1] - ny * w)]),
+        ramp,
+        max(1, round(width / 4)),
+    )
+    a.solid(line((neck[0] + nx * width, neck[1] + ny * width), (neck[0] - nx * width, neck[1] - ny * width), width * 0.55), guard_, 1)
+
+
+@motif('brace')
+def _() -> Art:
+    a = Art()
+    sword(a, (3, 43), (44, 3), 8)
+    a.solid(disc(29, 30, 14.5), STEEL)
+    a.solid(disc(29, 30, 9.5), SKY)
+    a.solid(disc(29, 30, 3.5), STEEL, 1)
+    return a
+
+
+# ---------- 红莲骑士兽：圣盾与圣枪 ----------
+def aegis(a: Art, x: float, y: float, r: float, squash: float = 1, turn: float = 0) -> None:
+    """红莲骑士兽的圆盾：白面、金边、红色三角与圆环。"""
+    a.solid(disc(x, y, r * squash, r, turn), GOLD)
+    a.solid(disc(x, y, r * 0.8 * squash, r * 0.8, turn), STEEL, 2 if r > 12 else 1)
+
+    def tri(size: float, flip: int) -> Mask:
+        pts = [(x + math.sin(math.radians(i * 120)) * size * squash, y - flip * math.cos(math.radians(i * 120)) * size) for i in range(3)]
+        return poly(turned(pts, turn, (x, y)))
+
+    if r > 16:
+        a.fill(disc(x, y, r * 0.6 * squash, r * 0.6, turn) & ~disc(x, y, r * 0.47 * squash, r * 0.47, turn), RED)
+        a.fill(tri(r * 0.36, -1), RED)
+    else:
+        a.fill(tri(r * 0.5, -1), RED)
+
+
+def lance_shape(a: Art, tip: Point, butt: Point, width: float) -> None:
+    """圣枪：长圆锥枪头，后端一圈护手。"""
+    dx, dy = butt[0] - tip[0], butt[1] - tip[1]
+    long = math.hypot(dx, dy)
+    ux, uy = dx / long, dy / long
+    nx, ny = -uy, ux
+    neck = (tip[0] + ux * long * 0.72, tip[1] + uy * long * 0.72)
+    a.solid(line(neck, butt, width * 0.3), WOOD, 1)
+    w = width / 2
+    cone = poly([tip, (neck[0] + nx * w, neck[1] + ny * w), (neck[0] - nx * w, neck[1] - ny * w)])
+    a.solid(cone, STEEL, 2)
+    a.solid(line((neck[0] + nx * w * 1.25, neck[1] + ny * w * 1.25), (neck[0] - nx * w * 1.25, neck[1] - ny * w * 1.25), width * 0.42), GOLD, 1)
+
+
+@motif('aegis')
+def _() -> Art:
+    a = Art()
+    aegis(a, 22.5, 23.5, 20)
+    a.glow(spark(9, 9, 7), (WHITE,))
+    return a
+
+
+@motif('lance')
+def _() -> Art:
+    a = Art()
+    for p, q in (((17, 7), (34, 0)), ((30, 42), (45, 26))):
+        a.glow(line(p, q, swell(4)), (YELLOW, WHITE), 1)
+    lance_shape(a, (0, 45), (45, 1), 17)
+    return a
+
+
+@motif('riposte')
+def _() -> Art:
+    a = Art()
+    back = arc(24, 24, 19, taper(8, 5), -70, 105)
+    head = poly([(8, 41), (24, 31), (25, 46)])
+    a.glow(back | head, (ORANGE, YELLOW, WHITE), 1)
+    aegis(a, 16, 19, 15)
+    return a
+
+
+@motif('stance')
+def _() -> Art:
+    a = Art()
+    lance_shape(a, (44, 45), (3, 3), 11)
+    lance_shape(a, (2, 45), (43, 3), 11)
+    a.glow(spark(23, 25, 9), (YELLOW, WHITE), 1)
+    return a
+
+
+@motif('bulwark')
+def _() -> Art:
+    a = Art()
+    a.solid(poly([(0, 45), (4, 37), (13, 40), (23, 36), (33, 40), (42, 37), (46, 45)]), STONE, 1)
+    tower = poly([(8, 5), (23, 1), (38, 5), (38, 36), (23, 43), (8, 36)])
+    a.solid(tower, GOLD)
+    a.solid(shrink(tower, 4), STEEL, 2)
+    a.fill(rect(20.5, 9, 5, 26) | rect(13, 17, 20, 5), RED)
+    return a
+
+
+@motif('royal')
+def _() -> Art:
+    a = Art()
+    beam = poly([(0, 38), (8, 46), (46, 17), (46, 0), (30, 0)])
+    a.glow(beam, (FROST[0], FROST[1], FROST[2], WHITE), 2)
+    for x, y, r in ((34, 11, 11), (24, 21, 9.5), (14, 31, 8)):
+        a.glow(ring(x, y, r, 3) & ~shift(beam, 3, 3), (GOLD[1], GOLD[2]), 1, edge=False)
+    a.glow(spark(6, 40, 9), (YELLOW, WHITE), 1)
+    return a
+
+
+@motif('bash')
+def _() -> Art:
+    a = Art()
+    burst(a, 13, 32, 16, count=9)
+    aegis(a, 28, 19, 18, 0.62, 45)
+    return a
+
+
+@motif('provoke')
+def _() -> Art:
+    a = Art()
+    bubble = disc(23, 20, 21, 16.5) | poly([(8, 30), (4, 44), (21, 34)])
+    a.solid(bubble, PAPER)
+    # 漫画里的青筋。
+    for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        x, y = 23 + sx * 3.2, 20 + sy * 3.2
+        a.fill(stroke(curve((x, y + sy * 7), (x, y), (x + sx * 7.5, y)), 3.6), RED)
+    return a
+
+
+@motif('verdict')
+def _() -> Art:
+    a = Art()
+    a.glow(poly([(12, 0), (34, 0), (43, 46), (3, 46)]), (YELLOW, CREAM), 3)
+    sword(a, (23, 45), (23, 0), 12)
+    a.glow(spark(8, 20, 6), (WHITE,))
+    a.glow(spark(39, 29, 5), (WHITE,))
+    return a
+
+
+@motif('holylight')
+def _() -> Art:
+    a = Art()
+    for i in range(12):
+        x, y = turned([(20, 26 - 26)], i * 30 + 8, (20, 26))[0]
+        a.glow(line((20, 26), (x, y), taper(7, 0.6)), (YELLOW, CREAM), 1)
+    a.glow(disc(20, 26, 14.5), HOLY, 2.4)
+    return a
+
+
+# ---------- 灭世魔龙兽：火与引爆 ----------
+@motif('hellfire')
+def _() -> Art:
+    a = Art()
+    a.glow(flame(11, 44, 26, -4) | flame(35, 44, 28, 4), HELL, 2)
+    a.glow(flame(23, 45, 43, 3), HELL, 2.4)
+    # 火里的一张脸。
+    for side in (-1, 1):
+        a.fill(poly([(23 + side * 2, 32), (23 + side * 8, 27), (23 + side * 8, 33)]), INK)
+    a.fill(poly([(16, 37), (30, 37), (27, 41), (23, 39), (19, 41)]), INK)
+    return a
+
+
+@motif('detonate')
+def _() -> Art:
+    a = Art()
+    blast = np.zeros((SIZE, SIZE), bool)
+    for i in range(9):
+        x, y = turned([(23, 9)], i * 40, (23, 23))[0]
+        blast |= disc(x, y, 9.5 if i % 2 else 8)
+    a.glow(blast | disc(23, 23, 15), (CRIMSON, RED, ORANGE, YELLOW, WHITE), 2.6)
+    for x, y in ((4, 5), (42, 8), (41, 41), (6, 41)):
+        a.solid(disc(x, y, 3), STONE, 1)
+    return a
+
+
+@motif('heatwave')
+def _() -> Art:
+    a = Art()
+    for i, (y, w) in enumerate(((9, 7), (23, 9), (37, 7))):
+        wave = [(x * 0.5, y + math.sin((x * 0.5 + i * 7) / 46 * math.pi * 3.2) * 5) for x in range(-4, 98)]
+        a.glow(stroke(wave, w), (RED, ORANGE, YELLOW), 1)
+    return a
+
+
+@motif('amplify')
+def _() -> Art:
+    a = Art()
+    a.glow(flame(12, 45, 22, -2), FIRE[1:], 1.6)
+    a.glow(flame(31, 45, 41, 2), FIRE[1:], 2.6)
+    a.solid(poly([(12, 1), (22, 11), (16, 11), (16, 18), (8, 18), (8, 11), (2, 11)]), JADE, 1)
+    return a
+
+
+@motif('ember')
+def _() -> Art:
+    a = Art()
+    shield = kite(23, 23, 36, 42)
+    a.solid(shield, ('#2c1a22', '#55333a', '#8d5a55'), 3)
+    crack = stroke([*curve((23, 3), (17, 14)), *curve((17, 14), (26, 22)), *curve((26, 22), (20, 31)), *curve((20, 31), (24, 42))], 5)
+    for p, q in (((17, 14), (7, 12)), ((26, 22), (38, 17)), ((20, 31), (10, 27)), ((22, 33), (33, 30))):
+        crack |= line(p, q, taper(4.5, 1.5))
+    a.glow(crack & shrink(shield, 1), (ORANGE, YELLOW), 1, edge=False)
+    return a
+
+
+@motif('magma')
+def _() -> Art:
+    a = Art()
+    # 炮口在右上，喷出的炎核朝左下。
+    a.solid(poly([(24, 0), (46, 0), (46, 22), (38, 28), (18, 8)]), STEEL, 3)
+    a.solid(disc(28, 18, 14.5, 8, 45), ('#22222e', '#4a4a5e', '#8d8da6'), 2)
+    beam = stroke(curve((30, 16), (14, 32)), taper(12, 27))
+    a.glow(beam, FIRE[1:], 2.6)
+    a.fill(disc(14, 32, 6), WHITE)
+    return a
+
+
+@motif('overheat')
+def _() -> Art:
+    a = Art()
+    a.glow(flame(8, 20, 19, -3) | flame(38, 20, 19, 3), FIRE[1:], 1.6)
+    a.solid(disc(23, 27, 18), STEEL)
+    a.solid(disc(23, 27, 13.5), PAPER, 1)
+    zone = arc(23, 27, 10, 4, -65, 35)
+    a.fill(zone, RED)
+    a.fill(arc(23, 27, 10, 3, -215, -80), '#8d8da6')
+    a.fill(line((23, 28), (32, 23), 3.2), INK)
+    a.fill(disc(23, 28, 3), INK)
+    return a
+
+
+@motif('fangs')
+def _() -> Art:
+    a = Art()
+    a.glow(flame(12, 27, 25, -3) | flame(34, 27, 25, 3) | flame(23, 26, 27, 0), FIRE[1:], 2)
+    gum = ('#7d1238', '#c2274a', '#f0788a')
+    a.solid(poly([(2, 13), (44, 13), (44, 20), (2, 20)]), gum, 2)
+    a.solid(poly([(5, 45), (41, 45), (41, 38), (5, 38)]), gum, 2)
+    for i in range(4):
+        x = 2 + i * 10.5
+        long = 14 if i in (0, 3) else 10
+        a.solid(poly([(x, 19), (x + 10, 19), (x + 5, 19 + long)]), PAPER, 1)
+    for i in range(3):
+        x = 8 + i * 10.5
+        a.solid(poly([(x, 39), (x + 9.5, 39), (x + 4.8, 28)]), PAPER, 1)
+    return a
+
+
+@motif('doomsday')
+def _() -> Art:
+    a = Art()
+    a.glow(disc(23, 41, 21, 7), (CRIMSON, RED, ORANGE), 2)
+    a.glow(poly([(16, 43), (18, 22), (28, 22), (30, 43)]), (RED, ORANGE, YELLOW), 2)
+    cap = disc(23, 15, 18, 10) | disc(10, 17, 9, 8) | disc(36, 17, 9, 8) | disc(23, 9, 12, 8)
+    a.glow(cap, (HELL[0], CRIMSON, RED, ORANGE, YELLOW), 2)
+    a.glow(ring(23, 29, 14, 14) & disc(23, 29, 14, 3.4), (ORANGE, YELLOW), 1)
+    return a
+
+
+@motif('devour')
+def _() -> Art:
+    a = Art()
+    # 张开的大嘴从左边咬住火。
+    jaw = ('#2c1a22', '#7d2336', '#c85a5a')
+    upper = poly([(0, 2), (24, 3), (42, 13), (44, 20), (26, 19), (10, 22), (0, 22)])
+    lower = poly([(0, 45), (22, 45), (38, 38), (42, 31), (26, 32), (10, 28), (0, 28)])
+    a.fill(poly([(0, 10), (30, 14), (30, 36), (0, 38)]), '#3b0c2e')
+    a.glow(flame(33, 39, 31, -5), FIRE[1:], 2)
+    a.solid(upper, jaw, 3)
+    a.solid(lower, jaw, 3)
+    for x, y in ((38, 18), (28, 18), (18, 20)):
+        a.solid(poly([(x - 4, y), (x + 4, y), (x, y + 8)]), PAPER, 1)
+    for x, y in ((36, 33), (26, 32), (16, 31)):
+        a.solid(poly([(x - 4, y), (x + 4, y), (x, y - 7)]), PAPER, 1)
+    a.fill(disc(22, 9, 2.6), YELLOW)
+    return a
+
+
+# ---------- 沙古牙兽：符与法器 ----------
+@motif('twinseal')
+def _() -> Art:
+    a = Art()
+    talisman(a, 31, 21, 17, 33, 20, VIOLET[0])
+    talisman(a, 16, 25, 17, 33, -16)
+    return a
+
+
+@motif('release')
+def _() -> Art:
+    a = Art()
+    burst(a, 23, 23, 23, (VIOLET[1], VIOLET[2], WHITE), count=10)
+    for dx, dy, turn, keep in ((-8, -4, -26, YY - XX * 0.35 < 14), (8, 6, -8, YY - XX * 0.35 >= 14)):
+        half = Art()
+        talisman(half, 23, 23, 19, 34, -14)
+        half.erase(~keep)
+        moved = Image.fromarray(half.px).rotate(-turn / 2, Image.NEAREST)
+        layer = np.asarray(moved)
+        placed = np.zeros_like(a.px)
+        for channel in range(4):
+            placed[..., channel] = shift(layer[..., channel], dx, dy)
+        solid = placed[..., 3] > 0
+        a.rim(solid)
+        a.px[solid] = placed[solid]
+    return a
+
+
+@motif('kagura')
+def _() -> Art:
+    a = Art()
+    for i, color in enumerate((RED, WHITE)):
+        a.glow(stroke(curve((30, 32), (38 + i * 4, 36), (32 + i * 3, 46)), 4), (color,))
+    a.solid(line((22, 26), (31, 45), 5), WOOD, 1)
+    for x, y, r in ((12, 23, 7), (23, 25, 7), (33, 20, 7), (15, 12, 6.5), (27, 11, 6.5), (20, 4, 5)):
+        a.solid(disc(x, y, r), GOLD, 2)
+        a.fill(rect(x - 2.6, y + r * 0.2, 5.2, 1.6), INK)
+    return a
+
+
+@motif('foxfire')
+def _() -> Art:
+    a = Art()
+    a.glow(flame(36, 22, 21, 3), FOX, 1.6)
+    a.glow(flame(9, 21, 19, 2), FOX, 1.6)
+    a.glow(flame(21, 45, 36, 4), FOX, 2.6)
+    return a
+
+
+@motif('diamond')
+def _() -> Art:
+    a = Art()
+    a.solid(disc(23, 23, 22), ('#8a4d0c', '#c97d18', GOLD[2]), 2)
+    a.solid(disc(23, 23, 17.5), ('#3a2a63', '#4b3a86', '#6d53ab'), 1)
+    for i in range(8):
+        x, y = turned([(23, 12.5)], i * 45, (23, 23))[0]
+        a.fill(disc(x, y, 3.4), GOLD[2])
+    a.solid(star(23, 23, 10.5, 7.4, 4), GOLD, 2)
+    a.fill(disc(23, 23, 4), WHITE)
+    a.fill(disc(23, 23, 2), RED)
+    return a
+
+
+@motif('array')
+def _() -> Art:
+    a = Art()
+    a.glow(ring(23, 23, 16, 4.5), (CURSE[1], CURSE[2]), 1)
+    a.glow(star(23, 23, 9, 4, 4), (CURSE[2], WHITE), 2)
+    for i in range(4):
+        x, y = turned([(23, 9)], i * 90 + 45, (23, 23))[0]
+        talisman(a, x, y, 11, 18, (-8, 10, -10, 8)[i], VIOLET[0] if i % 2 else CRIMSON)
+    return a
+
+
+@motif('yinyang')
+def _() -> Art:
+    a = Art()
+    a.glow(disc(23, 23, 22.5), CURSE[:3], 1.6)
+    ball = disc(23, 23, 17)
+    a.fill(ball, WHITE)
+    dark = (ball & (XX > 23) | disc(23, 31.5, 8.5)) & ~disc(23, 14.5, 8.5)
+    a.fill(dark, INK)
+    a.fill(disc(23, 14.5, 3), INK)
+    a.fill(disc(23, 31.5, 3), WHITE)
+    return a
+
+
+@motif('paper')
+def _() -> Art:
+    a = Art()
+
+    def doll(x: float, y: float, s: float, turn: float, ramp) -> None:
+        pts = [(-3.6, -10), (3.6, -10), (4.6, -3.6), (13, -2.4), (13, 3.6), (4.6, 3.6), (8, 14), (-8, 14), (-4.6, 3.6), (-13, 3.6), (-13, -2.4), (-4.6, -3.6)]
+        a.solid(poly(turned([(x + px * s, y + py * s) for px, py in pts], turn, (x, y))) | disc(*turned([(x, y - 11 * s)], turn, (x, y))[0], 5 * s), ramp, 1)
+
+    doll(33, 15, 0.86, 18, (VIOLET[1], VIOLET[2], WHITE))
+    doll(18, 25, 1.25, -10, PAPER)
+    a.fill(rect(15.5, 24, 6, 7, -10, (18, 25)), RED)
+    return a
+
+
+@motif('purify')
+def _() -> Art:
+    a = Art()
+    pink = ('#c65b9a', '#ffb3d9', '#fff0f8')
+    a.glow(disc(23, 23, 21.5), (FROST[1], FROST[2], WHITE), 3)
+    for turn, long in ((-74, 24), (74, 24), (-44, 28), (44, 28)):
+        x, y = turned([(23, 38 - long / 2)], turn, (23, 38))[0]
+        a.solid(blade(x, y, long, 9, turn), pink, 2)
+    a.solid(blade(23, 23, 30, 11, 0), pink, 2)
+    a.solid(disc(23, 38, 7, 3.4), JADE, 1)
+    return a
+
+
+@motif('spear')
+def _() -> Art:
+    a = Art()
+    a.glow(poly([(4, 42), (46, 22), (46, 0), (24, 0)]), CURSE[:3], 3)
+    a.solid(line((8, 38), (43, 3), 4), WOOD, 1)
+    a.solid(poly([(0, 46), (5, 28), (11, 35), (18, 41)]), STEEL, 2)
+    for i in range(3):
+        x, y = 30 + i * 6, 16 - i * 6
+        for dx, dy in ((9, 3), (-3, -9)):
+            a.solid(line((x, y), (x + dx, y + dy), 4.2), (CRIMSON, RED, '#ff8f7d') if i % 2 else PAPER, 1)
+    return a
+
+
+# ---------- 葛叶兽：束缚与错开 ----------
+def chain(a: Art, points: list[Point], size: float, ramp) -> None:
+    """一节一节交替正侧面的锁链。"""
+    gap = size * 1.25
+    walked, last, index = gap, points[0], 0
+    for p in points:
+        walked += math.hypot(p[0] - last[0], p[1] - last[1])
+        if walked >= gap:
+            turn = math.degrees(math.atan2(p[1] - last[1], p[0] - last[0])) if p != last else 0
+            if index % 2:
+                a.solid(disc(p[0], p[1], size * 0.86, size * 0.3, turn), ramp, 1)
+            else:
+                a.solid(disc(p[0], p[1], size, size * 0.68, turn) & ~disc(p[0], p[1], size * 0.52, size * 0.26, turn), ramp, 1)
+            walked, index = 0, index + 1
+        last = p
+
+
+@motif('bind')
+def _() -> Art:
+    a = Art()
+    dark = ('#2c1b57', '#8a5be0', '#e2ceff')
+    chain(a, curve((2, 6), (44, 40), steps=160), 6.2, dark)
+    chain(a, curve((2, 40), (44, 6), steps=160), 6.2, dark)
+    a.solid(disc(23, 23, 9.5), GOLD)
+    a.fill(disc(23, 21.5, 3), INK)
+    a.fill(poly([(21.5, 22), (24.5, 22), (26, 29), (20, 29)]), INK)
+    return a
+
+
+@motif('ambush')
+def _() -> Art:
+    a = Art()
+    cloud = disc(23, 21, 21, 17) | disc(9, 29, 9) | disc(37, 29, 9) | disc(23, 34, 12, 9)
+    a.solid(cloud, NIGHT, 3)
+    for side in (-1, 1):
+        a.glow(blade(23 + side * 9.5, 19, 16, 7, 90 + side * 26), (RED, YELLOW), 1.4)
+        a.fill(rect(22 + side * 9.5, 15.5, 2.4, 7), INK)
+    for i in range(5):
+        x = 11.5 + i * 5
+        a.fill(poly([(x, 30), (x + 5, 30), (x + 2.5, 36)]), WHITE)
+    return a
+
+
+@motif('snare')
+def _() -> Art:
+    a = Art()
+    a.solid(stroke(curve((44, 2), (40, 14), (34, 22)), 4.6), WOOD, 1)
+    a.solid(disc(21, 30, 20, 13) & ~disc(21, 30, 14.5, 8), WOOD, 1)
+    talisman(a, 21, 23, 17, 31, -6, '#7be9f4', ('#1b1430', '#3a2a63', '#6d53ab'))
+    front = disc(21, 30, 20, 13) & ~disc(21, 30, 14.5, 8) & (YY > 32)
+    a.solid(front, WOOD, 1)
+    return a
+
+
+@motif('mist')
+def _() -> Art:
+    a = Art()
+    for x, y, s, ramp in ((30, 13, 1, (VIOLET[1], VIOLET[2], WHITE)), (14, 21, 1.05, (VIOLET[1], VIOLET[2], WHITE)), (27, 33, 1.25, ('#a992d8', '#efe6ff', WHITE))):
+        puff = disc(x, y, 8 * s) | disc(x - 9 * s, y + 3 * s, 6 * s) | disc(x + 9 * s, y + 3 * s, 6 * s) | rect(x - 13 * s, y + 3 * s, 26 * s, 6 * s)
+        a.solid(puff, ramp, 2)
+    return a
+
+
+@motif('drain')
+def _() -> Art:
+    a = Art()
+    # 魂火被吸进漩涡。
+    a.solid(disc(18, 28, 17.5), NIGHT, 3)
+    swirl = [(18 + math.cos(t * 0.16) * (2 + t * 0.2), 28 + math.sin(t * 0.16) * (2 + t * 0.2)) for t in range(66)]
+    a.fill(stroke(swirl, taper(2.5, 4)), VIOLET[2])
+    soul = stroke(curve((22, 24), (28, 26), (31, 14), (44, 3)), taper(3, 1)) | disc(34, 13, 8) | poly([(28, 9), (45, 0), (41, 15)])
+    a.glow(soul, (FROST[1], FROST[2], WHITE), 1.6)
+    a.fill(disc(31.5, 13, 1.6) | disc(36, 14, 1.6), INK)
+    return a
+
+
+@motif('pipefox')
+def _() -> Art:
+    a = Art()
+    body = stroke(curve((14, 38), (30, 40), (42, 26), (30, 16)), taper(10, 13))
+    a.solid(body, (VIOLET[2], '#f6ecff', WHITE), 2)
+    a.solid(fox_head(24, 15, 12), (VIOLET[2], '#f6ecff', WHITE), 2)
+    for side in (-1, 1):
+        a.fill(blade(24 + side * 4.6, 14, 6, 2.6, 90 - side * 28), VIOLET[0])
+    a.solid(rect(1, 32, 19, 12, -28), JADE, 2)
+    a.solid(disc(18.5, 33.5, 3.6, 6.6, -28), ('#0b4a33', '#13754f', JADE[1]), 1)
+    return a
+
+
+@motif('slumber')
+def _() -> Art:
+    a = Art()
+    a.solid(disc(19, 26, 18.5) & ~disc(28, 19, 15.5), GOLD, 2)
+
+    def zed(x: float, y: float, s: float) -> None:
+        w = max(2.4, s * 0.28)
+        a.glow(rect(x, y, s, w) | rect(x, y + s - w, s, w) | line((x + s - w / 2, y + w / 2), (x + w / 2, y + s - w / 2), w), (WHITE,))
+
+    zed(24, 20, 13)
+    zed(35, 7, 9)
+    return a
+
+
+@motif('mirage')
+def _() -> Art:
+    a = Art()
+    ghost = ('#4b2a94', '#8a5be0', '#d9c2ff')
+    solid = ('#0f7f8c', '#7be9f4', WHITE)
+    # 同一枚菱形上下两半左右错开。
+    a.solid(poly([(28, 1), (45, 22), (11, 22)]), ghost, 2)
+    a.solid(poly([(0, 24), (34, 24), (17, 45)]), solid, 2)
+    a.glow(poly([(34, 34), (46, 34), (40, 41)]) | rect(37.6, 27, 4.8, 9), (WHITE,))
+    a.glow(poly([(0, 12), (12, 12), (6, 5)]) | rect(3.6, 10, 4.8, 9), (WHITE,))
+    return a
+
+
+@motif('izuna')
+def _() -> Art:
+    a = Art()
+    for p, q, r in (((14, 24), (28, 10), (45, 2)), ((18, 30), (34, 22), (46, 16)), ((22, 34), (36, 34), (46, 31))):
+        a.glow(stroke(curve(p, q, r), taper(15, 1)), CURSE[:3], 2)
+    a.solid(poly(turned([(16 + px * 14, 29 + py * 14) for px, py in ((-1, -1.2), (-0.4, -0.45), (0.4, -0.45), (1, -1.2), (0.95, 0), (0.4, 0.55), (0, 1.15), (-0.4, 0.55), (-0.95, 0))], 35, (16, 29))), (CURSE[1], CURSE[3], WHITE), 2)
+    for px in (-6, 5):
+        x, y = turned([(16 + px, 28)], 35, (16, 29))[0]
+        a.fill(blade(x, y, 7, 3, 125 if px > 0 else 65), RED)
+    return a
+
+
+@motif('barrier')
+def _() -> Art:
+    a = Art()
+    for i in range(8):
+        x, y = turned([(23, 9.5)], i * 45, (23, 23))[0]
+        a.solid(blade(x, y, 20, 9, i * 45), VIOLET if i % 2 else ('#a8307f', '#ee7fc4', '#ffd9f0'), 1)
+    a.solid(disc(23, 23, 9), GOLD, 2)
+    a.fill(disc(23, 23, 4.5), WHITE)
+    return a
+
+
+# ---------- 敌人牌 ----------
+@motif('club')
+def _() -> Art:
+    a = Art()
+    burst(a, 12, 33, 15, count=9)
+    a.solid(stroke(curve((14, 28), (44, 2)), taper(19, 6)), WOOD, 3)
+    for x, y in ((14, 21), (22, 26), (23, 16)):
+        a.solid(disc(x, y, 2.6), STEEL, 1)
+    return a
+
+
+@motif('vanish')
+def _() -> Art:
+    a = Art()
+    body = disc(23, 19, 15.5, 17) | poly([(7.5, 19), (38.5, 19), (41, 41), (35, 37), (29, 44), (23, 38), (17, 44), (11, 37), (5, 41)])
+    a.solid(body, ('#9a92b8', '#e6e2f2', WHITE), 2)
+    for side in (-1, 1):
+        a.fill(disc(23 + side * 6, 18, 3.4, 4.6), INK)
+    a.fill(disc(23, 28, 4.4, 3), CRIMSON)
+    # 下半身已经淡成一片点阵。
+    a.erase((YY > 27) & ((XX.astype(int) + YY.astype(int)) % 2 == 0))
+    a.erase((YY > 35) & (XX.astype(int) % 2 == 0))
+    return a
+
+
+@motif('scale')
+def _() -> Art:
+    a = Art()
+    shape = kite(23, 23, 40, 44)
+    a.solid(shape, ('#2b1d5c', '#4f3aa0', '#8a74dd'), 2)
+    inner = shrink(shape, 3)
+    for row in range(5, -1, -1):
+        for col in range(5):
+            x, y = 3 + col * 10 + (5 if row % 2 else 0), 3 + row * 8
+            scale = disc(x, y, 5.6, 7.4) & (YY > y - 2) & inner
+            if scale.any():
+                a.fill(scale, '#2b1d5c')
+                a.fill(shrink(disc(x, y, 5.6, 7.4) & (YY > y - 3), 1) & inner, '#7a62d2')
+                a.fill(disc(x - 1.5, y + 1.5, 1.8, 2.6) & inner, '#b9a8f5')
+    return a
+
+
+@motif('nibble')
+def _() -> Art:
+    a = Art()
+    dark = ('#6e6a92', '#a9a5cf', '#dedbf5')
+    a.fill(disc(22, 24, 17, 12), CRIMSON)
+    a.solid(poly([(1, 21), (4, 7), (22, 1), (40, 7), (44, 21), (34, 15), (22, 13), (10, 15)]), dark, 2)
+    a.solid(poly([(1, 26), (4, 40), (22, 45), (40, 40), (44, 26), (34, 32), (22, 34), (10, 32)]), dark, 2)
+    for i, x in enumerate((8, 17, 27, 36)):
+        a.solid(poly([(x - 5, 13 if i in (1, 2) else 15), (x + 5, 13 if i in (1, 2) else 15), (x, 24)]), PAPER, 1)
+    for x in (12.5, 22, 31.5):
+        a.solid(poly([(x - 4.6, 34), (x + 4.6, 34), (x, 24)]), PAPER, 1)
+    return a
+
+
+@motif('bastion')
+def _() -> Art:
+    a = Art()
+    a.solid(kite(23, 23, 38, 44), ('#3d4256', '#7c849e', '#cfd6e8'), 2)
+    inner = kite(23, 22.5, 28, 33)
+    a.solid(inner, PAPER, 2)
+    # 盾面上的红鹰。
+    a.fill(inner & (blade(15, 20, 19, 7, -38) | blade(31, 20, 19, 7, 38) | blade(23, 24, 22, 7, 0) | disc(23, 13, 3.4)), RED)
+    return a
+
+
+@motif('windup')
+def _() -> Art:
+    a = Art()
+    gear = disc(17, 29, 13)
+    for i in range(8):
+        x, y = turned([(17, 14.5)], i * 45, (17, 29))[0]
+        gear |= rect(x - 3, y - 3, 6, 6, i * 45)
+    a.solid(gear, STEEL, 2)
+    a.solid(disc(17, 29, 5), ('#22222e', '#4a4a5e', '#8d8da6'), 1)
+    a.solid(line((17, 29), (32, 14), 5.4), GOLD, 1)
+    for x, y in ((29, 6), (40, 17)):
+        a.solid(disc(x, y, 7) & ~disc(x, y, 3), GOLD, 1)
+    return a
+
+
+@motif('web')
+def _() -> Art:
+    a = Art()
+    centre = (24, 21)
+    web = np.zeros((SIZE, SIZE), bool)
+    for i in range(8):
+        x, y = turned([(24, 21 - 27)], i * 45 + 12, centre)[0]
+        web |= line(centre, (x, y), 2)
+    for r in (8, 15, 22):
+        corners = [turned([(24, 21 - r)], i * 45 + 12, centre)[0] for i in range(9)]
+        for p, q in zip(corners, corners[1:]):
+            mid = ((p[0] + q[0]) / 2 * 0.86 + 24 * 0.14, (p[1] + q[1]) / 2 * 0.86 + 21 * 0.14)
+            web |= stroke(curve(p, mid, q, steps=20), 1.9)
+    a.fill(web, WHITE)
+    for x, y, r in ((12, 34, 7.5), (32, 38, 5)):
+        a.solid(disc(x, y, r) | poly([(x - r * 0.72, y - r * 0.6), (x + r * 0.72, y - r * 0.6), (x, y - r * 1.9)]), ('#5a2a94', '#a45be0', '#ecd0ff'), 2)
+    return a
+
+
+@motif('deathclaw')
+def _() -> Art:
+    a = Art()
+    for lane in (-1, 0, 1):
+        x, y = 23 + lane * 11, 23 + lane * 3
+        side = stroke(curve((x + 14, y - 22), (x + 6, y + 4), (x - 14, y + 20)), swell(11 if lane == 0 else 9.5))
+        a.glow(side, (CRIMSON, HELL[0], INK), 1)
+        a.fill(stroke(curve((x + 13, y - 20), (x + 5, y + 3), (x - 12, y + 18)), swell(3)), '#ff6a5a')
+    return a
+
+
+@motif('overlord')
+def _() -> Art:
+    a = Art()
+    burst(a, 21, 25, 23, (CRIMSON, RED, ORANGE), count=12)
+    fist(a, 24, 23, 15, ('#1f6b2e', '#57c84d', '#c9f59a'))
+    return a

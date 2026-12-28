@@ -274,6 +274,17 @@
     ],
     "source": "assets/vendor/digimon-ds/original/ultimate/Taomon.gif"
   },
+  "doumon": {
+    "frames": 4,
+    "duration": 800,
+    "box": [
+      86,
+      128,
+      170,
+      224
+    ],
+    "source": "assets/vendor/digimon-ds/original/ultimate/Taomon.gif"
+  },
   "sakuyamon": {
     "frames": 4,
     "duration": 800,

@@ -8,6 +8,7 @@ import {
   cloneBattle,
   defaultKeep,
   finishRound,
+  isLoot,
   KEEP_LIMIT,
   needsTarget,
   patternAt,
@@ -118,15 +119,19 @@ export function defaultTick(b: Battle, effect: Effect, landing: number) {
   return [1, 2, 3, 4, 5, 6].sort((x, y) => score(y) - score(x))[0];
 }
 
+/** 自己的手牌；敌人牌另外放，不在里面。 */
+export const ownHand = (b: Battle) => b.hand.filter((card) => !isLoot(card));
+
 /**
  * 回合结束时留下的牌：玩家指定的优先，空位按默认规则补满。
  * pins 里 true 为指定留下，false 为指定不留，后指定的覆盖先指定的。
  */
 export function keptCards(b: Battle, pins: [uid: number, keep: boolean][]) {
-  const inHand = (uid: number) => b.hand.some((card) => card.uid === uid);
+  const hand = ownHand(b);
+  const inHand = (uid: number) => hand.some((card) => card.uid === uid);
   const pinned = pins.filter(([uid, keep]) => keep && inHand(uid)).map(([uid]) => uid);
   const chosen = pinned.slice(-KEEP_LIMIT);
-  const free = b.hand.filter((card) => !pins.some(([uid]) => uid === card.uid));
+  const free = hand.filter((card) => !pins.some(([uid]) => uid === card.uid));
   const auto = defaultKeep({ ...b, hand: free }).slice(0, KEEP_LIMIT - chosen.length);
   return [...chosen, ...auto];
 }
@@ -173,7 +178,7 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
   [['holdBlock'], (e) => e.holdBlock && '护盾留到下回合'],
   [['counter'], (e) => e.counter && '精准时，下次攻击翻倍'],
   [['riposte'], (e) => e.riposte && `精准时，反伤 ${e.riposte}`],
-  [['burn'], (e) => e.burn && `${e.burn} 灼烧`],
+  [['burn'], (e) => e.burn && `${e.all && !e.damage ? '全体 ' : ''}${e.burn} 灼烧`],
   [['burnDouble'], (e) => e.burnDouble && `灼烧翻倍，最多＋${e.burnDouble}`],
   [
     ['delay'],
@@ -194,6 +199,7 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
   [['release'], (e) => e.release && `立即触发全部符印，威力×${e.release}`],
   [['rally'], (e) => e.rally && `本回合攻击每段＋${e.rally}`],
   [['haste'], (e) => e.haste && `下一张牌耗时－${e.haste}`],
+  [['dodge'], (e) => e.dodge && (e.dodge > 1 ? `躲开之后 ${e.dodge} 次攻击` : '躲开下一次攻击')],
   [['heal'], (e) => e.heal && `回复 ${e.heal} 生命`],
   [['bond'], (e) => e.bond && `羁绊＋${e.bond}`],
 ];
@@ -225,6 +231,7 @@ export type PartIcon =
   | 'haste'
   | 'heal'
   | 'counter'
+  | 'dodge'
   | 'cost';
 export interface Part {
   icon: PartIcon;
@@ -254,28 +261,32 @@ export function summarize(e: Effect, b?: Battle): Part[] {
   const parts: Part[] = [];
   const add = (on: unknown, icon: PartIcon, value: string | number, pre = '', post = '') =>
     on && parts.push({ icon, pre, value: `${value}`, post, text: `${pre}${value}${post}` });
+  // 打全体的牌，在第一项对敌人的效果上标一个「全」。
+  const all = e.all ? '全' : '';
   if (e.damage) {
     const bonus = b ? currentBonus(e, b) : { total: 0, exact: false };
     const byTarget = e.detonate || e.burnDamage || e.delayDamage || e.burningBonus;
     const bySelf = e.blockDamage || e.parryDamage || e.preciseDamage || e.firedDamage;
     const open = (byTarget && !bonus.exact) || (bySelf && !b);
     const each = (e.damage + (b?.rally ?? 0) + bonus.total) * (b?.counter ? 2 : 1);
-    add(true, 'damage', each, e.all ? '全' : '', `${times(e.hits)}${open ? '＋' : ''}`);
+    add(true, 'damage', each, all, `${times(e.hits)}${open ? '＋' : ''}`);
   }
   const grows = e.burnShield || e.sealShield || e.delayShield || e.devour ? '＋' : '';
   add(e.shield, 'shield', e.shield!, '', grows);
   add(e.counter, 'counter', 2, '×');
   add(e.riposte, 'counter', e.riposte!);
-  add(e.burn, 'burn', e.burn!);
+  add(e.burn, 'burn', e.burn!, e.damage ? '' : all);
   add(e.burnDouble, 'burn', 2, '×');
   add(e.seal, 'seal', e.seal!, '', times(e.sealSpan));
   add(e.sealBoost, 'seal', e.sealBoost!, '＋');
   add(e.release, 'seal', e.release!, '×');
-  add(e.delay, 'delay', Math.abs(e.delay ?? 0), (e.delay ?? 0) > 0 ? '＋' : '－');
+  const later = (e.damage || e.burn ? '' : all) || '＋';
+  add(e.delay, 'delay', Math.abs(e.delay ?? 0), (e.delay ?? 0) > 0 ? later : '－');
   add(e.sealDelay, 'delay', e.sealDelay!, '＋');
   add((e.impact ?? 1) > 1, 'impact', e.impact!);
   add(e.rally, 'boost', e.rally!, '＋');
   add(e.haste, 'haste', e.haste!, '－');
+  add(e.dodge, 'dodge', e.dodge!, '×');
   add(e.heal, 'heal', e.heal!, '＋');
   add(e.bond, 'bond', e.bond!, '＋');
   add(e.cost, 'cost', e.cost!, '－');
@@ -297,12 +308,15 @@ export function nextThreat(b: Battle) {
   return next as { enemy: number; action: EnemyAction } | null;
 }
 
-/** 预览里每次敌方攻击实际造成的失血，键为「敌人下标-行动下标」；0 表示被完全挡下。 */
+/** 预览里每次敌方攻击实际造成的失血，键为「敌人下标-行动下标」；0 是被完全挡下，dodge 是躲开了。 */
 export const attackResults = (preview: Preview | null) =>
   new Map(
     preview?.events
-      .filter((event) => event.kind === 'attack')
-      .map((event) => [`${event.enemy}-${event.action}`, event.player ?? 0]),
+      .filter((event) => event.kind === 'attack' || event.kind === 'dodge')
+      .map((event) => [
+        `${event.enemy}-${event.action}`,
+        event.kind === 'dodge' ? ('dodge' as const) : (event.player ?? 0),
+      ]),
   );
 
 /** 点开时间轴上的敌方行动时显示的一行说明。 */
@@ -326,8 +340,7 @@ export function cardHint(b: Battle, uid: number, target: number | null) {
   const events = previewAction(b, toAction({ kind: 'card', uid }, aim, at))?.events ?? [];
   // 只算这张牌自己带来的结果，途中符印和灼烧造成的不算。
   const kinds = new Set(events.map((event) => event.kind));
-  const before = b.enemies.filter((e) => e.hp > 0).length;
-  if (kinds.has('kill') && choice.effect?.damage && before > 0) return '击败';
+  if (kinds.has('kill') && choice.effect?.damage) return kinds.has('drop') ? '掉落' : '击败';
   if (kinds.has('break') && choice.effect?.damage) return '破绽';
   if (kinds.has('precise')) return '精准';
   return null;

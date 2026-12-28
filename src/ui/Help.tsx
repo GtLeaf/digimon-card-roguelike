@@ -9,9 +9,10 @@ import {
   RULES,
   STEP_RATE,
 } from '../game/battle';
-import { DECK_SIZE } from '../game/content';
+import { DECK_SIZE, PARTNERS, ROUTE_AFTER, ROUTES } from '../game/content';
 import type { PartnerId } from '../game/types';
-import { Card, Pips } from './Card';
+import { Card, Head, Pips } from './Card';
+import { GoalMeter } from './Goals';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 
@@ -95,6 +96,7 @@ function Rule({ name, demo, children }: { name: string; demo: ReactNode; childre
 
 /** 只写通用规则和当前搭档会用到的机制。 */
 export function Help({ partner }: { partner: PartnerId }) {
+  const [route] = PARTNERS[partner].routes;
   return (
     <ul className="tl-rules">
       <Rule
@@ -125,6 +127,9 @@ export function Help({ partner }: { partner: PartnerId }) {
       >
         打空韧性：打断它的下一个行动，本回合伤害 ×1.5
       </Rule>
+      <Rule name="敌人牌" demo={<Card id="club" size="s" tabIndex={-1} />}>
+        在破绽时击败就会掉落。只带一张，每场用一次
+      </Rule>
       <Rule
         name="进化"
         demo={
@@ -136,6 +141,17 @@ export function Help({ partner }: { partner: PartnerId }) {
         }
       >
         花 {RULES.evolveCost} 格羁绊，整手牌翻面一回合
+      </Rule>
+      <Rule
+        name="进化路线"
+        demo={
+          <span className="tl-goal is-full">
+            <Head id={ROUTES[route].forms[0]} size={20} />
+            <GoalMeter id={route} done={ROUTES[route].goal.count} />
+          </span>
+        }
+      >
+        前 {ROUTE_AFTER + 1} 场点满一条就能选它；都没满时开放最接近的
       </Rule>
       {partner === 'guilmon' ? (
         <Rule

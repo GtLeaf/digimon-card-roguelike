@@ -16,6 +16,7 @@ import {
   ENEMIES,
   FORM_NAMES,
   GAUNTLET,
+  lootOf,
   PARTNERS,
   poolCards,
   ROUTES,
@@ -59,21 +60,51 @@ describe('内容完整性', () => {
     expect(poolCards('common')).toHaveLength(10);
   });
 
+  it('敌人牌各来自一种敌人，每场只能用一次；只有首领不掉牌', () => {
+    const cards = Object.values(CARDS);
+    const loot = cards.filter((card) => card.pool === 'loot');
+    expect(loot.every((card) => card.exhaust)).toBe(true);
+    const bosses = GAUNTLET.at(-1)!.encounters.flat();
+    const others = Object.keys(ENEMIES).filter((id) => !bosses.includes(id));
+    expect(loot.map((card) => card.from).sort()).toEqual(others.sort());
+    for (const card of loot) expect(lootOf(card.from!)).toBe(card.id);
+    // 自己的牌上只画自己。
+    expect(cards.filter((card) => card.from && card.pool !== 'loot')).toEqual([]);
+  });
+
+  it('两条路线从完全体起就是不同的数码兽，条件都能用起始牌组做到', () => {
+    for (const { routes, deck } of Object.values(PARTNERS)) {
+      const forms = routes.flatMap((id) => ROUTES[id].forms);
+      expect(new Set(forms).size).toBe(4);
+      for (const id of routes) {
+        const { stat } = ROUTES[id].goal;
+        const helps = deck.map(cardDef).filter((card) => {
+          if (stat === 'precise') return !!card.shield && card.time > 0;
+          if (stat === 'burnCards') return !!card.burn;
+          return stat === 'sealCards' ? !!card.seal : (card.delay ?? 0) > 0;
+        });
+        expect(helps.length, id).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
   it('形态与敌人都有名字和立绘', () => {
     const forms = [
       ...Object.values(PARTNERS).flatMap((partner) => partner.forms),
-      ...Object.values(ROUTES).map((route) => route.form),
+      ...Object.values(ROUTES).flatMap((route) => route.forms),
     ];
-    for (const id of forms) expect(FORM_NAMES[id]).toBeTruthy();
-    const used = [...new Set([...forms, ...Object.keys(ENEMIES)])];
+    expect(Object.keys(FORM_NAMES).sort()).toEqual([...forms].sort());
+    const used = [...forms, ...Object.keys(ENEMIES)];
     for (const id of used) expect(sprites).toHaveProperty(id);
     expect(filesIn('public/sprites')).toEqual(used.map((id) => `${id}-sheet.png`).sort());
   });
 
-  it('每张牌都有卡面，每个形态与敌人都有头像', () => {
-    expect(Object.keys(art.cards).sort()).toEqual(Object.keys(CARDS).sort());
-    const used = [...Object.keys(FORM_NAMES), ...Object.keys(ENEMIES)];
-    expect([...art.heads].sort()).toEqual(used.sort());
+  it('每张牌都有招式图案，形态与掉牌的敌人都有出招的样子，时间轴上的都有头像', () => {
+    expect([...art.motif.ids].sort()).toEqual(Object.keys(CARDS).sort());
+    const forms = Object.keys(FORM_NAMES);
+    const figures = [...forms, ...Object.values(CARDS).flatMap((card) => card.from ?? [])];
+    expect([...art.figure.ids].sort()).toEqual(figures.sort());
+    expect([...art.head.ids].sort()).toEqual([...forms, ...Object.keys(ENEMIES)].sort());
   });
 
   it('界面上的字都收进了像素字体', () => {
@@ -141,13 +172,25 @@ describe('卡面文字', () => {
     expect(effectText(CARDS.mend, CARDS.mend.exhaust)).toBe('回复 3 生命，每场一次');
   });
 
+  it('打全体的牌标在第一项对敌人的效果上', () => {
+    expect(effectText(CARDS.heatwave)).toBe('全体 4 伤害，3 灼烧');
+    expect(effectText(CARDS.web)).toBe('全体 3 灼烧，全体推迟 1 格');
+    const marked = Object.values(CARDS).filter((def) => def.all);
+    expect(marked.length).toBeGreaterThan(0);
+    for (const def of marked) {
+      const parts = summarize(def).filter((part) => part.text.startsWith('全'));
+      expect(parts.length, def.id).toBe(1);
+      expect(effectText(def), def.id).toContain('全体');
+    }
+  });
+
   it('随战况成长的伤害显示当前值', () => {
     const { battle } = newSession(42, 'guilmon');
     const b = battle!;
     b.enemies = b.enemies.slice(0, 1);
     b.enemies[0].burn = 5;
     expect(summarize(CARDS.detonate)[0].text).toBe('3＋');
-    expect(summarize(CARDS.detonate, b)[0].text).toBe('23');
+    expect(summarize(CARDS.detonate, b)[0].text).toBe('28');
     b.counter = true;
     expect(summarize(CARDS.claw, b)[0].text).toBe('12');
   });

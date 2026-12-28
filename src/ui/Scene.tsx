@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { DELAY_LIMIT } from '../game/battle';
-import { FORM_NAMES } from '../game/content';
+import { FORM_NAMES, lootOf } from '../game/content';
 import type { Battle, BattleEvent, Enemy } from '../game/types';
 import { Burst } from './Burst';
 import { landsOn } from './cues';
@@ -75,15 +75,21 @@ function Status({
   );
 }
 
-/** 韧性：打空就露出破绽。选中的牌会打掉的几格先闪。 */
+/** 韧性：打空就露出破绽，这时击败它会掉牌。选中的牌会打掉的几格先闪。 */
 function Poise({ enemy, after }: { enemy: Enemy; after?: Enemy }) {
-  if (enemy.broken) return <b className="tl-broken">破绽 ×1.5</b>;
   const left = after?.broken ? 0 : (after?.poise ?? enemy.poise);
   return (
-    <span className="tl-poise" role="img" aria-label={`韧性 ${enemy.poise}/${enemy.poiseMax}`}>
-      {Array.from({ length: enemy.poiseMax }, (_, i) => (
-        <i key={i} className={i < left ? 'is-on' : i < enemy.poise ? 'is-losing' : ''} />
-      ))}
+    <span className="tl-stagger">
+      {enemy.broken ? (
+        <b className="tl-broken">破绽 ×1.5</b>
+      ) : (
+        <span className="tl-poise" role="img" aria-label={`韧性 ${enemy.poise}/${enemy.poiseMax}`}>
+          {Array.from({ length: enemy.poiseMax }, (_, i) => (
+            <i key={i} className={i < left ? 'is-on' : i < enemy.poise ? 'is-losing' : ''} />
+          ))}
+        </span>
+      )}
+      {lootOf(enemy.def.id) && <Icon name="deck" label="破绽时击败会掉牌" />}
     </span>
   );
 }
@@ -106,12 +112,16 @@ function popOf(e: BattleEvent): { who: 'ally' | number; text: string; tone: stri
         text: `${e.amount! > 0 ? '推迟' : '提前'} ${Math.abs(e.amount!)}`,
         tone: 'delay',
       };
+    case 'drop':
+      return { who: foe, text: '掉落！', tone: 'big' };
     case 'attack':
       return {
         who: 'ally',
         text: e.player ? `－${e.player}` : '挡住',
         tone: e.player ? 'hurt' : 'shield',
       };
+    case 'dodge':
+      return { who: 'ally', text: '躲开', tone: 'shield' };
     case 'cost':
       return { who: 'ally', text: `－${e.amount}`, tone: 'hurt' };
     case 'shield':
@@ -189,6 +199,13 @@ const MOVES = {
     { transform: `translate(${away * -26}px, ${away * 8}px)`, offset: 0.5 },
     { transform: 'none' },
   ],
+  /** 闪避：侧身让开，只留一道残影。 */
+  slip: (away: number): Keyframe[] => [
+    { transform: 'none', opacity: 1 },
+    { transform: `translateX(${away * 24}px)`, opacity: 0.35, offset: 0.35 },
+    { transform: `translateX(${away * 24}px)`, opacity: 0.35, offset: 0.6 },
+    { transform: 'none', opacity: 1 },
+  ],
   /** 蓄势、举盾等不出手的动作。 */
   brace: (): Keyframe[] => [
     { transform: 'none', filter: 'none' },
@@ -212,16 +229,18 @@ function useMove(ref: RefObject<HTMLElement | null>, who: 'ally' | number, frame
             : 'brace'
           : e.kind === 'cost'
             ? 'hit'
-            : e.kind === 'hit' && !e.source
-              ? 'lunge'
-              : ['shield', 'precise', 'counter', 'heal'].includes(e.kind)
-                ? 'brace'
-                : null
+            : e.kind === 'dodge'
+              ? 'slip'
+              : e.kind === 'hit' && !e.source
+                ? 'lunge'
+                : ['shield', 'precise', 'counter', 'heal'].includes(e.kind)
+                  ? 'brace'
+                  : null
         : !mine
           ? null
           : ['hit', 'burn', 'break', 'kill'].includes(e.kind)
             ? 'hit'
-            : e.kind === 'attack'
+            : e.kind === 'attack' || e.kind === 'dodge'
               ? 'lunge'
               : e.kind === 'act' || e.kind === 'rage'
                 ? 'brace'
@@ -352,6 +371,7 @@ export function Scene({
   foeState,
   onFoe,
   onEmpty,
+  goals,
   children,
 }: {
   battle: Battle;
@@ -367,6 +387,8 @@ export function Scene({
   foeState: (index: number) => FoeState;
   onFoe: (index: number) => void;
   onEmpty: () => void;
+  /** 进化条件，选定路线之前才有。 */
+  goals?: ReactNode;
   children?: ReactNode;
 }) {
   const [scene, { width, height }] = useSize<HTMLElement>({ width: 390, height: 300 });
@@ -424,7 +446,13 @@ export function Scene({
           <Pops who="ally" frames={frames} batch={batch} />
         </span>
         <span className="tl-plate">
+          {goals}
           <span className="tl-statuses">
+            {b.dodge > 0 && (
+              <Status icon="ghost" label="躲开接下来的攻击">
+                ×{b.dodge}
+              </Status>
+            )}
             {b.counter && (
               <Status icon="counter" label="下次攻击">
                 ×2

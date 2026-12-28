@@ -5,21 +5,25 @@ import {
   campRest,
   campTrain,
   chooseRoute,
+  growth,
   newSession,
+  openRoutes,
   sessionAct,
+  takeLoot,
   takeReward,
 } from '../src/game/session';
 import type { Session } from '../src/game/session';
 import type { PartnerId, RouteId } from '../src/game/types';
 import { simulateRun } from '../src/sim/run';
 
-/** 清空敌人生命，再出一张牌触发结算，用来快速推进流程。 */
-function win(s: Session) {
+/** 清空敌人生命，再出一张牌触发结算，用来快速推进流程。broken 为 true 时在破绽中击败最后一个。 */
+function win(s: Session, broken = false) {
   const battle = s.battle!;
   for (const e of battle.enemies.slice(1)) e.hp = 0;
   battle.enemies[0].hp = 1;
   // 清掉时间轴，避免迅捷的举盾挡下这一击。
   battle.enemies[0].actions = [];
+  battle.enemies[0].broken = broken;
   battle.hand = [{ uid: 999, id: 'claw' }];
   expect(sessionAct(s, { type: 'play', uid: 999, target: 0 })).toBe(true);
 }
@@ -93,7 +97,94 @@ describe('奖励', () => {
   });
 });
 
+describe('敌人牌', () => {
+  /** 赢下一场，最后一个敌人换成指定的一种，在破绽中击败。 */
+  const winDrop = (s: Session, enemy: string) => {
+    s.battle!.enemies[0].def = { ...s.battle!.enemies[0].def, id: enemy };
+    win(s, true);
+  };
+
+  it('掉落后先决定带不带，再选奖励；带上的牌每场开始都在手里', () => {
+    const s = newSession(42, 'guilmon');
+    winDrop(s, 'kuramon');
+    expect(s).toMatchObject({ phase: 'loot', loot: null, drops: ['nibble'], offers: [] });
+    expect(takeReward(s, null)).toBe(false);
+    expect(takeLoot(s, 'club')).toBe(false);
+    expect(takeLoot(s, 'nibble')).toBe(true);
+    expect(s).toMatchObject({ phase: 'reward', loot: 'nibble', drops: [] });
+    expect(s.deck).toHaveLength(12);
+    takeReward(s, null);
+    const held = () => s.battle!.hand.filter((card) => card.id === 'nibble').length;
+    expect(held()).toBe(1);
+    // 用掉的只是这一场的份，下一场还有。
+    const { uid } = s.battle!.hand.find((card) => card.id === 'nibble')!;
+    s.battle!.enemies[0].hp = 99;
+    sessionAct(s, { type: 'play', uid, target: 0 });
+    expect(held()).toBe(0);
+    win(s);
+    takeReward(s, null);
+    chooseRoute(s, 'duke');
+    expect(held()).toBe(1);
+  });
+
+  it('不要就保留原来那张；再掉同一张就升级，升到顶不再给', () => {
+    const s = newSession(42, 'renamon');
+    winDrop(s, 'bakemon');
+    takeLoot(s, 'vanish');
+    takeReward(s, null);
+    winDrop(s, 'goblimon');
+    expect(s.drops).toEqual(['club']);
+    takeLoot(s, null);
+    expect(s).toMatchObject({ phase: 'reward', loot: 'vanish' });
+    takeReward(s, null);
+    chooseRoute(s, 'kuzuha');
+    winDrop(s, 'bakemon');
+    expect(s.drops).toEqual(['vanish+']);
+    takeLoot(s, 'vanish+');
+    while (s.phase === 'reward') takeReward(s, null);
+    winDrop(s, 'bakemon');
+    expect(s).toMatchObject({ phase: 'reward', loot: 'vanish+' });
+  });
+
+  it('没有打出破绽就不掉，通关后也不再问', () => {
+    const s = newSession(42, 'guilmon');
+    win(s);
+    expect(s).toMatchObject({ phase: 'reward', drops: [] });
+    const last = advance('guilmon', 'duke', 'camp');
+    campRest(last);
+    winDrop(last, 'ogremon');
+    expect(last.phase).toBe('won');
+  });
+});
+
 describe('进化路线', () => {
+  it('前两场的打法决定开放哪条：做满的都开放，都没做满时开放最接近的', () => {
+    const s = advance('guilmon', 'duke', 'route');
+    const [first] = s.records;
+    const open = (precise: number, burnCards: number) => {
+      s.records = [{ ...first, precise, burnCards }];
+      return openRoutes(s);
+    };
+    const { duke, megidra } = ROUTES;
+    expect(open(0, 0)).toEqual(['duke', 'megidra']);
+    expect(open(duke.goal.count, megidra.goal.count + 3)).toEqual(['duke', 'megidra']);
+    expect(open(duke.goal.count, megidra.goal.count - 1)).toEqual(['duke']);
+    expect(open(1, megidra.goal.count - 1)).toEqual(['megidra']);
+    expect(chooseRoute(s, 'duke')).toBe(false);
+    expect(s.phase).toBe('route');
+    expect(chooseRoute(s, 'megidra')).toBe(true);
+    expect(s.battle).toMatchObject({ route: 'megidra', tier: 2 });
+  });
+
+  it('两场的次数加在一起，正在打的这一场也算，满了就不再往上数', () => {
+    const { stats } = newSession(42, 'renamon').battle!;
+    const past = { ...stats, sealCards: 4, delayCards: 1 };
+    expect(growth([past], 'sakuya')).toBe(4);
+    expect(growth([past], 'sakuya', { ...stats, sealCards: 1 })).toBe(5);
+    expect(growth([past, past], 'sakuya')).toBe(ROUTES.sakuya.goal.count);
+    expect(growth([past, past], 'kuzuha')).toBe(2);
+  });
+
   it('第二战后选择，换入两张核心牌，之后不再改变', () => {
     const s = advance('guilmon', 'duke', 'route');
     expect(s.index).toBe(1);

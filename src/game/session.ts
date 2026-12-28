@@ -1,6 +1,7 @@
 // 一局旅途的流程状态：战斗、抽牌奖励、选择进化路线、营地、结算。界面与模拟脚本共用。
 // 牌组固定 12 张：拿新牌必须换掉一张旧牌，抽到已有的牌则升级它。
 import { applyAction, BOND_CARRY, startBattle } from './battle';
+import type { Trace } from './battle';
 import {
   baseId,
   cardDef,
@@ -157,10 +158,10 @@ function leaveReward(s: Session) {
   enterStage(s);
 }
 
-/** 战斗中执行一个行动；战斗结束时自动进入奖励或结算。 */
-export function sessionAct(s: Session, action: Action): boolean {
+/** 战斗中执行一个行动；战斗结束时自动进入奖励或结算。onEvent 逐条接收结算经过。 */
+export function sessionAct(s: Session, action: Action, onEvent: Trace | null = null): boolean {
   if (s.phase !== 'battle' || !s.battle) return false;
-  if (!applyAction(s.battle, action)) return false;
+  if (!applyAction(s.battle, action, onEvent)) return false;
   if (s.battle.outcome !== 'ongoing') closeBattle(s, s.battle.outcome === 'won');
   return true;
 }

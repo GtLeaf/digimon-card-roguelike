@@ -170,15 +170,39 @@ export interface BattleStats {
   played: number;
 }
 
+/** 结算记录的种类，界面据此选动效。 */
+export type EventKind =
+  | 'hit'
+  | 'burn'
+  | 'seal'
+  | 'break'
+  | 'cancel'
+  | 'shift'
+  | 'kill'
+  | 'rage'
+  | 'attack'
+  | 'act'
+  | 'shield'
+  | 'precise'
+  | 'counter'
+  | 'heal'
+  | 'cost'
+  | 'evolve';
+
 /** 供界面播放的结算记录；每次行动前清空。 */
 export interface BattleEvent {
+  kind: EventKind;
   tone: 'good' | 'bad' | 'info';
   text: string;
-  /** 受到伤害的敌人下标与数值。 */
+  /** 相关的敌人下标，以及它的第几个行动。 */
   enemy?: number;
+  action?: number;
+  /** 伤害、护盾等数值。 */
   amount?: number;
   /** 玩家损失的生命。 */
   player?: number;
+  /** 敌人受到的这一下来自卡牌之外：符印，或反伤与路线被动。 */
+  source?: 'seal' | 'passive';
 }
 
 export interface Battle {

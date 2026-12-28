@@ -1,6 +1,5 @@
 // 设置里的「离线与安装」，以及新版本就绪时的更新入口。
 import { useState } from 'react';
-import { Download, RefreshCw, Shield, WifiOff } from 'lucide-react';
 import {
   activateUpdate,
   checkOffline,
@@ -25,10 +24,10 @@ export function OfflineStatus() {
   const offline = useOffline();
   if (offline.status === 'unavailable') return null;
   return (
-    <p className="tl-muted tl-offline-status" role="status">
+    <span role="status">
       {offlineLabel(offline.status)}
       {offline.message && ` · ${offline.message}`}
-    </p>
+    </span>
   );
 }
 
@@ -64,7 +63,7 @@ export function UpdateNotice() {
         </button>
         <button
           type="button"
-          className="tl-button tl-button-primary"
+          className="tl-button is-main"
           disabled={updating}
           onClick={() => void update()}
         >
@@ -98,11 +97,11 @@ export function OfflinePanel() {
       {offline.needRefresh && (
         <button
           type="button"
-          className="tl-button tl-button-primary"
+          className="tl-button is-main"
           disabled={updating}
           onClick={() => void update()}
         >
-          <RefreshCw size={16} /> {updating ? '更新中' : '更新到新版本'}
+          {updating ? '更新中' : '更新到新版本'}
         </button>
       )}
       {error && (
@@ -118,7 +117,6 @@ export function OfflinePanel() {
         }
         onClick={() => void checkOffline()}
       >
-        <WifiOff size={16} />{' '}
         {offline.checking ? '检查中' : offline.status === 'error' ? '重试离线准备' : '检查更新'}
       </button>
       {offline.canInstall && !offline.installed && (
@@ -128,7 +126,7 @@ export function OfflinePanel() {
           disabled={offline.installing || offline.status !== 'ready'}
           onClick={() => void installOffline()}
         >
-          <Download size={16} /> 安装到主屏幕
+          安装到主屏幕
         </button>
       )}
       <button
@@ -141,7 +139,7 @@ export function OfflinePanel() {
           setProtecting(false);
         }}
       >
-        <Shield size={16} /> 保护本地进度
+        保护本地进度
       </button>
       {storageMessage && <p role="status">{storageMessage}</p>}
       <p className="tl-muted">

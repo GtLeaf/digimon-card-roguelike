@@ -1,0 +1,1012 @@
+/* 战斗画面，自上而下：场景、刷卡轨道、机身。整屏放得下，不滚动。 */
+.tl-battle {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  /* 横屏时放不下，改为滚动。 */
+  min-height: 480px;
+  /* clip 连脚本与焦点引起的滚动也禁止，画面不会被带偏。 */
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* ---------- 场景 ---------- */
+.tl-scene {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+.tl-scene,
+.tl-view {
+  background:
+    linear-gradient(rgb(23 19 33 / 0.55), transparent 38%),
+    linear-gradient(transparent 70%, rgb(23 19 33 / 0.5)),
+    var(--place) 50% 100% / cover no-repeat;
+}
+.tl-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top)) 10px 0;
+}
+.tl-tool {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 34px;
+  background: #3b3250;
+  color: #fff;
+}
+.tl-round {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tl-round,
+.tl-plate,
+.tl-pop,
+.tl-banner,
+.tl-outcome {
+  text-shadow:
+    1px 0 var(--ink),
+    -1px 0 var(--ink),
+    0 1px var(--ink),
+    0 -1px var(--ink),
+    1px 1px var(--ink),
+    -1px 1px var(--ink),
+    1px -1px var(--ink),
+    -1px -1px var(--ink);
+}
+/* 进度：一站一格，精英与首领有自己的标记。 */
+.tl-journey {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+}
+.tl-journey i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  background: #57506a;
+  color: #d9d3e6;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.tl-journey i + i::before {
+  position: absolute;
+  top: 5px;
+  right: 16px;
+  width: 4px;
+  height: 4px;
+  background: #57506a;
+  content: '';
+}
+.tl-journey .is-done {
+  background: #2f7d4c;
+  color: #fff;
+}
+.tl-journey .is-now {
+  background: var(--go);
+  color: var(--ink);
+}
+
+.tl-foes {
+  position: absolute;
+  /* 敌人站在远处，搭档在近处：屏幕越高，两边错得越开。 */
+  inset: calc(52px + env(safe-area-inset-top)) 0 max(62px, 24%);
+  display: flex;
+}
+.tl-foe {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 14px;
+  transition: opacity 0.4s steps(5);
+}
+.tl-foe .tl-figure {
+  margin-left: auto;
+}
+.tl-foe .tl-plate {
+  position: absolute;
+  top: 0;
+  left: 14px;
+  z-index: 2;
+  width: min(190px, 46%);
+}
+.is-several .tl-foes {
+  bottom: max(62px, 36%);
+  gap: 12px;
+  padding: 0 12px;
+}
+.is-several .tl-foe {
+  padding: 0;
+}
+.is-several .tl-foe .tl-plate {
+  left: 0;
+  width: 100%;
+}
+.is-several .tl-foe:last-child .tl-figure {
+  margin-right: auto;
+}
+.tl-foe.is-dead {
+  opacity: 0;
+}
+.tl-foe.is-hidden .sprite-wrap {
+  opacity: 0.35;
+}
+.tl-foe.is-broken .sprite-wrap {
+  filter: saturate(0.35) brightness(1.25);
+}
+
+.tl-figure {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.tl-figure > span:first-child {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+/* 脚下的影子，让立绘踩在地上。 */
+.tl-figure::before {
+  position: absolute;
+  right: 12%;
+  bottom: -5px;
+  left: 12%;
+  height: 12px;
+  border-radius: 50%;
+  background: rgb(10 8 18 / 0.45);
+  content: '';
+}
+.tl-aim {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  z-index: 2;
+  margin-left: -9px;
+  color: rgb(255 255 255 / 0.55);
+}
+.is-target .tl-aim {
+  color: var(--go);
+  filter: drop-shadow(0 2px 0 var(--ink));
+  animation: tl-bob 0.5s steps(3) infinite alternate;
+}
+@keyframes tl-bob {
+  to {
+    transform: translateY(6px);
+  }
+}
+
+.tl-plate {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 16px;
+}
+.tl-plate-name {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tl-plate-name strong {
+  overflow: hidden;
+}
+.tl-plate-name em {
+  margin-right: 4px;
+  color: var(--go);
+}
+.tl-plate-name small {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.tl-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tl-statuses:empty {
+  display: none;
+}
+/* 韧性：打空一条就露出破绽。 */
+.tl-poise {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+}
+.tl-poise i {
+  flex: 1;
+  background: #4d4560;
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.tl-poise .is-on {
+  background: #ffe59a;
+}
+.tl-poise .is-losing {
+  background: #fff;
+  animation: tl-blink 0.7s steps(2, jump-none) infinite alternate;
+}
+.tl-broken {
+  align-self: flex-start;
+  padding: 0 5px;
+  background: var(--go);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 16px;
+  text-shadow: none;
+  animation: tl-blink 0.35s steps(2, jump-none) 4 alternate;
+}
+
+.tl-ally {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0 14px 10px 6px;
+  pointer-events: none;
+}
+.tl-ally.is-down .tl-figure > span {
+  filter: brightness(0.35) saturate(0.3);
+  transform: translateY(8px) scale(1, 0.9);
+  transform-origin: 50% 100%;
+  transition:
+    filter 0.4s steps(5),
+    transform 0.4s steps(5);
+}
+.tl-ally .tl-plate {
+  --fill: var(--hp);
+  flex: 1;
+  min-width: 0;
+}
+.tl-ally .tl-plate strong {
+  flex: 1;
+}
+.tl-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #9ed2ff;
+  font-size: 16px;
+  animation: tl-bump 0.25s steps(4);
+}
+.tl-block.is-next {
+  animation: tl-blink 0.7s steps(2, jump-none) infinite alternate;
+}
+@keyframes tl-bump {
+  40% {
+    transform: scale(1.5);
+  }
+}
+
+/* 飘字 */
+.tl-pop {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  z-index: 4;
+  margin-left: var(--shift, 0);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: tl-pop 0.9s steps(16) both;
+}
+.tl-pop.is-burn {
+  color: #ffb14a;
+}
+.tl-pop.is-hurt {
+  color: #ff7f70;
+}
+.tl-pop.is-shield {
+  color: #96ceff;
+}
+.tl-pop.is-good {
+  color: #a4f3ae;
+}
+.tl-pop.is-delay {
+  color: #dcbcff;
+}
+.tl-pop.is-big {
+  top: 2%;
+  margin-left: 0;
+  color: var(--go);
+  font-size: 32px;
+}
+@keyframes tl-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.6);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.2);
+  }
+  26% {
+    transform: translate(-50%, -4px);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -34px);
+  }
+}
+.fx-break .tl-scene,
+.is-hurt .tl-scene {
+  animation: tl-shake 0.24s steps(6);
+}
+@keyframes tl-shake {
+  20% {
+    transform: translate(-5px, 2px);
+  }
+  50% {
+    transform: translate(4px, -2px);
+  }
+  80% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+/* 进化：数据光柱里从剪影显出新的形态。 */
+.tl-evolution {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background:
+    linear-gradient(90deg, transparent, #fff 46% 54%, transparent),
+    repeating-linear-gradient(90deg, #1f8fb0 0 6px, #35b7d0 6px 10px, #1678a0 10px 18px);
+  animation: tl-evolve-in 1.15s steps(18) both;
+}
+.tl-evolution .sprite-wrap {
+  animation: tl-reveal 1.15s steps(10) both;
+}
+.tl-evolution strong {
+  color: #fff;
+  font-size: 32px;
+  line-height: 1;
+  text-shadow:
+    2px 0 var(--ink),
+    -2px 0 var(--ink),
+    0 2px var(--ink),
+    0 -2px var(--ink);
+}
+@keyframes tl-evolve-in {
+  0% {
+    clip-path: inset(0 50%);
+  }
+  18%,
+  82% {
+    clip-path: inset(0);
+  }
+  100% {
+    clip-path: inset(50% 0);
+  }
+}
+@keyframes tl-reveal {
+  0%,
+  44% {
+    filter: brightness(0) invert(1);
+  }
+  44.1% {
+    filter: brightness(2.6) invert(0);
+  }
+  66%,
+  100% {
+    filter: brightness(1) invert(0);
+  }
+}
+.tl-banner,
+.tl-outcome {
+  position: absolute;
+  top: 42%;
+  left: 0;
+  z-index: 5;
+  width: 100%;
+  font-size: 24px;
+  line-height: 40px;
+  text-align: center;
+  pointer-events: none;
+}
+.tl-banner {
+  background: rgb(23 19 33 / 0.8);
+  animation: tl-banner 0.9s steps(14) both;
+}
+@keyframes tl-banner {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  20%,
+  75% {
+    clip-path: inset(0);
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+.tl-outcome {
+  color: var(--go);
+  font-size: 60px;
+  line-height: 1.2;
+  text-shadow:
+    3px 0 var(--ink),
+    -3px 0 var(--ink),
+    0 3px var(--ink),
+    0 -3px var(--ink),
+    0 6px var(--ink);
+  animation: tl-slam 0.3s steps(5);
+}
+.tl-outcome.is-lost {
+  color: #b9b2c9;
+}
+@keyframes tl-slam {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* ---------- 刷卡轨道 ---------- */
+.tl-rail {
+  --label: 30px;
+  --row: 28px;
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 8px 8px;
+  background: var(--ink);
+}
+.tl-rail > div {
+  display: grid;
+  grid-template-columns: var(--label) repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+}
+.tl-rail > div > * {
+  grid-row: 1;
+}
+.tl-row-foe,
+.tl-row-you {
+  height: var(--row);
+}
+.tl-row-foe > i,
+.tl-row-you > i {
+  height: 100%;
+  background: #2c253b;
+}
+.tl-row-foe > .is-past {
+  background: #211b2e;
+}
+.tl-token {
+  --face: #e2412c;
+  --shine: #ff8b79;
+  --shade: #9b2014;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  height: calc(var(--row) - 2px);
+  color: #fff;
+  font-size: 14px;
+}
+.tl-token > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  /* 蓄力的行动占好几格，数字只放在出手的那一格。 */
+  width: calc((100% - (var(--span) - 1) * 3px) / var(--span));
+  height: 100%;
+  background: linear-gradient(
+    var(--shine) 0 2px,
+    var(--face) 2px calc(100% - 4px),
+    var(--shade) calc(100% - 4px)
+  );
+  line-height: 1;
+  white-space: nowrap;
+}
+.tl-token.is-buff {
+  --face: #6b6480;
+  --shine: #a29ab8;
+  --shade: #443e55;
+}
+.tl-token.is-charge {
+  background: repeating-linear-gradient(115deg, #7b1d13 0 5px, #57130c 5px 10px);
+}
+.tl-token.is-buff.is-charge {
+  background: repeating-linear-gradient(115deg, #4b455a 0 5px, #393346 5px 10px);
+}
+.tl-token sup {
+  position: static;
+  color: var(--go);
+  font-size: 12px;
+  line-height: 1;
+}
+.tl-token.is-urgent > span {
+  box-shadow: 0 0 0 2px #fff;
+}
+.tl-token.is-active > span {
+  box-shadow: 0 0 0 2px var(--go);
+}
+.tl-token.is-done {
+  opacity: 0.28;
+}
+.tl-token.is-cancelled {
+  opacity: 0.55;
+}
+.tl-token.is-cancelled > span {
+  background:
+    linear-gradient(to top right, transparent 46%, #fff 46% 54%, transparent 54%), #453e55;
+}
+/* 选中的牌打出后的结果：挡住的变蓝，会挨打的写明掉多少血。 */
+.tl-token.is-blocked {
+  --face: #2c7bd1;
+  --shine: #85bdff;
+  --shade: #17508f;
+}
+.tl-token.is-hurt > span {
+  color: var(--go);
+  box-shadow: 0 0 0 2px var(--go);
+  animation: tl-blink 0.5s steps(2, jump-none) infinite alternate;
+}
+.tl-token.is-moved > span {
+  box-shadow: 0 0 0 2px #c58bff;
+  animation: tl-slide 0.25s steps(5);
+}
+@keyframes tl-slide {
+  from {
+    transform: translateX(-90%);
+  }
+}
+
+.tl-row-you > i {
+  background: #3b3250;
+  color: #8f86a8;
+  font-size: 12px;
+  line-height: var(--row);
+  text-align: center;
+}
+.tl-row-you > .is-used {
+  background: #6a5414;
+  color: #a98a2c;
+}
+.tl-played {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  padding-right: 6px;
+  color: #ffe59a;
+  box-shadow: inset 0 0 0 2px #a07f1f;
+  background: #6a5414;
+}
+/* 选中的牌要刷过的几格，和卡面左上角的黄块一样多。 */
+.tl-swipe {
+  z-index: 2;
+  display: flex;
+  gap: 3px;
+  height: 100%;
+}
+.tl-swipe b {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  background: linear-gradient(
+    #fff3b8 0 3px,
+    var(--go) 3px calc(100% - 4px),
+    var(--go-dark) calc(100% - 4px)
+  );
+  color: var(--ink);
+  animation: tl-load 0.16s steps(4) both;
+}
+.tl-swipe b:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.tl-swipe b:nth-child(3) {
+  animation-delay: 0.14s;
+}
+@keyframes tl-load {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+.tl-swipe.is-blocked b {
+  background: #8b2b20;
+  color: #fff;
+}
+.tl-mark {
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  pointer-events: none;
+}
+.tl-seal {
+  min-width: 22px;
+  padding: 0 3px;
+  background: #e9dcff;
+  color: #5b25a8;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  box-shadow:
+    0 -2px 0 #7d4fd6,
+    0 2px 0 #7d4fd6,
+    -2px 0 0 #7d4fd6,
+    2px 0 0 #7d4fd6;
+}
+.tl-seal.is-stepped {
+  background: #7d4fd6;
+  color: #fff;
+  box-shadow:
+    0 -2px 0 #e9dcff,
+    0 2px 0 #e9dcff,
+    -2px 0 0 #e9dcff,
+    2px 0 0 #e9dcff;
+}
+.tl-seal.is-ghost {
+  animation: tl-ghost 0.8s steps(1) infinite;
+}
+@keyframes tl-ghost {
+  50% {
+    background: #2c253b;
+    color: #e9dcff;
+  }
+}
+.tl-row-next {
+  height: 20px;
+  color: #a79fbd;
+  font-size: 12px;
+}
+.tl-row-next > i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  background: #211b2e;
+}
+.tl-row-next b:not(.tl-seal) {
+  color: #ff9a8c;
+}
+.tl-row-next .tl-seal {
+  font-size: 12px;
+  line-height: 14px;
+}
+/* 现在走到哪一刻 */
+.tl-playhead {
+  position: absolute;
+  top: 3px;
+  bottom: 4px;
+  left: calc(38px + var(--at) * (100% - 46px) / 6);
+  z-index: 4;
+  width: 3px;
+  background: #fff;
+  pointer-events: none;
+  transition: left 0.18s steps(5);
+}
+.tl-playhead::before {
+  position: absolute;
+  top: -3px;
+  left: -5px;
+  width: 13px;
+  height: 9px;
+  background: #fff;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 3px,
+    11px 3px,
+    11px 6px,
+    9px 6px,
+    9px 9px,
+    4px 9px,
+    4px 6px,
+    2px 6px,
+    2px 3px,
+    0 3px
+  );
+  content: '';
+}
+/* 选符印时刻：整列都能点，不必瞄准小格子。 */
+.tl-rail > .tl-pick {
+  position: absolute;
+  inset: 4px 8px;
+  z-index: 5;
+  align-items: stretch;
+}
+.tl-pick button {
+  background: rgb(201 167 245 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(201 167 245 / 0.45);
+}
+.tl-pick .is-on {
+  background: none;
+  box-shadow: 0 0 0 2px #c58bff;
+}
+
+/* ---------- 手牌与按钮 ---------- */
+.tl-go {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 76px;
+  height: 38px;
+  margin-left: 8px;
+  padding: 0 10px;
+  background: linear-gradient(
+    #fff3b8 0 3px,
+    var(--go) 3px calc(100% - 5px),
+    var(--go-dark) calc(100% - 5px)
+  );
+  color: var(--ink);
+  font-size: 16px;
+}
+.tl-go:disabled {
+  background: #4a4359;
+  color: #8f86a8;
+}
+
+/* 手牌：放不下就叠起来，每张都露出左边的耗时、名字与数字。 */
+.tl-hand {
+  display: flex;
+  justify-content: center;
+  height: calc(var(--ch-m) + 34px);
+  padding: 22px 12px 0;
+}
+.tl-hand > p {
+  align-self: center;
+  opacity: 0.8;
+}
+.tl-slot {
+  position: relative;
+  flex: none;
+  transition: transform 0.1s steps(3);
+  animation: tl-deal 0.24s steps(6) backwards;
+  animation-delay: calc(var(--i) * 40ms);
+}
+.tl-slot + .tl-slot {
+  margin-left: min(6px, calc((100% - var(--n) * var(--cw-m)) / (var(--n) - 1)));
+}
+.tl-slot .tl-card {
+  touch-action: none;
+}
+@keyframes tl-deal {
+  from {
+    opacity: 0;
+    transform: translate(50px, 60px);
+  }
+}
+.tl-slot.is-selected {
+  z-index: 5;
+  transform: translateY(-14px);
+}
+/* 拖动时缩小，露出下面的目标。 */
+.tl-slot.is-dragging {
+  z-index: 9;
+  transition: none;
+}
+.tl-slot.is-dragging .tl-card {
+  opacity: 0.9;
+  transform: scale(0.68);
+}
+.is-keeping .tl-slot.is-kept {
+  z-index: 1;
+  transform: translateY(-10px);
+}
+.tl-tip {
+  position: absolute;
+  top: -21px;
+  right: 3px;
+  z-index: 6;
+  color: var(--go);
+  filter: drop-shadow(0 2px 0 var(--ink)) drop-shadow(2px 0 0 var(--ink))
+    drop-shadow(-2px 0 0 var(--ink));
+  pointer-events: none;
+  animation: tl-bob 0.4s steps(3) infinite alternate;
+}
+.tl-flight {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  animation: tl-fly 0.28s cubic-bezier(0.4, 0, 0.9, 0.6) forwards;
+}
+@keyframes tl-fly {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.4);
+  }
+}
+
+.tl-bottom {
+  display: flex;
+  gap: 14px;
+  padding: 4px 14px 16px;
+}
+.tl-evolve,
+.tl-end {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 50px;
+  font-size: 16px;
+  line-height: 16px;
+}
+.tl-evolve {
+  background: #2c253b;
+  color: #d5cfe3;
+}
+.tl-bond {
+  display: flex;
+  gap: 3px;
+}
+.tl-bond i {
+  width: 14px;
+  height: 8px;
+  background: #50475f;
+}
+/* 前五格攒满就能进化，后三格是富余。 */
+.tl-bond i:nth-child(n + 6) {
+  width: 6px;
+}
+.tl-bond i:nth-child(5) {
+  margin-right: 5px;
+}
+.tl-bond .is-full {
+  background: var(--evo);
+}
+.tl-evolve.is-ready {
+  background: linear-gradient(
+    #e8fdff 0 3px,
+    #56d9ea 3px calc(100% - 5px),
+    #14809c calc(100% - 5px)
+  );
+  color: var(--ink);
+  animation: tl-glow 0.8s steps(4) infinite alternate;
+}
+.tl-evolve.is-ready .tl-bond i {
+  background: #2f9db6;
+}
+.tl-evolve.is-ready .tl-bond .is-full {
+  background: #fff;
+}
+.tl-evolve.is-selected {
+  --edge: #fff;
+}
+.tl-evolve.is-on {
+  color: var(--evo);
+}
+@keyframes tl-glow {
+  to {
+    filter: brightness(1.18);
+  }
+}
+.tl-end {
+  background: linear-gradient(#fff 0 3px, #e8e6ee 3px calc(100% - 5px), #b9b4c9 calc(100% - 5px));
+  color: var(--ink);
+}
+.tl-end small {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: -2px;
+  color: #c2281a;
+  font-size: 14px;
+  line-height: 14px;
+}
+.tl-end:disabled {
+  opacity: 0.6;
+}
+.is-keeping ~ .tl-bottom .tl-end,
+.tl-end.is-tip {
+  background: linear-gradient(
+    #fff3b8 0 3px,
+    var(--go) 3px calc(100% - 5px),
+    var(--go-dark) calc(100% - 5px)
+  );
+}
+
+@media (min-height: 800px) {
+  .tl-rail {
+    --row: 31px;
+  }
+}
+/* 矮屏（手机浏览器带着工具栏时）：压缩固定高度，把空间留给场景。 */
+@media (max-height: 700px) {
+  .tl-lcd {
+    height: 48px;
+    margin-top: 10px;
+  }
+  .tl-hand {
+    height: calc(var(--ch-m) + 30px);
+    padding-top: 20px;
+  }
+  .tl-evolve,
+  .tl-end {
+    height: 44px;
+    gap: 4px;
+  }
+  .tl-bottom {
+    padding-bottom: 12px;
+  }
+  .tl-rail {
+    --row: 26px;
+  }
+}
+/* 很矮的屏幕（如 320×568）：再压一档，仍保证一屏内能出牌和结束回合。 */
+@media (max-height: 600px) {
+  .tl-top {
+    padding-top: calc(5px + env(safe-area-inset-top));
+  }
+  .tl-foes {
+    top: calc(44px + env(safe-area-inset-top));
+    bottom: 54px;
+  }
+  .tl-ally {
+    padding-bottom: 7px;
+  }
+  .tl-plate {
+    gap: 4px;
+    font-size: 12px;
+    line-height: 14px;
+  }
+  .tl-rail {
+    --row: 23px;
+    gap: 2px;
+    padding-block: 5px 6px;
+  }
+  .tl-row-next {
+    height: 16px;
+  }
+  .tl-lcd {
+    margin-top: 8px;
+  }
+  .tl-hand {
+    height: calc(var(--ch-m) + 26px);
+    padding-top: 18px;
+  }
+  .tl-evolve,
+  .tl-end {
+    height: 40px;
+  }
+  .tl-bottom {
+    padding-bottom: 9px;
+  }
+}

@@ -1,0 +1,77 @@
+// 结算回放：规则层一次算完整个行动，这里把经过逐条播给玩家看，先后与因果才看得清。
+import { useCallback, useEffect, useState } from 'react';
+import type { Action, Battle, BattleEvent, EventKind } from '../game/types';
+
+export interface Frame {
+  event: BattleEvent;
+  /** 这件事刚发生时的战斗状态。 */
+  battle: Battle;
+}
+export interface Replay {
+  id: number;
+  action: Action;
+  /** 行动之前的战斗状态。 */
+  before: Battle;
+  frames: Frame[];
+}
+
+/** 出牌后先停这么久，让牌飞到场上。 */
+const WINDUP = 200;
+const PACE: Record<EventKind, number> = {
+  hit: 340,
+  burn: 340,
+  seal: 160,
+  break: 520,
+  cancel: 380,
+  shift: 380,
+  kill: 480,
+  rage: 480,
+  attack: 480,
+  act: 360,
+  shield: 300,
+  precise: 460,
+  counter: 300,
+  heal: 320,
+  cost: 260,
+  evolve: 1150,
+};
+
+/** 玩家在系统里开启「减弱动态效果」时不逐条播放。 */
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** step 为 -1 时是出牌的起手，等于 frames.length 时播放完毕。 */
+export function useReplay(replay: Replay | null) {
+  const [state, setState] = useState({ id: 0, step: -1 });
+  const total = replay?.frames.length ?? 0;
+  const id = replay?.id ?? 0;
+  const step = !replay ? 0 : state.id === id ? state.step : -1;
+  const playing = !!replay && step < total;
+
+  useEffect(() => {
+    if (!playing || !replay) return;
+    const current = replay.frames[step]?.event;
+    const following = replay.frames[step + 1]?.event;
+    const wait =
+      step < 0
+        ? replay.action.type === 'play'
+          ? WINDUP
+          : 0
+        : // 连续命中同一个敌人时加快节奏。
+          current!.kind === 'hit' && following?.kind === 'hit' && following.enemy === current!.enemy
+          ? 170
+          : PACE[current!.kind];
+    const timer = setTimeout(() => setState({ id, step: step + 1 }), wait);
+    return () => clearTimeout(timer);
+  }, [replay, id, step, playing]);
+
+  const skip = useCallback(() => setState({ id, step: total }), [id, total]);
+  return {
+    step,
+    playing,
+    /** 正在发生的一件事；没有在播放时为 null。 */
+    frame: playing && step >= 0 ? replay!.frames[step] : null,
+    /** 播放期间显示的战斗状态。 */
+    shown: playing ? (replay!.frames[step]?.battle ?? replay!.before) : null,
+    skip,
+  };
+}

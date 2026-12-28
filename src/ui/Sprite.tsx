@@ -7,13 +7,32 @@ const bank: Record<string, { frames: number; duration: number; box: number[] }> 
 /**
  * 数码兽待机动画：从 public/sprites 的横向序列帧里按帧数循环播放。
  * 按实际画面缩放到 size 见方，脚底对齐；zoom 限制放大倍数，让小体型的看起来仍然较小。
+ * 立绘原本都朝左，flip 让搭档转过来面对敌人。
  */
-export function Sprite({ id, size, zoom = 1.3 }: { id: string; size: number; zoom?: number }) {
+export function Sprite({
+  id,
+  size,
+  zoom = 1.3,
+  flip = false,
+}: {
+  id: string;
+  size: number;
+  zoom?: number;
+  flip?: boolean;
+}) {
   const s = bank[id] ?? bank.guilmon;
   const [left, top, right, bottom] = s.box;
   const width = right - left;
   const height = bottom - top;
-  const scale = Math.min(size / width, size / height, zoom);
+  // 让一个画面像素正好占整数个屏幕像素，放大后才均匀；屏幕密度不够高时允许半个，免得大小差太多。
+  const dense = window.devicePixelRatio || 1;
+  const step = dense < 3 ? dense * 2 : dense;
+  const fit = Math.min(size / width, size / height, zoom) * step;
+  // 两档里取比例更接近的一档，最多比画框大四分之一。
+  const smaller = Math.max(1, Math.floor(fit));
+  const larger = Math.ceil(fit);
+  const grow = larger / fit;
+  const scale = (grow <= Math.min(1.25, fit / smaller) ? larger : smaller) / step;
   // 只画实际画面：整帧四周的透明边会撑宽页面。
   const style = {
     width,
@@ -26,7 +45,11 @@ export function Sprite({ id, size, zoom = 1.3 }: { id: string; size: number; zoo
     backgroundImage: `url("${import.meta.env.BASE_URL}sprites/${id}-sheet.png")`,
   } as CSSProperties;
   return (
-    <span className="sprite-wrap" style={{ width: size, height: size }} aria-hidden="true">
+    <span
+      className={`sprite-wrap${flip ? ' is-flipped' : ''}`}
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
       <span className="sprite" style={style} />
     </span>
   );

@@ -229,6 +229,10 @@ export type PartIcon =
 export interface Part {
   icon: PartIcon;
   text: string;
+  /** 同一段文字拆开的写法：数字放大，前后缀用小字。 */
+  pre: string;
+  value: string;
+  post: string;
 }
 
 /** 随战况成长的首段伤害；目标不唯一时，取决于目标的部分无法确定。 */
@@ -248,38 +252,58 @@ function currentBonus(e: Effect, b: Battle) {
 /** 卡面摘要：只有图标和数字。给出战斗状态时，随战况成长的伤害直接显示当前值。 */
 export function summarize(e: Effect, b?: Battle): Part[] {
   const parts: Part[] = [];
-  const add = (on: unknown, icon: PartIcon, text: string | number) =>
-    on && parts.push({ icon, text: `${text}` });
+  const add = (on: unknown, icon: PartIcon, value: string | number, pre = '', post = '') =>
+    on && parts.push({ icon, pre, value: `${value}`, post, text: `${pre}${value}${post}` });
   if (e.damage) {
     const bonus = b ? currentBonus(e, b) : { total: 0, exact: false };
     const byTarget = e.detonate || e.burnDamage || e.delayDamage || e.burningBonus;
     const bySelf = e.blockDamage || e.parryDamage || e.preciseDamage || e.firedDamage;
     const open = (byTarget && !bonus.exact) || (bySelf && !b);
     const each = (e.damage + (b?.rally ?? 0) + bonus.total) * (b?.counter ? 2 : 1);
-    add(true, 'damage', `${e.all ? '全' : ''}${each}${times(e.hits)}${open ? '＋' : ''}`);
+    add(true, 'damage', each, e.all ? '全' : '', `${times(e.hits)}${open ? '＋' : ''}`);
   }
   const grows = e.burnShield || e.sealShield || e.delayShield || e.devour ? '＋' : '';
-  add(e.shield, 'shield', `${e.shield}${grows}`);
-  add(e.counter, 'counter', '×2');
-  add(e.riposte, 'counter', `${e.riposte}`);
-  add(e.burn, 'burn', `${e.burn}`);
-  add(e.burnDouble, 'burn', '×2');
-  add(e.seal, 'seal', `${e.seal}${times(e.sealSpan)}`);
-  add(e.sealBoost, 'seal', `＋${e.sealBoost}`);
-  add(e.release, 'seal', `×${e.release}`);
-  add(e.delay, 'delay', `${(e.delay ?? 0) > 0 ? '＋' : '－'}${Math.abs(e.delay ?? 0)}`);
-  add(e.sealDelay, 'delay', `＋${e.sealDelay}`);
-  add((e.impact ?? 1) > 1, 'impact', `${e.impact}`);
-  add(e.rally, 'boost', `＋${e.rally}`);
-  add(e.haste, 'haste', `－${e.haste}`);
-  add(e.heal, 'heal', `＋${e.heal}`);
-  add(e.bond, 'bond', `＋${e.bond}`);
-  add(e.cost, 'cost', `－${e.cost}`);
+  add(e.shield, 'shield', e.shield!, '', grows);
+  add(e.counter, 'counter', 2, '×');
+  add(e.riposte, 'counter', e.riposte!);
+  add(e.burn, 'burn', e.burn!);
+  add(e.burnDouble, 'burn', 2, '×');
+  add(e.seal, 'seal', e.seal!, '', times(e.sealSpan));
+  add(e.sealBoost, 'seal', e.sealBoost!, '＋');
+  add(e.release, 'seal', e.release!, '×');
+  add(e.delay, 'delay', Math.abs(e.delay ?? 0), (e.delay ?? 0) > 0 ? '＋' : '－');
+  add(e.sealDelay, 'delay', e.sealDelay!, '＋');
+  add((e.impact ?? 1) > 1, 'impact', e.impact!);
+  add(e.rally, 'boost', e.rally!, '＋');
+  add(e.haste, 'haste', e.haste!, '－');
+  add(e.heal, 'heal', e.heal!, '＋');
+  add(e.bond, 'bond', e.bond!, '＋');
+  add(e.cost, 'cost', e.cost!, '－');
   return parts;
 }
 
 export const actionDamage = (e: Enemy, a: EnemyActionDef) =>
   a.damage ? `${a.damage + e.strength}${times(a.hits)}` : '';
+
+/** 接下来最早的一次敌方攻击；没有攻击时为 null。 */
+export function nextThreat(b: Battle) {
+  let next: { enemy: number; action: EnemyAction } | null = null;
+  b.enemies.forEach((e, enemy) => {
+    if (e.hp <= 0) return;
+    for (const action of e.actions)
+      if (action.damage && action.state === 'pending' && (!next || action.at < next.action.at))
+        next = { enemy, action };
+  });
+  return next as { enemy: number; action: EnemyAction } | null;
+}
+
+/** 预览里每次敌方攻击实际造成的失血，键为「敌人下标-行动下标」；0 表示被完全挡下。 */
+export const attackResults = (preview: Preview | null) =>
+  new Map(
+    preview?.events
+      .filter((event) => event.kind === 'attack')
+      .map((event) => [`${event.enemy}-${event.action}`, event.player ?? 0]),
+  );
 
 /** 点开时间轴上的敌方行动时显示的一行说明。 */
 export function describeEnemyAction(e: Enemy, a: EnemyAction) {
@@ -290,5 +314,55 @@ export function describeEnemyAction(e: Enemy, a: EnemyAction) {
   if (a.guardAllies) parts.push('替同伴承伤');
   if (a.swift) parts.push('迅：先于同时刻的牌');
   const state = a.state === 'done' ? '（已结算）' : a.state === 'cancelled' ? '（已取消）' : '';
-  return `时刻 ${a.at}「${a.name}」${state} ${parts.join('，')}`;
+  return `${a.name}${state} ${parts.join('，')}`;
+}
+
+/** 一张手牌现在打出去会出现的关键结果，提示在卡面上，不必逐张点开试。 */
+export function cardHint(b: Battle, uid: number, target: number | null) {
+  const choice = describeSelection(b, { kind: 'card', uid });
+  if (!choice?.playable) return null;
+  const aim = target !== null && choice.targets?.includes(target) ? target : choice.targets?.[0];
+  const at = choice.needsTick ? defaultTick(b, choice.effect!, choice.landing) : undefined;
+  const events = previewAction(b, toAction({ kind: 'card', uid }, aim, at))?.events ?? [];
+  // 只算这张牌自己带来的结果，途中符印和灼烧造成的不算。
+  const kinds = new Set(events.map((event) => event.kind));
+  const before = b.enemies.filter((e) => e.hp > 0).length;
+  if (kinds.has('kill') && choice.effect?.damage && before > 0) return '击败';
+  if (kinds.has('break') && choice.effect?.damage) return '破绽';
+  if (kinds.has('precise')) return '精准';
+  return null;
+}
+
+export interface Tip {
+  text: string;
+  /** 建议点哪里。 */
+  at: 'card' | 'evolve' | 'end';
+  /** 建议点的手牌。 */
+  uid?: number;
+}
+/** 第一次战斗时的指引：每次只说一件事，指着该点的那张牌。 */
+export function coach(b: Battle): Tip {
+  if (b.cursor === 0 && canEvolve(b)) return { at: 'evolve', text: '羁绊够了，进化！' };
+  const play = (uid: number, text: string): Tip => ({ at: 'card', uid, text });
+  const cards = b.hand
+    .map((card) => ({
+      uid: card.uid,
+      choice: describeSelection(b, { kind: 'card', uid: card.uid })!,
+    }))
+    .filter(({ choice }) => choice.playable && choice.effect);
+  const threat = nextThreat(b);
+  const guards = cards.filter(({ choice }) => choice.effect!.shield && choice.time > 0);
+  const strikes = cards
+    .filter(({ choice }) => choice.effect!.damage || choice.effect!.seal)
+    .sort((x, y) => (y.choice.effect!.damage ?? 0) - (x.choice.effect!.damage ?? 0));
+  if (threat) {
+    const exact = guards.find(({ choice }) => choice.landing === threat.action.at);
+    if (exact) return play(exact.uid, '格数正好，能挡住这一下');
+    const quick = strikes.find(({ choice }) => choice.landing < threat.action.at);
+    if (quick) return play(quick.uid, '它出手前还有空，先进攻');
+    const early = guards.find(({ choice }) => choice.landing < threat.action.at);
+    if (early) return play(early.uid, '先把护盾架起来');
+  }
+  if (strikes.length) return play(strikes[0].uid, threat ? '换一次伤害' : '它不会再攻击，进攻');
+  return { at: 'end', text: '这回合够了，结束回合' };
 }

@@ -1,0 +1,249 @@
+// 刷卡轨道：六格时间。上面是敌人会在哪一刻做什么，下面是你花掉的时间与符印。
+// 黄色方块就是时间，和卡面左上角的方块一一对应。
+import type { CSSProperties } from 'react';
+import { ROUND_TICKS, STEP_RATE } from '../game/battle';
+import type { Battle, Enemy, EnemyAction, Seal } from '../game/types';
+import { Head } from './Card';
+import { Icon } from './icons';
+import type { IconName } from './icons';
+import { actionDamage, actsAt, describeEnemyAction, nextDamageAt } from './view';
+import type { Choice } from './view';
+
+const TICKS = Array.from({ length: ROUND_TICKS }, (_, i) => i + 1);
+
+/** 本回合打出过的牌占了哪几格。只用于显示，刷新页面后不保留。 */
+export interface Trail {
+  from: number;
+  to: number;
+  icon: IconName;
+}
+
+const actionIcon = (action: EnemyAction): IconName =>
+  action.damage ? 'sword' : action.shield || action.guardAllies ? 'shield' : 'up';
+
+function Token({
+  enemy,
+  action,
+  next,
+  lost,
+  urgent,
+  active,
+  onTap,
+}: {
+  enemy: Enemy;
+  action: EnemyAction;
+  /** 选中的牌打出后，这个行动会变成什么样。 */
+  next?: EnemyAction;
+  /** 选中的牌打出后，这次攻击会让你失去的生命；还轮不到它时为 undefined。 */
+  lost?: number;
+  urgent: boolean;
+  active: boolean;
+  onTap: () => void;
+}) {
+  // 被推出时间轴的行动直接消失；预览里会消失或被打断的先划掉。
+  if (action.at > ROUND_TICKS) return null;
+  const pending = action.state === 'pending';
+  const cancelled = action.state === 'cancelled' || (pending && next?.state === 'cancelled');
+  const at = pending && next && !cancelled ? next.at : action.at;
+  const moved = at !== action.at;
+  const from = (moved ? next!.chargeFrom : action.chargeFrom) ?? at;
+  const span = at - from + 1;
+  const state = cancelled
+    ? 'is-cancelled'
+    : !pending
+      ? 'is-done'
+      : lost === undefined
+        ? ''
+        : lost
+          ? 'is-hurt'
+          : 'is-blocked';
+  return (
+    <button
+      type="button"
+      className={`tl-token ${action.damage ? 'is-attack' : 'is-buff'} ${state}${span > 1 ? ' is-charge' : ''}${moved ? ' is-moved' : ''}${urgent ? ' is-urgent' : ''}${active ? ' is-active' : ''}`}
+      style={{ gridColumn: `${from + 1} / span ${span}`, '--span': span } as CSSProperties}
+      onClick={onTap}
+      aria-label={`${enemy.def.name} 时刻 ${action.at} ${describeEnemyAction(enemy, action)}`}
+    >
+      <span>
+        {state === 'is-blocked' ? (
+          <>
+            <Icon name="shield" />挡
+          </>
+        ) : (
+          <>
+            <Icon name={actionIcon(action)} />
+            {action.damage
+              ? state === 'is-hurt'
+                ? `－${lost}`
+                : actionDamage(enemy, action)
+              : action.shield || (action.strength ? `＋${action.strength}` : '')}
+          </>
+        )}
+        {action.swift && <sup>迅</sup>}
+      </span>
+    </button>
+  );
+}
+
+/** 某一格里的符印，数字是会造成的伤害；那一刻有敌人行动时发亮，伤害已按踩中翻倍。 */
+function SealMark({ seals, stepped, ghost }: { seals: Seal[]; stepped: boolean; ghost: boolean }) {
+  const power = seals.reduce((total, seal) => total + seal.power, 0);
+  return (
+    <b className={`tl-seal${stepped ? ' is-stepped' : ''}${ghost ? ' is-ghost' : ''}`}>
+      {stepped ? power * STEP_RATE : power}
+      {seals.some((seal) => seal.delay) && '»'}
+    </b>
+  );
+}
+
+export function Rail({
+  battle: b,
+  form,
+  choice,
+  choiceIcon,
+  after,
+  results,
+  planned,
+  pickedTick,
+  trail,
+  active,
+  onInspect,
+  onPickTick,
+}: {
+  battle: Battle;
+  form: string;
+  choice: Choice | null;
+  choiceIcon: IconName;
+  /** 选中的牌打出后的战斗状态。 */
+  after: Battle | null;
+  /** 选中的牌打出后，途中每次攻击造成的失血。 */
+  results: Map<string, number>;
+  /** 选中的牌将要放下的符印。 */
+  planned: Seal[];
+  /** 正在挑选符印时刻时为当前选中的时刻。 */
+  pickedTick?: number;
+  trail: Trail[];
+  active: { enemy: number; action?: number } | null;
+  onInspect: (enemy: number, action: number) => void;
+  onPickTick: (at: number) => void;
+}) {
+  const landing = choice?.landing ?? b.cursor;
+  const upcoming = b.enemies
+    .filter((e) => e.hp > 0)
+    .flatMap((e) => e.actions.filter((a) => a.state === 'pending' && a.damage).map((a) => a.at));
+  const soonest = Math.min(...upcoming);
+  /** 某一格的符印；将要放下的与已有的合并显示，虚线表示还没放。 */
+  const marks = (round: number, at: number) => {
+    const here = (seal: Seal) => seal.round === round && seal.at === at;
+    const coming = planned.filter(here);
+    const seals = [...b.seals.filter(here), ...coming];
+    if (!seals.length) return null;
+    return <SealMark seals={seals} stepped={actsAt(b, round, at)} ghost={coming.length > 0} />;
+  };
+  return (
+    <section className="tl-rail" aria-label="时间轴" style={{ '--at': b.cursor } as CSSProperties}>
+      {b.enemies.map((enemy, index) =>
+        enemy.hp > 0 ? (
+          <div key={index} className="tl-row-foe">
+            <Head id={enemy.def.id} />
+            {TICKS.map((tick) => (
+              <i
+                key={tick}
+                className={tick <= b.cursor ? 'is-past' : ''}
+                style={{ gridColumn: tick + 1 }}
+              />
+            ))}
+            {enemy.actions.map((action, actionIndex) => (
+              <Token
+                key={actionIndex}
+                enemy={enemy}
+                action={action}
+                next={after?.enemies[index].actions[actionIndex]}
+                lost={results.get(`${index}-${actionIndex}`)}
+                urgent={!choice && action.at === soonest && action.state === 'pending'}
+                active={active?.enemy === index && active.action === actionIndex}
+                onTap={() => onInspect(index, actionIndex)}
+              />
+            ))}
+          </div>
+        ) : null,
+      )}
+      <div className="tl-row-you">
+        <Head id={form} />
+        {TICKS.map((tick) => (
+          <i
+            key={tick}
+            className={tick <= b.cursor ? 'is-used' : ''}
+            style={{ gridColumn: tick + 1 }}
+          >
+            {tick}
+          </i>
+        ))}
+        {trail
+          .filter((play) => play.to <= b.cursor)
+          .map((play) => (
+            <span
+              key={play.from}
+              className="tl-played"
+              style={{ gridColumn: `${play.from + 1} / ${play.to + 2}` }}
+            >
+              <Icon name={play.icon} />
+            </span>
+          ))}
+        {choice && choice.time > 0 && landing <= ROUND_TICKS && (
+          <span
+            key={`${b.cursor}-${landing}`}
+            className={`tl-swipe${choice.playable ? '' : ' is-blocked'}`}
+            style={{ gridColumn: `${b.cursor + 2} / span ${choice.time}` }}
+          >
+            {Array.from({ length: choice.time }, (_, i) => (
+              <b key={i}>{i === choice.time - 1 && <Icon name={choiceIcon} size={14} />}</b>
+            ))}
+          </span>
+        )}
+        {TICKS.map((tick) => (
+          <span key={tick} className="tl-mark" style={{ gridColumn: tick + 1 }}>
+            {marks(b.round, tick)}
+          </span>
+        ))}
+      </div>
+      {b.partner === 'renamon' && (
+        <div className="tl-row-next">
+          <span>下轮</span>
+          {TICKS.map((tick) => {
+            const damage = nextDamageAt(b, tick);
+            const seal = marks(b.round + 1, tick);
+            return (
+              <i key={tick} style={{ gridColumn: tick + 1 }}>
+                {damage > 0 ? (
+                  <b>{damage}</b>
+                ) : (
+                  !seal && actsAt(b, b.round + 1, tick) && <small>·</small>
+                )}
+                {seal}
+              </i>
+            );
+          })}
+        </div>
+      )}
+      <span className="tl-playhead" aria-hidden="true" />
+      {pickedTick !== undefined && (
+        <div className="tl-pick" role="group" aria-label="符印放在哪一刻">
+          {TICKS.map((tick) => (
+            <button
+              key={tick}
+              type="button"
+              data-tick={tick}
+              className={tick === pickedTick ? 'is-on' : ''}
+              style={{ gridColumn: tick + 1 }}
+              aria-label={`${tick <= landing ? '下回合' : ''}时刻 ${tick}`}
+              aria-pressed={tick === pickedTick}
+              onClick={() => onPickTick(tick)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

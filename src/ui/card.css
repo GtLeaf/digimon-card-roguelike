@@ -1,0 +1,310 @@
+/* 卡牌：白色卡纸是画面里最亮的东西。左上角的黄块是耗时，图案底色与纹理区分种类。 */
+.tl-app {
+  --cw-m: min(82px, 17.2 * var(--u));
+  --ch-m: 132px;
+}
+.tl-card {
+  --cw: var(--cw-m);
+  --ch: var(--ch-m);
+  --art: 62px;
+  --zoom: 1;
+  --name: 14px;
+  --main: 24px;
+  --lift: 0 6px 0 rgb(0 0 0 / 0.25);
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--cw);
+  height: var(--ch);
+  background: var(--paper);
+  color: var(--ink);
+}
+.tl-card.is-l {
+  --cw: min(116px, 29 * var(--u));
+  --ch: 168px;
+  --art: 88px;
+  --zoom: 1.3333;
+  --name: 16px;
+}
+.tl-card.is-s {
+  --cw: 100%;
+  --ch: 82px;
+  --art: 42px;
+  --zoom: 0.6667;
+  --name: 12px;
+  --main: 16px;
+  --lift: 0 3px 0 rgb(0 0 0 / 0.25);
+}
+.tl-card-face {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 3px;
+}
+.tl-card.is-evolved .tl-card-face {
+  animation: tl-flip 0.3s steps(6) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes tl-flip {
+  from {
+    transform: perspective(300px) rotateY(90deg);
+  }
+}
+.tl-card-art {
+  position: relative;
+  flex: none;
+  height: var(--art);
+  overflow: hidden;
+}
+.tl-card-art > i {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%) scale(var(--zoom));
+  transform-origin: 50% 0;
+  image-rendering: pixelated;
+}
+.tl-card.is-attack .tl-card-art {
+  background: repeating-linear-gradient(115deg, var(--attack) 0 9px, var(--attack-2) 9px 18px);
+}
+.tl-card.is-guard .tl-card-art {
+  background: repeating-linear-gradient(var(--guard) 0 8px, var(--guard-2) 8px 16px);
+}
+.tl-card.is-skill .tl-card-art {
+  background: repeating-conic-gradient(var(--skill) 0 25%, var(--skill-2) 0 50%) 0 0 / 16px 16px;
+}
+/* 进化面：同色的放射光，外框变青。 */
+.tl-card.is-evolved {
+  --edge: var(--evo);
+  background: #e6fbff;
+}
+.tl-card.is-evolved.is-attack .tl-card-art {
+  background: repeating-conic-gradient(from 6deg at 50% 65%, #ff8a3c 0 11deg, #ee4d2b 11deg 22deg);
+}
+.tl-card.is-evolved.is-guard .tl-card-art {
+  background: repeating-conic-gradient(from 6deg at 50% 65%, #58b4ff 0 11deg, #2f86e4 11deg 22deg);
+}
+.tl-card.is-evolved.is-skill .tl-card-art {
+  background: repeating-conic-gradient(from 6deg at 50% 65%, #46d7a0 0 11deg, #25a878 11deg 22deg);
+}
+.tl-card-art .tl-pips {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+}
+.tl-card-art .tl-icon-star {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  color: var(--go);
+  filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink))
+    drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink));
+}
+.tl-card strong {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: var(--name);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.tl-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+.tl-part.is-damage,
+.tl-part.is-cost {
+  color: #cf3018;
+}
+.tl-part.is-shield {
+  color: #1c62b4;
+}
+.tl-part.is-burn {
+  color: #c85a06;
+}
+.tl-part.is-seal,
+.tl-part.is-delay {
+  color: #7338c4;
+}
+.tl-part.is-heal,
+.tl-part.is-boost,
+.tl-part.is-bond {
+  color: #13754f;
+}
+.tl-part.is-haste,
+.tl-part.is-counter,
+.tl-part.is-impact {
+  color: #8a5a00;
+}
+.tl-card-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 0;
+}
+.tl-card-main b {
+  font-size: var(--main);
+  line-height: 1;
+}
+.tl-card-main small {
+  font-size: 12px;
+}
+.is-crowded .tl-card-main .tl-icon {
+  width: 12px;
+  height: 12px;
+}
+.tl-card-main.is-long b,
+.is-crowded .tl-card-main.is-wide b {
+  font-size: calc(var(--main) * 0.7);
+}
+.tl-card-more {
+  display: flex;
+  flex: none;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 14px;
+}
+.tl-card-more small {
+  font-size: 12px;
+}
+.tl-card.is-s .tl-card-more {
+  display: none;
+}
+.tl-card.is-s .tl-card-main .tl-icon {
+  width: 12px;
+  height: 12px;
+}
+.tl-card.is-dim {
+  filter: brightness(0.62) saturate(0.55);
+}
+.tl-card.is-selected {
+  --edge: var(--go);
+  --lift: 0 0 0 4px var(--ink), 0 10px 0 2px rgb(0 0 0 / 0.35);
+}
+.tl-card-tag,
+.tl-card-count {
+  position: absolute;
+  padding: 0 4px;
+  background: var(--go);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 16px;
+  box-shadow:
+    0 -2px 0 var(--ink),
+    0 2px 0 var(--ink),
+    -2px 0 0 var(--ink),
+    2px 0 0 var(--ink);
+}
+/* 牌叠在一起时只露出左边，所以标签靠左。 */
+.tl-card-tag {
+  top: -11px;
+  left: 5px;
+}
+/* 放在图案的角上，不挡数字。 */
+.tl-card-count {
+  top: calc(var(--art) - 13px);
+  right: 3px;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
+}
+
+/* 耗时：一格一块。 */
+.tl-pips {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+  padding: 1px;
+}
+.tl-pips i {
+  width: 8px;
+  height: 8px;
+  background: var(--go);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    inset 0 -2px 0 var(--go-dark);
+}
+.tl-pips .tl-icon {
+  background: var(--go);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.tl-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px 8px;
+  padding: 2px;
+}
+.tl-card-text {
+  font-size: 14px;
+  line-height: 18px;
+}
+.tl-card-text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 22px;
+}
+.tl-card-text .is-evolved {
+  color: var(--evo);
+}
+.tl-card-text .tl-icon-spark {
+  display: inline;
+  vertical-align: -1px;
+}
+
+@media (max-width: 340px) {
+  .tl-card.is-s {
+    --main: 14px;
+  }
+}
+@media (min-height: 800px) {
+  .tl-app {
+    --ch-m: 140px;
+  }
+  .tl-card.is-m {
+    --art: 66px;
+  }
+}
+@media (max-height: 700px) {
+  .tl-app {
+    --ch-m: 116px;
+  }
+  .tl-card.is-m {
+    --art: 48px;
+  }
+  .tl-card.is-l {
+    --ch: 134px;
+    --art: 62px;
+    --zoom: 1;
+  }
+}
+@media (max-height: 600px) {
+  .tl-app {
+    --ch-m: 96px;
+  }
+  .tl-card.is-m {
+    --art: 36px;
+    --name: 12px;
+    --main: 20px;
+  }
+  .tl-card.is-m strong {
+    margin-top: 2px;
+    line-height: 14px;
+  }
+  .tl-card.is-l {
+    --ch: 108px;
+    --art: 44px;
+    --name: 14px;
+    --main: 20px;
+  }
+  .tl-card.is-s {
+    --ch: 72px;
+    --art: 34px;
+  }
+}

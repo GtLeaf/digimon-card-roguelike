@@ -1,0 +1,185 @@
+// 玩法说明：每条规则一幅小图加一句话，图里用的就是战斗画面上的部件。
+import type { ReactNode } from 'react';
+import {
+  BOND_CARRY,
+  DELAY_LIMIT,
+  HAND_SIZE,
+  KEEP_LIMIT,
+  PRECISE_BONUS,
+  RULES,
+  STEP_RATE,
+} from '../game/battle';
+import { DECK_SIZE } from '../game/content';
+import type { PartnerId } from '../game/types';
+import { Card, Pips } from './Card';
+import { Icon } from './icons';
+import type { IconName } from './icons';
+
+const CELLS = [1, 2, 3, 4];
+
+/** 一小段时间轴：上排是敌人的行动，下排是牌刷过的格子或放下的符印。 */
+function Lane({
+  foe,
+  moved,
+  card,
+  icon = 'shield',
+  seal,
+}: {
+  foe?: number;
+  /** 行动被推到哪一格。 */
+  moved?: number;
+  card?: number;
+  icon?: IconName;
+  seal?: number;
+}) {
+  return (
+    <div className="tl-rail tl-lane">
+      {foe && (
+        <div className="tl-row-foe">
+          {CELLS.map((cell) => (
+            <i key={cell} style={{ gridColumn: cell }} />
+          ))}
+          {moved && (
+            <span className="tl-token is-attack is-done" style={{ gridColumn: foe }}>
+              <span>
+                <Icon name="sword" />
+              </span>
+            </span>
+          )}
+          <span
+            className={`tl-token is-attack${moved ? ' is-moved' : ''}`}
+            style={{ gridColumn: moved ?? foe }}
+          >
+            <span>
+              <Icon name="sword" />
+            </span>
+          </span>
+        </div>
+      )}
+      {(card || seal) && (
+        <div className="tl-row-you">
+          {CELLS.map((cell) => (
+            <i key={cell} style={{ gridColumn: cell }} />
+          ))}
+          {card && (
+            <span className="tl-swipe" style={{ gridColumn: `1 / span ${card}` }}>
+              {CELLS.slice(0, card).map((cell) => (
+                <b key={cell}>{cell === card && <Icon name={icon} />}</b>
+              ))}
+            </span>
+          )}
+          {seal && (
+            <span className="tl-mark" style={{ gridColumn: seal }}>
+              <b className="tl-seal is-stepped">{8 * STEP_RATE}</b>
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Rule({ name, demo, children }: { name: string; demo: ReactNode; children: ReactNode }) {
+  return (
+    <li>
+      <div className="tl-demo" aria-hidden="true">
+        {demo}
+      </div>
+      <p>
+        <strong>{name}</strong>
+        {children}
+      </p>
+    </li>
+  );
+}
+
+/** 只写通用规则和当前搭档会用到的机制。 */
+export function Help({ partner }: { partner: PartnerId }) {
+  return (
+    <ul className="tl-rules">
+      <Rule
+        name="时间"
+        demo={
+          <>
+            <Pips time={2} />
+            <Lane card={2} icon="sword" />
+          </>
+        }
+      >
+        黄块是耗时，牌在最后一格生效
+      </Rule>
+      <Rule name="精准" demo={<Lane foe={2} card={2} />}>
+        护盾和攻击落在同一格：护盾＋{PRECISE_BONUS}，羁绊＋1
+      </Rule>
+      <Rule
+        name="破绽"
+        demo={
+          <span className="tl-poise">
+            <i className="is-on" />
+            <i className="is-on" />
+            <i />
+            <i />
+            <i />
+          </span>
+        }
+      >
+        打空韧性：打断它的下一个行动，本回合伤害 ×1.5
+      </Rule>
+      <Rule
+        name="进化"
+        demo={
+          <span className="tl-bond">
+            {Array.from({ length: RULES.evolveCost }, (_, i) => (
+              <i key={i} className="is-full" />
+            ))}
+          </span>
+        }
+      >
+        花 {RULES.evolveCost} 格羁绊，整手牌翻面一回合
+      </Rule>
+      {partner === 'guilmon' ? (
+        <Rule
+          name="灼烧"
+          demo={
+            <b className="tl-status is-flame">
+              <Icon name="flame" />3
+            </b>
+          }
+        >
+          敌人每次行动前先受这么多伤害，再减 1
+        </Rule>
+      ) : (
+        <>
+          <Rule name="符印" demo={<Lane foe={3} seal={3} />}>
+            到那一格触发，踩中敌人的行动伤害翻倍
+          </Rule>
+          <Rule name="推迟" demo={<Lane foe={2} moved={4} />}>
+            推出时间轴就取消，每回合最多 {DELAY_LIMIT} 格
+          </Rule>
+        </>
+      )}
+      <Rule
+        name="迅"
+        demo={
+          <span className="tl-token is-attack">
+            <span>
+              <Icon name="sword" />
+              <sup>迅</sup>
+            </span>
+          </span>
+        }
+      >
+        同一格里比你的牌先出手
+      </Rule>
+      <Rule name="回合结束" demo={<Icon name="keep" size={24} />}>
+        留 {KEEP_LIMIT} 张，再抽 {HAND_SIZE} 张，羁绊＋1
+      </Rule>
+      <Rule
+        name="牌组"
+        demo={<Card id={partner === 'guilmon' ? 'claw+' : 'leaf+'} size="s" tabIndex={-1} />}
+      >
+        固定 {DECK_SIZE} 张：新牌换掉旧牌，重复的牌升级。羁绊最多带 {BOND_CARRY} 格到下一场
+      </Rule>
+    </ul>
+  );
+}

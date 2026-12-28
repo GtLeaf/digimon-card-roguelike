@@ -1,0 +1,520 @@
+/* 战斗之外的页面与弹层。场景占满机身以外的高度；屏幕很矮时整页可以滚动。 */
+.tl-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.tl-view {
+  position: relative;
+  display: flex;
+  flex: 1 0 210px;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  overflow: clip;
+}
+.tl-page > .tl-body {
+  gap: 14px;
+  padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
+}
+.tl-page > .tl-body > .tl-lcd {
+  margin: 0;
+}
+.tl-page h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 16px;
+}
+.tl-page .is-tip {
+  color: var(--go);
+}
+/* 一屏放不下时内容在按钮下面滚动，按钮始终看得见。 */
+.tl-page .tl-bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  gap: 14px;
+  margin: -6px -14px calc(-16px - env(safe-area-inset-bottom));
+  padding: 8px 14px calc(16px + env(safe-area-inset-bottom));
+  background: var(--body);
+  box-shadow: inset 0 -4px 0 var(--body-dark);
+}
+.tl-row {
+  display: flex;
+  gap: 14px;
+}
+.tl-row .tl-button,
+.tl-bottom .tl-button {
+  flex: 1;
+}
+
+/* ---------- 标题 ---------- */
+/* 字体一格是 1/12em，描边正好一格宽。 */
+.tl-logo {
+  --px: calc(1em / 12);
+  --line: #1c2f8f;
+  position: relative;
+  z-index: 2;
+  margin: calc(34px + env(safe-area-inset-top)) 0 0;
+  color: #ffb42b;
+  font-size: 84px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    var(--px) 0 var(--line),
+    calc(-1 * var(--px)) 0 var(--line),
+    0 var(--px) var(--line),
+    0 calc(-1 * var(--px)) var(--line),
+    var(--px) var(--px) var(--line),
+    calc(-1 * var(--px)) var(--px) var(--line),
+    var(--px) calc(-1 * var(--px)) var(--line),
+    calc(-1 * var(--px)) calc(-1 * var(--px)) var(--line),
+    0 calc(2 * var(--px)) var(--ink),
+    var(--px) calc(2 * var(--px)) var(--ink),
+    calc(-1 * var(--px)) calc(2 * var(--px)) var(--ink);
+}
+.tl-logo::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#fff2a0 0 25%, #ffd033 25% 50%, #ff9d2e 50% 75%, #ee5f22 75%);
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  content: attr(data-text);
+}
+@media (max-width: 380px), (max-height: 700px) {
+  .tl-logo {
+    font-size: 72px;
+  }
+}
+@media (max-width: 330px), (max-height: 600px) {
+  .tl-logo {
+    margin-top: calc(22px + env(safe-area-inset-top));
+    font-size: 60px;
+  }
+}
+/* 两只数码兽并排站着，选中的亮着。 */
+.tl-duo {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  padding-bottom: 12px;
+}
+.tl-duo button {
+  position: relative;
+  display: flex;
+  flex: 0 0 38%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.tl-duo .tl-plate {
+  align-items: center;
+  gap: 2px;
+}
+.tl-duo .tl-plate strong {
+  font-size: 16px;
+}
+.tl-duo .tl-plate small {
+  font-size: 12px;
+}
+.tl-duo button {
+  justify-content: flex-end;
+}
+.tl-duo button:not(.is-selected) .tl-figure > span {
+  filter: brightness(0.34) saturate(0.6);
+}
+.tl-duo button:not(.is-selected) .tl-plate {
+  opacity: 0.7;
+}
+.tl-duo .is-selected {
+  z-index: 1;
+  flex-basis: 62%;
+}
+.tl-duo .is-selected .tl-figure {
+  animation: tl-step 0.2s steps(4);
+}
+.tl-duo .is-selected strong {
+  color: var(--go);
+}
+@keyframes tl-step {
+  from {
+    transform: translateY(-14px) scale(0.86);
+  }
+}
+.tl-button.is-big {
+  min-height: 60px;
+  font-size: 24px;
+}
+.tl-foot {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  min-height: 14px;
+  font-size: 12px;
+  line-height: 14px;
+  opacity: 0.8;
+}
+
+/* ---------- 途中 ---------- */
+.tl-ahead {
+  position: absolute;
+  top: calc(52px + env(safe-area-inset-top));
+  right: 12px;
+  bottom: 62px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.tl-page .tl-ally .tl-plate-name em {
+  color: #a4f3ae;
+}
+.tl-lcd.is-tall {
+  align-items: flex-start;
+  height: 112px;
+  padding: 9px 10px;
+  overflow-y: auto;
+}
+.tl-offers {
+  display: flex;
+  justify-content: space-evenly;
+  padding: 10px 0 4px;
+}
+.tl-offers .is-selected {
+  transform: translateY(-8px);
+}
+.tl-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.tl-option {
+  --edge: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 6px;
+  background: #2c253b;
+  color: #d5cfe3;
+  font-size: 16px;
+  line-height: 18px;
+  box-shadow:
+    0 -2px 0 var(--edge),
+    0 2px 0 var(--edge),
+    -2px 0 0 var(--edge),
+    2px 0 0 var(--edge);
+}
+.tl-option.is-selected {
+  --edge: var(--go);
+  background: #4a3f63;
+  color: #fff;
+}
+.tl-option .tl-icon-tent,
+.tl-option .tl-icon-train {
+  color: #ffb14a;
+}
+.tl-option .tl-icon-heart {
+  color: #ff8b79;
+}
+.tl-option .tl-icon-star {
+  color: var(--go);
+}
+.tl-options small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 14px;
+}
+.tl-options small .tl-icon-star {
+  margin-left: 8px;
+}
+
+/* 营地是夜里：压暗场景，只有篝火周围是亮的。 */
+.tl-view.is-night {
+  background:
+    radial-gradient(
+      circle at 50% calc(100% - 74px),
+      rgb(255 150 50 / 0.5),
+      rgb(255 120 40 / 0.12) 34%,
+      transparent 58%
+    ),
+    linear-gradient(rgb(12 12 44 / 0.72), rgb(12 12 44 / 0.45)),
+    var(--place) 50% 100% / cover no-repeat;
+}
+/* 首领等在远处的黑暗里。 */
+.is-night .tl-ahead {
+  bottom: 36%;
+  filter: brightness(0.3);
+}
+.tl-fire {
+  position: absolute;
+  bottom: 66px;
+  left: 50%;
+  margin-left: -36px;
+}
+.tl-fire g {
+  visibility: hidden;
+  animation: tl-fire 0.54s steps(1) infinite;
+}
+.tl-fire g:nth-of-type(2) {
+  animation-delay: 0.18s;
+}
+.tl-fire g:nth-of-type(3) {
+  animation-delay: 0.36s;
+}
+@keyframes tl-fire {
+  0% {
+    visibility: visible;
+  }
+  33.4% {
+    visibility: hidden;
+  }
+}
+
+/* ---------- 结算 ---------- */
+.is-won .tl-figure,
+.is-lost .tl-figure {
+  position: absolute;
+  bottom: 18px;
+}
+.tl-view .tl-outcome {
+  top: calc(26px + env(safe-area-inset-top));
+  margin: 0;
+}
+.tl-view.is-lost .tl-outcome {
+  font-size: 48px;
+}
+.tl-view.is-lost .tl-figure > span {
+  filter: brightness(0.6) saturate(0.4);
+}
+.tl-records {
+  width: 100%;
+  border-collapse: collapse;
+  background: #0f0c17;
+  box-shadow:
+    inset 0 3px 0 #000,
+    0 2px 0 var(--body-light);
+  text-align: right;
+}
+.tl-records th {
+  padding: 10px 0 4px;
+  color: #a79fbd;
+  font-size: 12px;
+  font-weight: 400;
+}
+.tl-records td {
+  padding: 4px 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+.tl-records :first-child:is(th, td) {
+  padding-left: 10px;
+  text-align: left;
+}
+.tl-records :last-child:is(th, td) {
+  padding-right: 14px;
+}
+.tl-records .is-lost td {
+  color: #ff9a8c;
+}
+
+/* ---------- 弹层 ---------- */
+.tl-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(15 12 23 / 0.72);
+}
+.tl-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  background: #241d33;
+  box-shadow: 0 -3px 0 var(--body-light);
+  animation: tl-rise 0.18s steps(5);
+}
+@keyframes tl-rise {
+  from {
+    transform: translateY(40%);
+  }
+}
+.tl-sheet > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px 11px;
+  background: var(--body);
+  box-shadow: inset 0 -4px 0 var(--body-dark);
+  font-size: 16px;
+}
+.tl-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.tl-sheet .tl-lcd {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
+  margin: 0;
+}
+.tl-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tl-settings .tl-muted {
+  color: #a79fbd;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* 玩法：左边一幅小图，右边一句话。 */
+.tl-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tl-rules li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tl-rules p {
+  flex: 1;
+  color: #d5cfe3;
+  line-height: 18px;
+}
+.tl-rules p strong {
+  display: block;
+  color: var(--go);
+}
+.tl-demo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 128px;
+  min-height: 60px;
+  background: #0f0c17;
+}
+.tl-lane.tl-rail {
+  --row: 20px;
+  width: 104px;
+  padding: 4px;
+  background: none;
+}
+.tl-demo .tl-pips + .tl-lane.tl-rail {
+  width: 88px;
+}
+.tl-lane.tl-rail > div {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tl-demo .tl-poise {
+  width: 90px;
+}
+.tl-demo > .tl-token {
+  --row: 26px;
+  --span: 1;
+  width: 44px;
+}
+.tl-demo > .tl-card {
+  --cw: 58px;
+  margin: 6px 0;
+}
+
+.tl-notice {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 10px;
+  background: var(--ink);
+}
+.tl-notice > div {
+  display: flex;
+  gap: 12px;
+}
+.tl-notice .tl-button {
+  min-height: 36px;
+}
+.tl-recover {
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+  font-size: 16px;
+  text-align: center;
+}
+.tl-warning {
+  padding: 8px 12px;
+  background: #7b1d13;
+  text-align: center;
+}
+
+@media (max-height: 700px) {
+  .tl-view {
+    flex-basis: 116px;
+  }
+  .tl-view.is-won,
+  .tl-view.is-lost {
+    flex-basis: 170px;
+  }
+  .tl-page > .tl-body {
+    gap: 11px;
+    padding-top: 13px;
+  }
+  .tl-page .tl-bottom {
+    padding-bottom: calc(13px + env(safe-area-inset-bottom));
+  }
+  .tl-lcd.is-tall {
+    height: 88px;
+    padding-block: 7px;
+  }
+  .tl-lcd .tl-card-text {
+    line-height: 16px;
+  }
+  .tl-lcd .tl-card-text strong {
+    line-height: 18px;
+  }
+  .tl-button.is-big {
+    min-height: 52px;
+  }
+}
+@media (max-height: 600px) {
+  .tl-view {
+    flex-basis: 98px;
+  }
+  .tl-page > .tl-body {
+    gap: 9px;
+    padding-top: 11px;
+  }
+  .tl-page .tl-bottom {
+    padding-bottom: calc(11px + env(safe-area-inset-bottom));
+  }
+  .tl-lcd.is-tall {
+    height: 76px;
+  }
+  .tl-lcd .tl-card-text {
+    font-size: 12px;
+    line-height: 14px;
+  }
+  .tl-page .tl-button:not(.is-big, .tl-options *) {
+    min-height: 40px;
+  }
+}

@@ -1,6 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { applyAction, cloneBattle, ROUND_TICKS } from '../src/game/battle';
+import {
+  applyAction,
+  cloneBattle,
+  defaultKeep,
+  legalActions,
+  ROUND_TICKS,
+} from '../src/game/battle';
+import type { Action } from '../src/game/types';
 import {
   cardDef,
   CARDS,
@@ -12,15 +20,19 @@ import {
   poolCards,
   ROUTES,
 } from '../src/game/content';
-import { newSession } from '../src/game/session';
+import { newSession, sessionAct } from '../src/game/session';
+import art from '../src/game/card-art.json';
 import sprites from '../src/game/sprites.json';
 import {
+  coach,
   defaultTick,
+  describeSelection,
   effectText,
   evolvedText,
   keptCards,
   previewAction,
   summarize,
+  toAction,
 } from '../src/ui/view';
 
 /**
@@ -58,8 +70,33 @@ describe('内容完整性', () => {
     expect(filesIn('public/sprites')).toEqual(used.map((id) => `${id}-sheet.png`).sort());
   });
 
+  it('每张牌都有卡面，每个形态与敌人都有头像', () => {
+    expect(Object.keys(art.cards).sort()).toEqual(Object.keys(CARDS).sort());
+    const used = [...Object.keys(FORM_NAMES), ...Object.keys(ENEMIES)];
+    expect([...art.heads].sort()).toEqual(used.sort());
+  });
+
+  it('界面上的字都收进了像素字体', () => {
+    // 与 tools/build_font.py 同样的规则：源码里除注释以外的全部字符。
+    const text = readdirSync('src', { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
+      .map((entry) =>
+        readFileSync(join(entry.parentPath, entry.name), 'utf8')
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/(^|\s)\/\/.*/g, ''),
+      )
+      .join('');
+    const font = new Set(readFileSync('assets/vendor/fusion-pixel-font/subset.txt', 'utf8'));
+    const missing = [...new Set(text)].filter((char) => !/\s/.test(char) && !font.has(char));
+    expect(missing, '缺字时重跑 tools/build_font.py').toEqual([]);
+  });
+
   it('public/ 里没有用不到的素材', () => {
-    const code = ['index.html', 'vite.config.ts', ...filesIn('src/ui').map((f) => `src/ui/${f}`)]
+    const code = [
+      'index.html',
+      'vite.config.ts',
+      ...['src/ui', 'src/styles'].flatMap((dir) => filesIn(dir).map((file) => `${dir}/${file}`)),
+    ]
       .map((file) => readFileSync(file, 'utf8'))
       .join('\n');
     const unused = filesIn('public').filter(
@@ -155,5 +192,52 @@ describe('战斗预览', () => {
         [3, true],
       ]),
     ).toEqual([1, 3]);
+  });
+
+  it('逐条记录经过不影响结算，最后一条之后的状态与结果一致', () => {
+    for (const partner of ['guilmon', 'renamon'] as const)
+      for (let seed = 1; seed <= 15; seed++) {
+        const s = newSession(seed, partner);
+        for (let step = 0; step < 80 && s.phase === 'battle'; step++) {
+          const b = s.battle!;
+          // 按步数轮流选，出牌、进化与结束回合都会走到。
+          const plays = legalActions(b);
+          const action: Action =
+            step % 5 && plays.length
+              ? plays[(seed + step) % plays.length]
+              : { type: 'end', keep: defaultKeep(b).slice(0, 2) };
+          const plain = structuredClone(s);
+          const seen: { hp: number; foes: number[] }[] = [];
+          expect(sessionAct(plain, action)).toBe(true);
+          sessionAct(s, action, (_, battle) =>
+            seen.push({ hp: battle.hp, foes: battle.enemies.map((e) => e.hp) }),
+          );
+          expect(s).toEqual(plain);
+          if (seen.length)
+            expect(seen.at(-1)).toEqual({ hp: b.hp, foes: b.enemies.map((e) => e.hp) });
+        }
+      }
+  });
+
+  it('第一场照着指引打总能赢，推荐的牌都打得出', () => {
+    for (const partner of ['guilmon', 'renamon'] as const)
+      for (let seed = 1; seed <= 40; seed++) {
+        const b = newSession(seed, partner).battle!;
+        for (let step = 0; step < 200 && b.outcome === 'ongoing'; step++) {
+          const tip = coach(b);
+          let action: Action = { type: 'end', keep: defaultKeep(b).slice(0, 2) };
+          if (tip.at === 'evolve') action = { type: 'evolve' };
+          if (tip.at === 'card') {
+            const selection = { kind: 'card', uid: tip.uid! } as const;
+            const choice = describeSelection(b, selection)!;
+            const at = choice.needsTick
+              ? defaultTick(b, choice.effect!, choice.landing)
+              : undefined;
+            action = toAction(selection, choice.targets?.[0], at);
+          }
+          expect(applyAction(b, action), tip.text).toBe(true);
+        }
+        expect(b.outcome).toBe('won');
+      }
   });
 });

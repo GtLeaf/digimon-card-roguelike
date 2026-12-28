@@ -1,6 +1,6 @@
 /*
- * 全局样式入口：重置、基础变量与数码兽序列帧。
- * 游戏界面的样式在 src/ui/game.css，由根组件引入。
+ * 全局样式入口：重置、字体与数码兽序列帧。
+ * 游戏界面的样式在 src/ui/ 下的 theme、card、battle、pages 四个文件，由根组件引入。
  */
 @import './preflight.css';
 @import './base.css';

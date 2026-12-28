@@ -1,7 +1,7 @@
-// 从底部升起的弹层，点遮罩、右上角或 Esc 关闭。
+// 从底部升起的窗口，点遮罩、右上角或 Esc 关闭。
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { Icon } from './icons';
 
 export function Sheet({
   title,
@@ -28,9 +28,8 @@ export function Sheet({
       >
         <header>
           <strong>{title}</strong>
-          <button type="button" className="tl-icon-button" onClick={onClose}>
-            <X size={18} />
-            <span className="tl-sr">关闭</span>
+          <button type="button" className="tl-tool" onClick={onClose}>
+            <Icon name="close" size={16} label="关闭" />
           </button>
         </header>
         <div className="tl-sheet-body">{children}</div>

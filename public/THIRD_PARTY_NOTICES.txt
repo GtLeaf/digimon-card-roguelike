@@ -14,7 +14,7 @@ Sprites are property of Digimon and Bandai Namco Entertainment Inc/Namco Bandai 
 本记录不是商业授权或官方合作声明。
 
 六种程序敌人（scout、replica、corrupt、sentinel、devourer、core）的抽象像素造型由本项目 tools/build_game_assets.py 绘制；战场背景由 CSS 绘制。
-界面图标使用 Lucide（ISC）；依赖的许可证保留于对应 npm 包。
+依赖的许可证保留于对应 npm 包。
 
 新增静态立绘（2026-09-27）：
 黑古拉兽 / BlackGrowmon：https://digimon.net/cimages/digimon/blackgrowmon.jpg
@@ -41,3 +41,12 @@ Sprites are property of Digimon and Bandai Namco Entertainment Inc/Namco Bandai 
 Tailwind CSS — MIT License, Copyright (c) Tailwind Labs, Inc. https://github.com/tailwindlabs/tailwindcss/blob/main/LICENSE
 
 素材精简（2026-12-27）：随游戏发布的只有当前用到的 20 种数码兽横排动画；上文其余素材保留在仓库的 assets/spare/，不随构建发布。来源及权利说明不变。
+
+界面重做（2026-12-28）：
+卡面与头像（cards.webp）和桌面图标（icons/）由同一固定版本的原始档案裁切、拼合而成；来源及权利说明同上。界面图标由本项目绘制。
+战斗背景（backgrounds/）由本项目使用内置 image_gen 生成，不使用官方角色形象；原图与生成提示词保存于 assets/backgrounds/。
+界面字体（fonts/pixel.woff2）是 Fusion Pixel Font 12px 的裁剪版，只保留游戏用到的字。
+Fusion Pixel Font — Copyright (c) 2022, TakWolf (https://takwolf.com)
+Licensed under the SIL Open Font License, Version 1.1. https://openfontlicense.org
+https://github.com/TakWolf/fusion-pixel-font
+许可证全文保存于 assets/vendor/fusion-pixel-font/OFL.txt。

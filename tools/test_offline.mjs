@@ -15,8 +15,8 @@ const screenshots = resolve('docs/reports/offline');
 const manifest = JSON.parse(await readFile(join(versionA, 'offline-files.json'), 'utf8'));
 const sw = await readFile(join(versionA, 'sw.js'), 'utf8');
 const cached = new Set([...sw.matchAll(/url:"([^"]+)"/g)].map((match) => match[1]));
-// 清单不能是空壳：页面、脚本、立绘、背景和图标都得在里面。
-for (const kind of [/^index\.html$/, /^assets\/.+\.js$/, /^sprites\//, /^backgrounds\//, /^icons\//])
+// 清单不能是空壳：页面、脚本、立绘、背景、图标、字体和卡面都得在里面。
+for (const kind of [/^index\.html$/, /^assets\/.+\.js$/, /^sprites\//, /^backgrounds\//, /^icons\//, /^fonts\//, /^cards\.webp$/])
   assert(manifest.some((file) => kind.test(file)), `离线清单缺少 ${kind}`);
 for (const file of [...manifest, 'offline-files.json']) {
   assert(cached.has(file), `未纳入预缓存: ${file}`);
@@ -38,7 +38,7 @@ await writeFile(join(versionB, 'THIRD_PARTY_NOTICES.txt'), (await readFile(join(
 await generateSW({
   globDirectory: versionB,
   swDest: join(versionB, 'sw.js'),
-  globPatterns: ['**/*.{html,js,css,png,jpg,jpeg,webp,svg,json,txt,webmanifest}'],
+  globPatterns: ['**/*.{html,js,css,png,jpg,jpeg,webp,svg,woff2,json,txt,webmanifest}'],
   globIgnores: ['sw.js', 'workbox-*.js'],
   maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
   cacheId: 'digimon-journey',
@@ -54,7 +54,7 @@ let current = versionA;
 let failAsset = false;
 let transientFailures = 1;
 let noticesRequests = 0;
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.woff2': 'font/woff2' };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/other/') {
@@ -110,6 +110,16 @@ async function abandon(page) {
 }
 async function save(page) { return page.evaluate((key) => localStorage.getItem(key), saveKey); }
 function sameSave(actual, expected) { assert.deepEqual(JSON.parse(actual), JSON.parse(expected)); }
+// 等字体和入场动画都就位再截图，免得拍到一半；一直循环的动画不等。
+async function shot(page, name, fullPage = false) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const once = document.getAnimations().filter((item) => item.effect.getTiming().iterations !== Infinity);
+    await Promise.allSettled(once.map((item) => item.finished));
+  });
+  await page.screenshot({ path: join(screenshots, `${name}.png`), fullPage });
+}
 function result(name) { results.push(name); console.log(`✓ ${name}`); }
 try {
   let page = await context.newPage();
@@ -121,7 +131,7 @@ try {
   result('首次资源短暂下载失败后自动重试成功，无需手动刷新且不残留失败提示');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   assert.equal(await page.evaluate(async () => (await navigator.serviceWorker.ready).scope), url);
-  await page.screenshot({ path: join(screenshots, 'home-390.png'), fullPage: true });
+  await shot(page, 'home-390', true);
   result(`完整预缓存覆盖 ${manifest.length} 个资源，项目子路径正确`);
 
   // 在真实界面开局、出一张牌，随后关闭页面并断网重启。
@@ -209,7 +219,7 @@ try {
   // 离线从头开新局和手机布局。
   await abandon(page);
   await expect(page.getByText(ready)).toBeVisible();
-  // 妖狐兽的时间轴比基尔兽多一行，用来检查最挤的情况。
+  // 妖狐兽的刷卡轨道比基尔兽多一行，用来检查最挤的情况。
   await page.getByRole('button', { name: /妖狐兽/ }).click();
   await startRun(page);
   await settings(page);
@@ -217,7 +227,7 @@ try {
     await page.setViewportSize({ width, height: 844 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert(await page.getByRole('dialog').evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
-    await page.screenshot({ path: join(screenshots, `settings-${width}.png`), fullPage: true });
+    await shot(page, `settings-${width}`, true);
   }
   result('离线新开局正常；320／390px 设置无横向溢出');
   await closeSheet(page);
@@ -225,10 +235,12 @@ try {
     await page.setViewportSize({ width, height });
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight);
     assert(fits, `战斗画面在 ${width}×${height} 下超出一屏`);
-    await page.screenshot({ path: join(screenshots, `battle-${width}.png`) });
+    await shot(page, `battle-${width}`);
   }
   result('战斗画面在 320×568、360×640、375×667、390×844 下一屏放得下，无横向溢出');
+  // 手牌多于能留的张数时，先挑留下的牌，再确认。
   await page.getByRole('button', { name: /结束回合/ }).click();
+  await page.getByRole('button', { name: /确认结束/ }).click();
   await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key)).session.battle.round === 2, saveKey);
   const later = await save(page);
   await page.reload();

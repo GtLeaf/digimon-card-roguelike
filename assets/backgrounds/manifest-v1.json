@@ -32,7 +32,7 @@
       "sha256": "d25be84c49f9baa39e94b7a3a7bca7de22a19f1e035cc6286e440105c992badf",
       "bytes": 1552689,
       "runtime": {
-        "file": "assets/spare/backgrounds/chapter-02-data-wilderness-v1.webp",
+        "file": "public/backgrounds/chapter-02-data-wilderness-v1.webp",
         "bytes": 82256,
         "sha256": "58310d637e944060f4b98b7d417014181532f5e3793dfa743d770ed629d3bd48",
         "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"
@@ -64,7 +64,7 @@
       "sha256": "8694b4dae9666c1a72d02878e17f354971c08711d7e25635a7ad64e12bbf2eba",
       "bytes": 1777448,
       "runtime": {
-        "file": "assets/spare/backgrounds/chapter-04-dark-rift-v1.webp",
+        "file": "public/backgrounds/chapter-04-dark-rift-v1.webp",
         "bytes": 54766,
         "sha256": "b464143e5d2db8eb8a1c7c3108b8f954be77cbbf135fd69d03a190603412e24b",
         "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"
@@ -80,7 +80,7 @@
       "sha256": "b97db7f2d774493048b956143d3f1a6b7f12ed1980b85480e44dfd112253f728",
       "bytes": 1761160,
       "runtime": {
-        "file": "assets/spare/backgrounds/chapter-05-final-corruption-v1.webp",
+        "file": "public/backgrounds/chapter-05-final-corruption-v1.webp",
         "bytes": 78690,
         "sha256": "17c6eae3fe1d5d0762c67bab7e89090286b6847aca49a03d9e34a6db707f7b0d",
         "encoding": "cwebp -q 82 -m 6 -metadata none; original dimensions"

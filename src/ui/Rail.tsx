@@ -99,6 +99,7 @@ function SealMark({ seals, stepped, ghost }: { seals: Seal[]; stepped: boolean; 
 
 export function Rail({
   battle: b,
+  rows,
   form,
   choice,
   choiceIcon,
@@ -112,6 +113,8 @@ export function Rail({
   onPickTick,
 }: {
   battle: Battle;
+  /** 哪些敌人占一行。 */
+  rows: boolean[];
   form: string;
   choice: Choice | null;
   choiceIcon: IconName;
@@ -144,8 +147,8 @@ export function Rail({
   return (
     <section className="tl-rail" aria-label="时间轴" style={{ '--at': b.cursor } as CSSProperties}>
       {b.enemies.map((enemy, index) =>
-        enemy.hp > 0 ? (
-          <div key={index} className="tl-row-foe">
+        rows[index] ? (
+          <div key={index} className={`tl-row-foe${enemy.hp > 0 ? '' : ' is-gone'}`}>
             <Head id={enemy.def.id} />
             {TICKS.map((tick) => (
               <i

@@ -370,6 +370,37 @@
   flex: none;
   margin: 0;
 }
+/* 开关：图标与名字在左，滑块在右；开着时是行动的黄色。 */
+.tl-switch {
+  justify-content: flex-start;
+}
+.tl-switch i {
+  width: 40px;
+  margin-left: auto;
+  background: #8d86a0;
+  box-shadow:
+    0 -2px 0 var(--ink),
+    0 2px 0 var(--ink),
+    -2px 0 0 var(--ink),
+    2px 0 0 var(--ink);
+}
+.tl-switch i::before {
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(#fff 0 14px, #cbc6d8 14px);
+  box-shadow:
+    -2px 0 0 var(--ink),
+    2px 0 0 var(--ink);
+  content: '';
+  transition: transform 0.12s steps(3);
+}
+.tl-switch[aria-checked='true'] i {
+  background: var(--go);
+}
+.tl-switch[aria-checked='true'] i::before {
+  transform: translateX(22px);
+}
 .tl-settings {
   display: flex;
   flex-direction: column;

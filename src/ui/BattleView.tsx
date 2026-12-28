@@ -15,6 +15,7 @@ import {
 import { cardDef, FORM_NAMES } from '../game/content';
 import type { Action, Battle } from '../game/types';
 import { Card, Head, Pips } from './Card';
+import { mainCue, pitchOf } from './cues';
 import { Hand } from './Hand';
 import type { Aim } from './Hand';
 import { Icon } from './icons';
@@ -23,6 +24,7 @@ import type { Trail } from './Rail';
 import { calm, useReplay } from './replay';
 import type { Replay } from './replay';
 import { Scene } from './Scene';
+import { playSound } from './sound';
 import { Sprite } from './Sprite';
 import { TopBar } from './TopBar';
 import {
@@ -79,7 +81,9 @@ export function BattleView({
   const [trail, setTrail] = useState<(Trail & { round: number })[]>([]);
   const [flight, setFlight] = useState<Flight | null>(null);
   const swallow = useRef(false);
-  const { step, playing, frame, shown, skip } = useReplay(replay);
+  /** 已经听过发牌声的回合。 */
+  const dealt = useRef(0);
+  const { step, playing, seen, frame, shown, skip } = useReplay(replay);
   const ending = playing && replay!.action.type === 'end';
   const over = b.outcome !== 'ongoing';
 
@@ -90,11 +94,33 @@ export function BattleView({
     setPins([]);
     setKeeping(false);
   }, [b.round]);
+  const cast = replay?.cast && seen > replay.cast.step && !over ? replay.cast : null;
+  // 声音跟着回放走：正在播哪一件事，就响哪一声；跳过以后不再补。
+  const pitch = frame ? pitchOf(replay!.frames, step) : 1;
+  useEffect(() => {
+    if (frame) playSound(frame.cue, pitch);
+  }, [frame, pitch]);
+  useEffect(() => {
+    if (cast) playSound(cast.cue);
+  }, [cast]);
+  // 不逐条播放时，一次行动只响最要紧的一声。
+  useEffect(() => {
+    const cue = replay && calm() && (mainCue(replay.frames) ?? replay.cast?.cue);
+    if (!cue) return;
+    const timer = setTimeout(() => playSound(cue), 120);
+    return () => clearTimeout(timer);
+  }, [replay]);
+  useEffect(() => {
+    if (playing || over || dealt.current === b.round) return;
+    dealt.current = b.round;
+    playSound('deal');
+  }, [playing, over, b.round]);
   useEffect(() => {
     if (!over || playing) return;
+    playSound(b.outcome === 'won' ? 'won' : 'lost');
     const timer = setTimeout(onFinish, calm() ? 500 : 1500);
     return () => clearTimeout(timer);
-  }, [over, playing, onFinish]);
+  }, [over, playing, b.outcome, onFinish]);
 
   /** 把选中的牌、目标与时刻合成一个可以执行的行动；没指定的用默认值。 */
   const resolve = (picked: Selection | null, aim: Aim) => {
@@ -132,6 +158,8 @@ export function BattleView({
   const view = shown ?? b;
   const form = currentForm(view);
   const living = b.enemies.filter((e) => e.hp > 0).length;
+  // 刚倒下的敌人在时间轴上的一行等播完再收起，免得画面在打击的瞬间跳动。
+  const rows = ((playing || over) && replay ? replay.before : b).enemies.map((e) => e.hp > 0);
   const hints = useMemo(() => {
     const found = new Map<number, string>();
     if (b.outcome === 'ongoing')
@@ -154,6 +182,7 @@ export function BattleView({
     const plan = resolve(what, aim);
     if (!plan.action) return;
     const card = what.kind === 'card' ? b.hand.find((c) => c.uid === what.uid) : null;
+    if (card) playSound('swipe');
     if (card && plan.choice) {
       const kind = cardDef(card.id).kind;
       if (plan.choice.time > 0)
@@ -308,7 +337,8 @@ export function BattleView({
         stage={stageIndex}
         form={form}
         frame={frame}
-        frames={replay ? replay.frames.slice(0, step + 1) : []}
+        frames={replay ? replay.frames.slice(0, seen) : []}
+        cast={cast}
         batch={replay?.id ?? 0}
         foeState={(index) =>
           choice?.targets?.includes(index) ? (index === foe ? 'target' : 'option') : 'idle'
@@ -339,6 +369,7 @@ export function BattleView({
 
       <Rail
         battle={view}
+        rows={rows}
         form={form}
         choice={playing ? null : choice}
         choiceIcon={pickedIcon}
@@ -372,6 +403,7 @@ export function BattleView({
             if (selection?.kind !== 'card' || selection.uid !== uid) {
               clear();
               setSelection({ kind: 'card', uid });
+              playSound('pick');
             }
             if (aim.target !== null) setTarget(aim.target);
             if (aim.tick !== null) setTick(aim.tick);

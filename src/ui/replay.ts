@@ -1,11 +1,14 @@
 // 结算回放：规则层一次算完整个行动，这里把经过逐条播给玩家看，先后与因果才看得清。
 import { useCallback, useEffect, useState } from 'react';
 import type { Action, Battle, BattleEvent, EventKind } from '../game/types';
+import type { Cast, Cue } from './cues';
 
 export interface Frame {
   event: BattleEvent;
   /** 这件事刚发生时的战斗状态。 */
   battle: Battle;
+  /** 听起来、看起来是哪一种。 */
+  cue: Cue;
 }
 export interface Replay {
   id: number;
@@ -13,6 +16,7 @@ export interface Replay {
   /** 行动之前的战斗状态。 */
   before: Battle;
   frames: Frame[];
+  cast: Cast | null;
 }
 
 /** 出牌后先停这么久，让牌飞到场上。 */
@@ -41,11 +45,11 @@ export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** step 为 -1 时是出牌的起手，等于 frames.length 时播放完毕。 */
 export function useReplay(replay: Replay | null) {
-  const [state, setState] = useState({ id: 0, step: -1 });
+  const [state, setState] = useState({ id: 0, step: -1, seen: 0 });
   const total = replay?.frames.length ?? 0;
   const id = replay?.id ?? 0;
-  const step = !replay ? 0 : state.id === id ? state.step : -1;
-  const playing = !!replay && step < total;
+  const { step, seen } = state.id === id ? state : { step: -1, seen: 0 };
+  const playing = !!replay && !calm() && step < total;
 
   useEffect(() => {
     if (!playing || !replay) return;
@@ -60,14 +64,19 @@ export function useReplay(replay: Replay | null) {
           current!.kind === 'hit' && following?.kind === 'hit' && following.enemy === current!.enemy
           ? 170
           : PACE[current!.kind];
-    const timer = setTimeout(() => setState({ id, step: step + 1 }), wait);
+    const timer = setTimeout(() => setState({ id, step: step + 1, seen: step + 2 }), wait);
     return () => clearTimeout(timer);
   }, [replay, id, step, playing]);
 
-  const skip = useCallback(() => setState({ id, step: total }), [id, total]);
+  const skip = useCallback(
+    () => setState((last) => ({ id, step: total, seen: last.id === id ? last.seen : 0 })),
+    [id, total],
+  );
   return {
     step,
     playing,
+    /** 逐条播过的件数；跳过的不算，免得剩下的飘字和效果一起冒出来。 */
+    seen,
     /** 正在发生的一件事；没有在播放时为 null。 */
     frame: playing && step >= 0 ? replay!.frames[step] : null,
     /** 播放期间显示的战斗状态。 */

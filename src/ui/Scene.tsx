@@ -4,11 +4,14 @@ import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { DELAY_LIMIT } from '../game/battle';
 import { FORM_NAMES } from '../game/content';
 import type { Battle, BattleEvent, Enemy } from '../game/types';
+import { Burst } from './Burst';
+import { landsOn } from './cues';
+import type { Cast } from './cues';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 import { calm } from './replay';
 import type { Frame } from './replay';
-import { Sprite } from './Sprite';
+import { fitSprite, Sprite } from './Sprite';
 import { useSize } from './useSize';
 import type { Size } from './useSize';
 
@@ -124,6 +127,35 @@ function popOf(e: BattleEvent): { who: 'ally' | number; text: string; tone: stri
   }
 }
 
+/** 落在这只数码兽身上的打击效果。只留最近几件，更早的已经播完。 */
+function Bursts({
+  who,
+  frames,
+  cast,
+  batch,
+  body,
+}: {
+  who: 'ally' | number;
+  frames: Frame[];
+  cast: Cast | null;
+  batch: number;
+  /** 立绘实际画面的大小。 */
+  body: { width: number; height: number };
+}) {
+  return (
+    <>
+      {frames.map(
+        (frame, index) =>
+          index >= frames.length - 3 &&
+          landsOn(frame, who) && (
+            <Burst key={`${batch}-${index}`} cue={frame.cue} seed={batch * 31 + index} {...body} />
+          ),
+      )}
+      {cast?.who === who && <Burst key={`${batch}-cast`} cue={cast.cue} seed={batch} {...body} />}
+    </>
+  );
+}
+
 function Pops({ who, frames, batch }: { who: 'ally' | number; frames: Frame[]; batch: number }) {
   return frames.map((frame, index) => {
     const pop = popOf(frame.event);
@@ -217,7 +249,9 @@ function Foe({
   cursor,
   state,
   frame,
-  pops,
+  frames,
+  cast,
+  batch,
   onTap,
 }: {
   enemy: Enemy;
@@ -228,12 +262,16 @@ function Foe({
   cursor: number;
   state: FoeState;
   frame: Frame | null;
-  pops: ReactNode;
+  frames: Frame[];
+  cast: Cast | null;
+  batch: number;
   onTap: () => void;
 }) {
   const figure = useRef<HTMLSpanElement>(null);
   useMove(figure, index, frame);
-  const dead = enemy.hp <= 0;
+  // 致命的那一下还站着，等到「击败」时才散去。
+  const struck = frame?.event.kind === 'hit' || frame?.event.kind === 'burn';
+  const dead = enemy.hp <= 0 && !(struck && frame.event.enemy === index);
   const hidden = enemy.def.vanishAfter !== undefined && cursor > enemy.def.vanishAfter;
   const loss = after ? enemy.hp - Math.max(0, after.hp) : 0;
   return (
@@ -289,7 +327,14 @@ function Foe({
             <Icon name="down" size={18} />
           </span>
         )}
-        {pops}
+        <Bursts
+          who={index}
+          frames={frames}
+          cast={cast}
+          batch={batch}
+          body={fitSprite(enemy.def.id, size, zoom)}
+        />
+        <Pops who={index} frames={frames} batch={batch} />
       </span>
     </button>
   );
@@ -302,6 +347,7 @@ export function Scene({
   form,
   frame,
   frames,
+  cast,
   batch,
   foeState,
   onFoe,
@@ -316,6 +362,7 @@ export function Scene({
   frame: Frame | null;
   /** 已经播出的经过，用来留住还没飘完的字。 */
   frames: Frame[];
+  cast: Cast | null;
   batch: number;
   foeState: (index: number) => FoeState;
   onFoe: (index: number) => void;
@@ -355,7 +402,9 @@ export function Scene({
             cursor={b.cursor}
             state={foeState(index)}
             frame={frame}
-            pops={<Pops who={index} frames={frames} batch={batch} />}
+            frames={frames}
+            cast={cast}
+            batch={batch}
             onTap={() => onFoe(index)}
           />
         ))}
@@ -365,6 +414,13 @@ export function Scene({
           <span ref={ally}>
             <Sprite key={form} id={form} size={allySize} zoom={2} flip />
           </span>
+          <Bursts
+            who="ally"
+            frames={frames}
+            cast={cast}
+            batch={batch}
+            body={fitSprite(form, allySize, 2)}
+          />
           <Pops who="ally" frames={frames} batch={batch} />
         </span>
         <span className="tl-plate">

@@ -1,6 +1,6 @@
 // 战斗之外的页面：标题、奖励、进化路线、营地、结算。
 // 和战斗用同一套布局：上面是场景，下面是搭档配色的机身，点过的牌在说明屏上看效果。
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   cardDef,
@@ -24,6 +24,7 @@ import { Icon } from './icons';
 import { OfflineStatus, UpdateNotice } from './OfflinePanel';
 import type { SaveData } from './save';
 import { allyRoom, backdrop, Bar } from './Scene';
+import { playSound } from './sound';
 import { Sprite } from './Sprite';
 import { TopBar } from './TopBar';
 import { useSize } from './useSize';
@@ -491,6 +492,9 @@ export function ResultPage({
 }) {
   const won = s.phase === 'won';
   const form = formOf(s, won);
+  useEffect(() => {
+    if (won) playSound('clear');
+  }, [won]);
   return (
     <div className="tl-page">
       <View stage={s.index} className={won ? 'is-won' : 'is-lost'}>

@@ -14,15 +14,17 @@ import type { Session } from './game/session';
 import type { Action } from './game/types';
 import { BattleView } from './ui/BattleView';
 import { CardText, DeckGrid, preloadCards } from './ui/Card';
+import { castOf, cueOf, strikeCue } from './ui/cues';
 import { Help } from './ui/Help';
 import { Icon } from './ui/icons';
 import { OfflinePanel } from './ui/OfflinePanel';
 import { CampPage, ResultPage, RewardPage, RoutePage, TitlePage } from './ui/pages';
-import { calm } from './ui/replay';
 import type { Frame, Replay } from './ui/replay';
 import { loadSave, storeSave } from './ui/save';
 import type { SaveData } from './ui/save';
 import { Sheet } from './ui/Sheet';
+import { playSound } from './ui/sound';
+import { SoundSwitch } from './ui/SoundSwitch';
 import './ui/theme.css';
 import './ui/card.css';
 import './ui/battle.css';
@@ -86,15 +88,18 @@ function Game() {
     if (!session?.battle) return;
     const next = structuredClone(session);
     const frames: Frame[] = [];
-    const done = sessionAct(next, action, (event, battle) =>
-      frames.push({ event, battle: cloneBattle(battle) }),
-    );
+    const strike = strikeCue(session.battle, action);
+    const done = sessionAct(next, action, (event, now) => {
+      const battle = cloneBattle(now);
+      frames.push({ event, battle, cue: cueOf(event, battle, strike) });
+    });
     if (!done) return;
     setReplay((last) => ({
       id: (last?.id ?? 0) + 1,
       action,
       before: session.battle!,
-      frames: calm() ? [] : frames,
+      frames,
+      cast: castOf(session.battle!, action, frames),
     }));
     setClosing(next.phase !== 'battle');
     update(next);
@@ -104,6 +109,7 @@ function Game() {
     setReplay(null);
   }, []);
   const start = () => {
+    playSound('swipe');
     setSheet(null);
     finish();
     const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
@@ -146,7 +152,10 @@ function Game() {
     screen = (
       <RewardPage
         session={session}
-        onTake={(id, replace) => mutate((s) => void takeReward(s, id, replace))}
+        onTake={(id, replace) => {
+          if (id) playSound('gain');
+          mutate((s) => void takeReward(s, id, replace));
+        }}
         onOpen={open}
       />
     );
@@ -154,7 +163,10 @@ function Game() {
     screen = (
       <RoutePage
         session={session}
-        onChoose={(id) => mutate((s) => void chooseRoute(s, id))}
+        onChoose={(id) => {
+          playSound('gain');
+          mutate((s) => void chooseRoute(s, id));
+        }}
         onOpen={open}
       />
     );
@@ -162,8 +174,14 @@ function Game() {
     screen = (
       <CampPage
         session={session}
-        onRest={() => mutate((s) => void campRest(s))}
-        onTrain={(id) => mutate((s) => void campTrain(s, id))}
+        onRest={() => {
+          playSound('heal');
+          mutate((s) => void campRest(s));
+        }}
+        onTrain={(id) => {
+          playSound('gain');
+          mutate((s) => void campTrain(s, id));
+        }}
         onOpen={open}
       />
     );
@@ -184,6 +202,7 @@ function Game() {
       )}
       {sheet === 'settings' && (
         <Sheet title="设置" onClose={() => open(null)}>
+          <SoundSwitch />
           <OfflinePanel />
         </Sheet>
       )}

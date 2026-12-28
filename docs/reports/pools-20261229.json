@@ -1,0 +1,730 @@
+{
+  "count": 300,
+  "offset": 20000,
+  "rules": [
+    {
+      "name": "从不拿牌",
+      "winRate": 0.5433333333333333
+    },
+    {
+      "name": "随机拿牌",
+      "winRate": 0.7841666666666667
+    },
+    {
+      "name": "按价值拿牌（基准）",
+      "winRate": 0.92
+    },
+    {
+      "name": "营地选特训",
+      "winRate": 0.9033333333333333
+    },
+    {
+      "name": "够羁绊就进化",
+      "winRate": 0.8608333333333333
+    },
+    {
+      "name": "从不进化",
+      "winRate": 0.04666666666666667
+    },
+    {
+      "name": "羁绊估值 3",
+      "winRate": 0.8975
+    },
+    {
+      "name": "羁绊估值 8",
+      "winRate": 0.9483333333333334
+    }
+  ],
+  "routes": [
+    {
+      "partner": "guilmon",
+      "route": "duke",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 2.92
+    },
+    {
+      "partner": "guilmon",
+      "route": "duke",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.11666666666666667,
+      "cleared": 4.4
+    },
+    {
+      "partner": "guilmon",
+      "route": "duke",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.5266666666666666,
+      "cleared": 5.39
+    },
+    {
+      "partner": "guilmon",
+      "route": "duke",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.9533333333333334,
+      "cleared": 5.94
+    },
+    {
+      "partner": "guilmon",
+      "route": "megidra",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 2.703333333333333
+    },
+    {
+      "partner": "guilmon",
+      "route": "megidra",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.32,
+      "cleared": 4.513333333333334
+    },
+    {
+      "partner": "guilmon",
+      "route": "megidra",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.48333333333333334,
+      "cleared": 5.11
+    },
+    {
+      "partner": "guilmon",
+      "route": "megidra",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.8733333333333333,
+      "cleared": 5.773333333333333
+    },
+    {
+      "partner": "renamon",
+      "route": "sakuya",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 2.8866666666666667
+    },
+    {
+      "partner": "renamon",
+      "route": "sakuya",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.24333333333333335,
+      "cleared": 4.51
+    },
+    {
+      "partner": "renamon",
+      "route": "sakuya",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.48333333333333334,
+      "cleared": 5.363333333333333
+    },
+    {
+      "partner": "renamon",
+      "route": "sakuya",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.9366666666666666,
+      "cleared": 5.933333333333334
+    },
+    {
+      "partner": "renamon",
+      "route": "kuzuha",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 2.9
+    },
+    {
+      "partner": "renamon",
+      "route": "kuzuha",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.11333333333333333,
+      "cleared": 4.4366666666666665
+    },
+    {
+      "partner": "renamon",
+      "route": "kuzuha",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.23,
+      "cleared": 5.08
+    },
+    {
+      "partner": "renamon",
+      "route": "kuzuha",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.9166666666666666,
+      "cleared": 5.913333333333333
+    }
+  ],
+  "goals": [
+    {
+      "partner": "guilmon",
+      "aim": null,
+      "open": {
+        "duke": 0.7266666666666667,
+        "megidra": 0.9733333333333334
+      }
+    },
+    {
+      "partner": "guilmon",
+      "aim": "duke",
+      "open": {
+        "duke": 0.8833333333333333,
+        "megidra": 0.8966666666666666
+      }
+    },
+    {
+      "partner": "guilmon",
+      "aim": "megidra",
+      "open": {
+        "duke": 0.7666666666666667,
+        "megidra": 0.9933333333333333
+      }
+    },
+    {
+      "partner": "renamon",
+      "aim": null,
+      "open": {
+        "sakuya": 0.9733333333333334,
+        "kuzuha": 0.7333333333333333
+      }
+    },
+    {
+      "partner": "renamon",
+      "aim": "sakuya",
+      "open": {
+        "sakuya": 0.9766666666666667,
+        "kuzuha": 0.7333333333333333
+      }
+    },
+    {
+      "partner": "renamon",
+      "aim": "kuzuha",
+      "open": {
+        "sakuya": 0.9466666666666667,
+        "kuzuha": 0.9666666666666667
+      }
+    }
+  ],
+  "loot": [
+    {
+      "id": "club",
+      "from": 1,
+      "rates": [
+        0.14,
+        0.31,
+        0.12333333333333334,
+        0.21
+      ],
+      "lift": 0.08666666666666667,
+      "bossLift": 0.008333333333333345
+    },
+    {
+      "id": "vanish",
+      "from": 1,
+      "rates": [
+        0.21666666666666667,
+        0.38666666666666666,
+        0.24666666666666667,
+        0.16666666666666666
+      ],
+      "lift": 0.145,
+      "bossLift": 0.04666666666666666
+    },
+    {
+      "id": "scale",
+      "from": 1,
+      "rates": [
+        0.21666666666666667,
+        0.3233333333333333,
+        0.17666666666666667,
+        0.16
+      ],
+      "lift": 0.11000000000000001,
+      "bossLift": 0.019166666666666665
+    },
+    {
+      "id": "nibble",
+      "from": 2,
+      "rates": [
+        0.17333333333333334,
+        0.2733333333333333,
+        0.13333333333333333,
+        0.15
+      ],
+      "lift": 0.07333333333333333,
+      "bossLift": 0.004166666666666666
+    },
+    {
+      "id": "bastion",
+      "from": 3,
+      "rates": [
+        0.17333333333333334,
+        0.31666666666666665,
+        0.21,
+        0.21333333333333335
+      ],
+      "lift": 0.11916666666666667,
+      "bossLift": 0.03083333333333335
+    },
+    {
+      "id": "windup",
+      "from": 2,
+      "rates": [
+        0.16333333333333333,
+        0.24,
+        0.14,
+        0.14666666666666667
+      ],
+      "lift": 0.06333333333333332,
+      "bossLift": 0.010833333333333334
+    },
+    {
+      "id": "web",
+      "from": 3,
+      "rates": [
+        0.14333333333333334,
+        0.3333333333333333,
+        0.19,
+        0.14666666666666667
+      ],
+      "lift": 0.0941666666666667,
+      "bossLift": 0.027500000000000024
+    },
+    {
+      "id": "deathclaw",
+      "from": 5,
+      "rates": [
+        0.08666666666666667,
+        0.19333333333333333,
+        0.18666666666666668,
+        0.12
+      ],
+      "lift": 0.037500000000000006,
+      "bossLift": 0.037500000000000006
+    },
+    {
+      "id": "overlord",
+      "from": 5,
+      "rates": [
+        0.09666666666666666,
+        0.17,
+        0.14,
+        0.1
+      ],
+      "lift": 0.017500000000000016,
+      "bossLift": 0.017500000000000016
+    }
+  ],
+  "cards": [
+    {
+      "id": "mend",
+      "pool": "common",
+      "name": "修复",
+      "taken": 1407,
+      "lift": 0.045166456327006665,
+      "error": 0.01170526113133668
+    },
+    {
+      "id": "wall",
+      "pool": "common",
+      "name": "铁壁",
+      "taken": 1450,
+      "lift": 0.040401800505887264,
+      "error": 0.01144910338499835
+    },
+    {
+      "id": "flurry",
+      "pool": "common",
+      "name": "连击",
+      "taken": 1464,
+      "lift": 0.01932187604845148,
+      "error": 0.011720211034408571
+    },
+    {
+      "id": "cannon",
+      "pool": "common",
+      "name": "全力一击",
+      "taken": 1378,
+      "lift": 0.011488994129197794,
+      "error": 0.012077509681568076
+    },
+    {
+      "id": "brace",
+      "pool": "common",
+      "name": "攻守一体",
+      "taken": 1474,
+      "lift": -0.017065550779334804,
+      "error": 0.012325889690604623
+    },
+    {
+      "id": "roar",
+      "pool": "common",
+      "name": "咆哮",
+      "taken": 1431,
+      "lift": -0.020424362054229594,
+      "error": 0.012702912638879594
+    },
+    {
+      "id": "ram",
+      "pool": "common",
+      "name": "破势",
+      "taken": 1348,
+      "lift": -0.03798837784371911,
+      "error": 0.012996248250190775
+    },
+    {
+      "id": "sweep",
+      "pool": "common",
+      "name": "横扫",
+      "taken": 1306,
+      "lift": -0.04160314791470432,
+      "error": 0.013139174607337616
+    },
+    {
+      "id": "step",
+      "pool": "common",
+      "name": "疾步",
+      "taken": 1392,
+      "lift": -0.04871419297470392,
+      "error": 0.013036063252814988
+    },
+    {
+      "id": "rush",
+      "pool": "common",
+      "name": "提速",
+      "taken": 1369,
+      "lift": -0.05968528091573011,
+      "error": 0.013213321034260218
+    },
+    {
+      "id": "royal",
+      "pool": "duke",
+      "name": "皇家枪击",
+      "taken": 358,
+      "lift": 0.07766221051409772,
+      "error": 0.016410129663944988
+    },
+    {
+      "id": "aegis",
+      "pool": "duke",
+      "name": "圣盾",
+      "taken": 323,
+      "lift": 0.0497749511979807,
+      "error": 0.01932806332823445
+    },
+    {
+      "id": "bulwark",
+      "pool": "duke",
+      "name": "不动之盾",
+      "taken": 347,
+      "lift": 0.03553478646223085,
+      "error": 0.019006118094876966
+    },
+    {
+      "id": "lance",
+      "pool": "duke",
+      "name": "圣枪",
+      "taken": 378,
+      "lift": 0.021547681737255187,
+      "error": 0.018256204873964836
+    },
+    {
+      "id": "provoke",
+      "pool": "duke",
+      "name": "挑衅",
+      "taken": 394,
+      "lift": 0.0011799381616081073,
+      "error": 0.019676694412675402
+    },
+    {
+      "id": "verdict",
+      "pool": "duke",
+      "name": "审判",
+      "taken": 345,
+      "lift": -0.003401891868436979,
+      "error": 0.021546246354161018
+    },
+    {
+      "id": "bash",
+      "pool": "duke",
+      "name": "盾击",
+      "taken": 350,
+      "lift": -0.008690046415678276,
+      "error": 0.019350767394185148
+    },
+    {
+      "id": "riposte",
+      "pool": "duke",
+      "name": "盾反",
+      "taken": 355,
+      "lift": -0.011398746295276374,
+      "error": 0.020931294357869498
+    },
+    {
+      "id": "holylight",
+      "pool": "duke",
+      "name": "神圣光束",
+      "taken": 381,
+      "lift": -0.011504146582437591,
+      "error": 0.020662675573296582
+    },
+    {
+      "id": "stance",
+      "pool": "duke",
+      "name": "架势",
+      "taken": 355,
+      "lift": -0.03218647679434539,
+      "error": 0.02146330411797967
+    },
+    {
+      "id": "slumber",
+      "pool": "kuzuha",
+      "name": "沉睡咒",
+      "taken": 380,
+      "lift": 0.055880319936802536,
+      "error": 0.02007043156063901
+    },
+    {
+      "id": "pipefox",
+      "pool": "kuzuha",
+      "name": "管狐",
+      "taken": 352,
+      "lift": 0.038182017020599646,
+      "error": 0.021805472569104898
+    },
+    {
+      "id": "mist",
+      "pool": "kuzuha",
+      "name": "迷雾",
+      "taken": 361,
+      "lift": 0.035303986841471735,
+      "error": 0.02165829592782221
+    },
+    {
+      "id": "barrier",
+      "pool": "kuzuha",
+      "name": "胎藏界",
+      "taken": 376,
+      "lift": 0.03320725719532158,
+      "error": 0.02198597905242687
+    },
+    {
+      "id": "izuna",
+      "pool": "kuzuha",
+      "name": "饭纲",
+      "taken": 396,
+      "lift": 0.023237332750407624,
+      "error": 0.02118335076778565
+    },
+    {
+      "id": "ambush",
+      "pool": "kuzuha",
+      "name": "伏击",
+      "taken": 324,
+      "lift": 0.01086194375579097,
+      "error": 0.02384001385372289
+    },
+    {
+      "id": "drain",
+      "pool": "kuzuha",
+      "name": "摄魂",
+      "taken": 367,
+      "lift": -0.00005283537252709358,
+      "error": 0.02233578379832748
+    },
+    {
+      "id": "mirage",
+      "pool": "kuzuha",
+      "name": "错位",
+      "taken": 408,
+      "lift": -0.000996931106088117,
+      "error": 0.021930755421728756
+    },
+    {
+      "id": "snare",
+      "pool": "kuzuha",
+      "name": "绊符",
+      "taken": 346,
+      "lift": -0.013700380033851767,
+      "error": 0.023799377660214654
+    },
+    {
+      "id": "bind",
+      "pool": "kuzuha",
+      "name": "缚咒",
+      "taken": 318,
+      "lift": -0.017986679282388063,
+      "error": 0.024405401122804714
+    },
+    {
+      "id": "ember",
+      "pool": "megidra",
+      "name": "余烬护甲",
+      "taken": 343,
+      "lift": 0.12739173247350022,
+      "error": 0.021971866773559244
+    },
+    {
+      "id": "devour",
+      "pool": "megidra",
+      "name": "吞焰",
+      "taken": 370,
+      "lift": 0.10392626026428842,
+      "error": 0.022633474515477786
+    },
+    {
+      "id": "doomsday",
+      "pool": "megidra",
+      "name": "末日",
+      "taken": 387,
+      "lift": 0.02446916076845307,
+      "error": 0.025121996747500132
+    },
+    {
+      "id": "heatwave",
+      "pool": "megidra",
+      "name": "热浪",
+      "taken": 342,
+      "lift": 0.019274899354846053,
+      "error": 0.025400963143994364
+    },
+    {
+      "id": "hellfire",
+      "pool": "megidra",
+      "name": "地狱火",
+      "taken": 306,
+      "lift": 0.01863814867728153,
+      "error": 0.02738881233247026
+    },
+    {
+      "id": "fangs",
+      "pool": "megidra",
+      "name": "焚牙",
+      "taken": 362,
+      "lift": 0.015375180453494508,
+      "error": 0.025325562303795998
+    },
+    {
+      "id": "magma",
+      "pool": "megidra",
+      "name": "炎核重炮",
+      "taken": 328,
+      "lift": 0.011492429050684594,
+      "error": 0.02595777811839371
+    },
+    {
+      "id": "overheat",
+      "pool": "megidra",
+      "name": "过载",
+      "taken": 319,
+      "lift": 0.000386235639669108,
+      "error": 0.026869222942132658
+    },
+    {
+      "id": "detonate",
+      "pool": "megidra",
+      "name": "引爆",
+      "taken": 307,
+      "lift": -0.028712490427405313,
+      "error": 0.02827117312644863
+    },
+    {
+      "id": "amplify",
+      "pool": "megidra",
+      "name": "助燃",
+      "taken": 315,
+      "lift": -0.0507387585197383,
+      "error": 0.028434527302238475
+    },
+    {
+      "id": "twinseal",
+      "pool": "sakuya",
+      "name": "双符",
+      "taken": 300,
+      "lift": 0.09001622849724111,
+      "error": 0.026787607031063438
+    },
+    {
+      "id": "paper",
+      "pool": "sakuya",
+      "name": "纸人",
+      "taken": 386,
+      "lift": 0.0893782383419689,
+      "error": 0.022866831208207206
+    },
+    {
+      "id": "array",
+      "pool": "sakuya",
+      "name": "符阵",
+      "taken": 355,
+      "lift": 0.04639005202385482,
+      "error": 0.02533191506252926
+    },
+    {
+      "id": "spear",
+      "pool": "sakuya",
+      "name": "破魔矢",
+      "taken": 369,
+      "lift": 0.04429970436067998,
+      "error": 0.02513915768855706
+    },
+    {
+      "id": "foxfire",
+      "pool": "sakuya",
+      "name": "狐火",
+      "taken": 351,
+      "lift": 0.04160485978667794,
+      "error": 0.025558933413701516
+    },
+    {
+      "id": "diamond",
+      "pool": "sakuya",
+      "name": "金刚界",
+      "taken": 391,
+      "lift": 0.0308142892500618,
+      "error": 0.02493806100449364
+    },
+    {
+      "id": "release",
+      "pool": "sakuya",
+      "name": "解印",
+      "taken": 317,
+      "lift": 0.018003443122023288,
+      "error": 0.028133279701620616
+    },
+    {
+      "id": "purify",
+      "pool": "sakuya",
+      "name": "净化之印",
+      "taken": 374,
+      "lift": -0.007333086249801446,
+      "error": 0.0261397863861208
+    },
+    {
+      "id": "kagura",
+      "pool": "sakuya",
+      "name": "神乐铃",
+      "taken": 368,
+      "lift": -0.01417769376181477,
+      "error": 0.026450060268088584
+    },
+    {
+      "id": "yinyang",
+      "pool": "sakuya",
+      "name": "阴阳术",
+      "taken": 365,
+      "lift": -0.05293224023677934,
+      "error": 0.027404675843412638
+    }
+  ]
+}

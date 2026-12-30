@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""把卡面要用的画合成一张图集：招式图案、出招的数码兽、头像。
+"""把卡面要用的画合成一张图集：招式图案、敌人牌上的敌人、头像。
 
-卡面分两层，由界面叠起来：左下是这张牌的招式（card_motifs.py 逐张画出），
-右上是出招的数码兽——自己的牌画搭档现在的形态，敌人牌画掉落它的敌人。
+自己的牌只有招式（card_motifs.py 逐张画出），由界面摆在正中；
+敌人牌分两层：左下是招式，右上是掉落它的敌人。
 改动图案或裁切位置后重跑：
 
     /opt/homebrew/opt/python@3.11/bin/python3.11 tools/build_card_art.py
@@ -26,21 +26,21 @@ FIGURE = (48, 64)
 HEAD = 32
 
 # 形态 -> (精灵, 立绘从哪里裁起, 头像的横纵偏移)。
-# 立绘取 48×64，以精灵左上角为原点，让脸落在右上角、不被招式挡住；首领没有牌，不需要立绘。
+# 立绘取 48×64，以精灵左上角为原点，让脸落在右上角、不被招式挡住；只有会掉牌的敌人需要。
 # 头像默认取精灵正中、头顶贴着上沿，正数让画面往右、往下挪。
 FORMS: dict[str, tuple[str, tuple[int, int] | None, tuple[int, int]]] = {
-    'guilmon': ('Guilmon', (-9, 9), (4, -8)),
-    'growlmon': ('Growlmon', (3, 11), (2, -6)),
-    'wargrowlmon': ('WarGrowlmon', (5, 20), (12, -20)),
-    'blackwargrowlmon': ('BlackWarGrowlmon', (6, 20), (14, -20)),
-    'dukemon': ('Dukemon', (33, 25), (6, -22)),
-    'megidramon': ('Megidramon', (-6, 36), (28, -38)),
-    'renamon': ('Renamon', (-5, 4), (0, -2)),
-    'kyubimon': ('Kyubimon', (-1, 34), (34, -38)),
-    'taomon': ('Taomon', (9, 0), (0, -12)),
-    'doumon': ('Doumon', (9, 0), (0, -12)),
-    'sakuyamon': ('Sakuyamon', (3, 21), (17, -26)),
-    'kuzuhamon': ('Kuzuhamon', (2, 21), (17, -26)),
+    'guilmon': ('Guilmon', None, (4, -8)),
+    'growlmon': ('Growlmon', None, (2, -6)),
+    'wargrowlmon': ('WarGrowlmon', None, (12, -20)),
+    'blackwargrowlmon': ('BlackWarGrowlmon', None, (14, -20)),
+    'dukemon': ('Dukemon', None, (6, -22)),
+    'megidramon': ('Megidramon', None, (28, -38)),
+    'renamon': ('Renamon', None, (0, -2)),
+    'kyubimon': ('Kyubimon', None, (34, -38)),
+    'taomon': ('Taomon', None, (0, -12)),
+    'doumon': ('Doumon', None, (0, -12)),
+    'sakuyamon': ('Sakuyamon', None, (17, -26)),
+    'kuzuhamon': ('Kuzuhamon', None, (17, -26)),
     'goblimon': ('Goblimon', (-4, 12), (10, -13)),
     'bakemon': ('Bakemon', (-4, 0), (1, -8)),
     'monodramon': ('Monodramon', (-7, 0), (14, -10)),

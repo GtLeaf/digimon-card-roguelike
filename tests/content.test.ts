@@ -3,12 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   applyAction,
+  cardFace,
   cloneBattle,
   defaultKeep,
   legalActions,
   ROUND_TICKS,
 } from '../src/game/battle';
-import type { Action } from '../src/game/types';
+import type { Action, Enemy } from '../src/game/types';
 import {
   cardDef,
   CARDS,
@@ -27,6 +28,7 @@ import sprites from '../src/game/sprites.json';
 import {
   coach,
   defaultTick,
+  describeEnemyAction,
   describeSelection,
   effectText,
   evolvedText,
@@ -35,6 +37,7 @@ import {
   summarize,
   toAction,
 } from '../src/ui/view';
+import { spriteSize } from '../src/ui/Sprite';
 
 /**
  * 目录下全部文件名。public/ 会整个下载到玩家手机上供离线使用：
@@ -99,10 +102,44 @@ describe('内容完整性', () => {
     expect(filesIn('public/sprites')).toEqual(used.map((id) => `${id}-sheet.png`).sort());
   });
 
-  it('每张牌都有招式图案，形态与掉牌的敌人都有出招的样子，时间轴上的都有头像', () => {
+  it('所有数码兽同一个比例，进化后的每个形态都比原来高、也比原来宽', () => {
+    for (const { forms, routes } of Object.values(PARTNERS)) {
+      const base = spriteSize(forms[0], 1);
+      for (const id of [...forms.slice(1), ...routes.flatMap((route) => ROUTES[route].forms)]) {
+        const { width, height } = spriteSize(id, 1);
+        expect(width, id).toBeGreaterThan(base.width);
+        expect(height, id).toBeGreaterThan(base.height);
+      }
+    }
+  });
+
+  it('战斗中的说明只写一行，360px 宽的手机上也写得下', () => {
+    // 汉字算一个字宽，数字与字母算半个；360px 减去两边的空，正好放下 23 个 14px 的字。
+    const widthOf = (text: string) =>
+      [...text].reduce((total, char) => total + (char > '\u00ff' ? 1 : 0.5), 0);
+    const lines = Object.values(CARDS).flatMap(({ id, pool }) =>
+      (pool === 'loot' ? [id] : [id, `${id}+`]).flatMap((face) =>
+        [false, true].map((evolved) =>
+          pool === 'loot'
+            ? `${cardDef(face).name} ${effectText(cardFace(face, evolved))}`
+            : effectText(cardFace(face, evolved), cardDef(face).exhaust),
+        ),
+      ),
+    );
+    for (const def of Object.values(ENEMIES)) {
+      lines.push(def.trait ?? '');
+      for (const action of def.pattern.flat())
+        for (const state of ['pending', 'done', 'cancelled'] as const)
+          lines.push(describeEnemyAction({ def, strength: 4 } as Enemy, { ...action, state }));
+    }
+    for (const line of lines) expect(widthOf(line), line).toBeLessThanOrEqual(23);
+  });
+
+  it('每张牌都有招式图案，掉牌的敌人都有出招的样子，时间轴上的都有头像', () => {
     expect([...art.motif.ids].sort()).toEqual(Object.keys(CARDS).sort());
     const forms = Object.keys(FORM_NAMES);
-    const figures = [...forms, ...Object.values(CARDS).flatMap((card) => card.from ?? [])];
+    // 自己的牌只画招式。
+    const figures = Object.values(CARDS).flatMap((card) => card.from ?? []);
     expect([...art.figure.ids].sort()).toEqual(figures.sort());
     expect([...art.head.ids].sort()).toEqual([...forms, ...Object.keys(ENEMIES)].sort());
   });

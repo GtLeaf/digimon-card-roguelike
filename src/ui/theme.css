@@ -1,6 +1,7 @@
 /*
  * 界面的配色与共用部件。类名统一以 tl- 开头。
  * 配色只有几条规则：机身随搭档换色；黄色是时间与行动；青色是进化；红、蓝、绿是攻击、防御、技能。
+ * 底色一律是平的，不画花纹；部件平时不描边，选中、可用或进化时才有一圈颜色，显眼的只有要紧的那几样。
  */
 .tl-app {
   --ink: #171321;
@@ -8,19 +9,14 @@
   --go: #ffd033;
   --go-dark: #c98613;
   --evo: #7be9f4;
-  --attack: #e5482f;
-  --attack-2: #cf3a24;
+  --attack: #d9452f;
   --guard: #2c7bd1;
-  --guard-2: #2369b8;
   --skill: #22966b;
-  --skill-2: #1a7f5a;
   --hp: #58d168;
   --foe: #ff5847;
-  /* 机身：主色、花纹、亮边、暗边 */
-  --body: #a9242f;
-  --body-2: #9b1f2a;
-  --body-light: #d4505a;
-  --body-dark: #6d1119;
+  /* 机身的颜色与上沿的亮边 */
+  --body: #7a1f2b;
+  --body-light: #a23a45;
   /* 屏宽的百分之一，宽屏时按 480px 的一列计算 */
   --u: min(1vw, 4.8px);
   position: relative;
@@ -36,23 +32,20 @@
   line-height: 1.35;
 }
 .tl-app[data-partner='renamon'] {
-  --body: #5a3fa3;
-  --body-2: #513894;
-  --body-light: #8a6fd0;
-  --body-dark: #33206a;
+  --body: #47338a;
+  --body-light: #6a54b4;
 }
 .tl-icon {
   flex: none;
 }
 
-/* 像素描边：四边各一条，转角自然缺一格。 */
+/* 部件的外框：四边各一条，转角自然缺一格。平时透明，有事才上色。 */
 .tl-button,
-.tl-go,
 .tl-end,
 .tl-evolve,
 .tl-tool,
 .tl-card {
-  --edge: var(--ink);
+  --edge: transparent;
   --lift: 0 0 0 transparent;
   box-shadow:
     0 -2px 0 var(--edge),
@@ -68,12 +61,11 @@
   gap: 8px;
   min-height: 46px;
   padding: 0 14px;
-  background: linear-gradient(#fff 0 3px, #e8e6ee 3px calc(100% - 5px), #b9b4c9 calc(100% - 5px));
+  background: linear-gradient(#e8e6ee calc(100% - 4px), #b9b4c9 calc(100% - 4px));
   color: var(--ink);
   font-size: 16px;
 }
 .tl-button:active,
-.tl-go:active,
 .tl-end:active {
   transform: translateY(2px);
 }
@@ -81,188 +73,110 @@
   color: #7d778f;
 }
 .tl-button.is-main {
-  background: linear-gradient(
-    #fff3b8 0 3px,
-    var(--go) 3px calc(100% - 5px),
-    var(--go-dark) calc(100% - 5px)
-  );
+  background: linear-gradient(var(--go) calc(100% - 4px), var(--go-dark) calc(100% - 4px));
 }
 /* 黄色只留给现在能按的主按钮。 */
 .tl-button.is-main:disabled {
-  background: linear-gradient(
-    #d5cfe3 0 3px,
-    #b3abc6 3px calc(100% - 5px),
-    #857d9b calc(100% - 5px)
-  );
-  color: #5d5572;
+  background: rgb(255 255 255 / 0.12);
+  color: rgb(255 255 255 / 0.45);
 }
 .tl-button.is-danger {
-  background: linear-gradient(
-    #ffb3a8 0 3px,
-    #ff6b57 3px calc(100% - 5px),
-    #a82a1b calc(100% - 5px)
-  );
+  background: linear-gradient(#ff6b57 calc(100% - 4px), #a82a1b calc(100% - 4px));
 }
 /* 不常用的危险操作平时只是一行字，要确认时才变成红色按钮。 */
 .tl-button.is-quiet {
   background: none;
-  box-shadow: none;
   color: #ff9385;
 }
 
-/* 机身：画面下半，花纹与颜色随搭档。 */
+/* 机身：画面下半，颜色随搭档。 */
 .tl-body {
   position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);
-  /* 基尔兽的危险标记：三角花纹 */
-  background:
-    conic-gradient(from 150deg at 50% 10%, var(--body-2) 0 60deg, transparent 60deg) 0 0 / 28px 24px,
-    var(--body);
-  box-shadow:
-    inset 0 3px 0 var(--body-light),
-    inset 0 -4px 0 var(--body-dark);
-}
-/* 妖狐兽的狐纹：菱形花纹 */
-[data-partner='renamon'] .tl-body {
-  background:
-    conic-gradient(
-        from 45deg at 50% 50%,
-        var(--body-2) 0 90deg,
-        transparent 90deg 180deg,
-        var(--body-2) 180deg 270deg,
-        transparent 270deg
-      )
-      0 0 / 24px 24px,
-    var(--body);
+  background: var(--body);
+  box-shadow: inset 0 2px 0 var(--body-light);
 }
 /* 进化的回合，机身整个变成数据的颜色。 */
 .is-evolved .tl-body {
-  --body: #11607d;
-  --body-2: #0e546e;
+  --body: #0f4d64;
   --body-light: var(--evo);
-  --body-dark: #08374a;
 }
-/* 说明屏 */
-.tl-lcd {
+/* 说明文字：直接写在机身上。 */
+.tl-note {
   display: flex;
-  align-items: center;
-  height: 52px;
-  margin: 12px 12px 0;
-  padding: 0 6px 0 10px;
-  background: #0f0c17;
-  box-shadow:
-    inset 0 3px 0 #000,
-    0 2px 0 var(--body-light);
-  font-size: 14px;
-  line-height: 16px;
-}
-.tl-lcd p {
-  display: flex;
-  flex: 1;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 2px;
-  min-width: 0;
-}
-.tl-lcd .tl-card-text p {
-  display: block;
-}
-.tl-lcd p > span {
-  color: #d5cfe3;
-  font-size: 12px;
-  line-height: 14px;
-}
-.tl-lcd p > .is-bad,
-.tl-lcd .is-bad {
-  color: #ff9a8c;
-}
-.tl-lcd .is-good {
-  color: #a4f3ae;
-}
-.tl-lcd .is-tip {
-  color: var(--go);
-}
-/* 没有具体内容时的一句大字。 */
-.tl-lcd .is-title {
-  align-self: center;
-  align-items: center;
-  gap: 8px;
-  font-size: 24px;
-  line-height: 28px;
-}
-.tl-lcd .is-title small {
-  font-size: 14px;
-  line-height: 14px;
-}
-.tl-lcd .is-title > span {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   font-size: 14px;
   line-height: 18px;
+  text-align: center;
 }
-.tl-lcd .is-title .tl-icon {
-  margin-right: -6px;
+.tl-note > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.tl-note .is-evolved {
   color: var(--evo);
+}
+.tl-note.is-tip,
+.tl-note strong {
+  color: var(--go);
+}
+.tl-note.is-bad {
+  color: #ffb3a8;
+}
+.tl-note i + i {
+  margin-left: 9px;
+}
+.tl-note.is-title {
+  flex-direction: row;
+  gap: 10px;
+  color: var(--go);
+  font-size: 20px;
+  line-height: 24px;
+}
+.tl-note.is-title small {
+  font-size: 14px;
 }
 .tl-wins {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding-right: 6px;
   color: var(--go);
 }
-.tl-lcd strong {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.tl-lcd .tl-threat {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-.tl-threat > span:not(.tl-pips, .tl-head) {
-  font-size: 14px;
-}
-.tl-threat b {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: #ff8b79;
+/* 只给读屏软件听的字 */
+.tl-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 /* 生命条 */
 .tl-bar {
   position: relative;
   display: block;
   width: 100%;
-  height: 10px;
+  height: 8px;
   background: #3a3348;
-  box-shadow:
-    0 -2px 0 var(--ink),
-    0 2px 0 var(--ink),
-    -2px 0 0 var(--ink),
-    2px 0 0 var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 .tl-bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(
-      rgb(255 255 255 / 0.5) 0 2px,
-      transparent 2px 7px,
-      rgb(0 0 0 / 0.22) 7px
-    )
-    var(--fill, var(--foe));
+  background: var(--fill, var(--foe));
   transition: width 0.25s steps(6);
 }
 .tl-bar.is-guarded {
-  box-shadow:
-    0 -2px 0 #6db6ff,
-    0 2px 0 #6db6ff,
-    -2px 0 0 #6db6ff,
-    2px 0 0 #6db6ff;
+  box-shadow: 0 0 0 2px #6db6ff;
 }
 /* 选中的牌打出后会失去（或回复）的一段。 */
 .tl-bar u {
@@ -291,11 +205,6 @@
   font-size: 12px;
   line-height: 16px;
   text-shadow: none;
-  box-shadow:
-    0 -1px 0 var(--ink),
-    0 1px 0 var(--ink),
-    -1px 0 0 var(--ink),
-    1px 0 0 var(--ink);
 }
 .tl-status.is-shield {
   background: #2c7bd1;
@@ -341,25 +250,20 @@
   gap: 8px;
 }
 .tl-goal {
-  --edge: var(--ink);
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 3px;
   height: 20px;
   padding: 0 5px 0 1px;
-  background: #3b3250;
+  background: rgb(23 19 33 / 0.75);
   color: #d5cfe3;
-  text-shadow: none;
-  pointer-events: auto;
-  box-shadow:
-    0 -2px 0 var(--edge),
-    0 2px 0 var(--edge),
-    -2px 0 0 var(--edge),
-    2px 0 0 var(--edge);
 }
 /* 小牌只有 20px 高，手指能按到的范围要大一圈。 */
-.tl-goal::after {
+button.tl-goal {
+  pointer-events: auto;
+}
+button.tl-goal::after {
   content: '';
   position: absolute;
   inset: -14px -4px -10px;
@@ -369,7 +273,7 @@
   color: #fff;
 }
 .tl-goal.is-active {
-  --edge: var(--go);
+  box-shadow: 0 0 0 2px var(--go);
 }
 .tl-meter {
   display: inline-flex;
@@ -386,19 +290,24 @@
 }
 .tl-meter .is-on {
   background: var(--evo);
-  animation: tl-lit 0.4s steps(4);
+}
+.tl-meter .is-fresh {
+  animation: tl-lit 0.5s steps(5) 0.2s backwards;
 }
 @keyframes tl-lit {
   from {
     background: #fff;
-    transform: scale(2.2);
+    transform: scale(2.6);
   }
 }
 
-/* 系统开启「减弱动态效果」时，只保留数码兽的待机动画。 */
+/* 系统开启「减弱动态效果」时，只保留数码兽的待机动画；篝火停在第一帧。 */
 @media (prefers-reduced-motion: reduce) {
   .tl-app *:not(.sprite) {
     animation: none !important;
     transition: none !important;
+  }
+  .tl-fire g:first-of-type {
+    visibility: visible;
   }
 }

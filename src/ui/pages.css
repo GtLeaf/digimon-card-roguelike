@@ -1,4 +1,4 @@
-/* 战斗之外的页面与弹层。场景占满机身以外的高度；屏幕很矮时整页可以滚动。 */
+/* 战斗之外的页面与弹层。场景占满机身以外的高度；放不下里面的数码兽时撑开，整页滚动。 */
 .tl-page {
   display: flex;
   flex: 1;
@@ -7,7 +7,7 @@
 .tl-view {
   position: relative;
   display: flex;
-  flex: 1 0 210px;
+  flex: 1 0 auto;
   flex-direction: column;
   align-items: center;
   overflow: hidden;
@@ -15,10 +15,12 @@
 }
 .tl-page > .tl-body {
   gap: 14px;
-  padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
+  padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
 }
-.tl-page > .tl-body > .tl-lcd {
-  margin: 0;
+/* 点一张牌正好写两行：平时的效果，和进化后的变化。 */
+.tl-page .tl-note,
+.tl-sheet .tl-note {
+  min-height: 38px;
 }
 .tl-page h2 {
   margin: 0;
@@ -26,7 +28,7 @@
   line-height: 16px;
 }
 .tl-page h2 small {
-  margin-left: 6px;
+  margin-left: 8px;
   font-size: 12px;
   font-weight: 400;
   opacity: 0.8;
@@ -41,9 +43,6 @@
   font-size: 14px;
   line-height: 16px;
 }
-.tl-page .is-tip {
-  color: var(--go);
-}
 /* 一屏放不下时内容在按钮下面滚动，按钮始终看得见。 */
 .tl-page .tl-bottom {
   position: sticky;
@@ -53,7 +52,6 @@
   margin: -6px -14px calc(-16px - env(safe-area-inset-bottom));
   padding: 8px 14px calc(16px + env(safe-area-inset-bottom));
   background: var(--body);
-  box-shadow: inset 0 -4px 0 var(--body-dark);
 }
 .tl-row {
   display: flex;
@@ -109,44 +107,39 @@
     font-size: 60px;
   }
 }
-/* 两只数码兽并排站着，选中的亮着。 */
+/* 两只数码兽并排站着，一样大，选中的亮着。 */
 .tl-duo {
-  position: absolute;
-  inset: auto 0 0;
   display: flex;
-  padding-bottom: 12px;
+  width: 100%;
+  margin-top: auto;
+  padding: 24px 4px 12px;
 }
 .tl-duo button {
-  position: relative;
   display: flex;
-  flex: 0 0 38%;
-  min-width: 0;
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   gap: 12px;
 }
-.tl-duo .tl-plate {
+.tl-duo .tl-plate,
+.tl-stand .tl-plate {
   align-items: center;
   gap: 2px;
 }
-.tl-duo .tl-plate strong {
+.tl-duo .tl-plate strong,
+.tl-stand .tl-plate strong {
   font-size: 16px;
 }
-.tl-duo .tl-plate small {
+.tl-duo .tl-plate small,
+.tl-stand .tl-plate small {
   font-size: 12px;
-}
-.tl-duo button {
-  justify-content: flex-end;
 }
 .tl-duo button:not(.is-selected) .tl-figure > span {
   filter: brightness(0.34) saturate(0.6);
 }
 .tl-duo button:not(.is-selected) .tl-plate {
   opacity: 0.7;
-}
-.tl-duo .is-selected {
-  z-index: 1;
-  flex-basis: 62%;
 }
 .tl-duo .is-selected .tl-figure {
   animation: tl-step 0.2s steps(4);
@@ -156,14 +149,14 @@
 }
 @keyframes tl-step {
   from {
-    transform: translateY(-14px) scale(0.86);
+    transform: translateY(-14px);
   }
 }
 /* 选进化路线：两只一样亮，选中的站在黄圈里；没开放的只有剪影。 */
 .tl-heading {
   position: relative;
   z-index: 2;
-  margin: calc(50px + env(safe-area-inset-top)) 0 0;
+  margin: calc(52px + env(safe-area-inset-top)) 0 0;
   color: #fff;
   font-size: 20px;
   font-weight: 400;
@@ -175,10 +168,10 @@
     0 -2px var(--ink);
 }
 .tl-paths {
-  position: absolute;
-  inset: auto 0 0;
   display: flex;
-  padding: 0 8px 12px;
+  width: 100%;
+  margin-top: auto;
+  padding: 10px 8px 12px;
 }
 .tl-paths button {
   display: flex;
@@ -227,22 +220,28 @@
   margin: -12px 0 0 -12px;
   color: #fff;
 }
+/* 点了牌换成两行说明，高度不变，下面的牌也就不会挪动。 */
 .tl-path {
+  display: grid;
+  align-content: center;
+  min-height: 55px;
+}
+.tl-route {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  width: 100%;
   font-size: 14px;
   line-height: 18px;
 }
-.tl-lcd .tl-path > p {
+.tl-route > p {
+  display: flex;
   flex-flow: row wrap;
   align-items: center;
   gap: 0 6px;
   color: var(--evo);
 }
 /* 不进化也有的本事，换个颜色。 */
-.tl-lcd .tl-path > p > span {
+.tl-route > p > span {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -251,8 +250,8 @@
   font-size: 14px;
   line-height: 18px;
 }
-.tl-lcd .tl-path > .is-bad {
-  color: #ff9a8c;
+.tl-route > .is-bad {
+  color: #ffb3a8;
 }
 .tl-chain {
   display: flex;
@@ -265,7 +264,7 @@
 }
 .tl-chain small {
   display: block;
-  color: #a79fbd;
+  color: rgb(255 255 255 / 0.65);
   font-size: 12px;
   line-height: 14px;
 }
@@ -288,24 +287,6 @@
 }
 
 /* ---------- 途中 ---------- */
-.tl-ahead {
-  position: absolute;
-  top: calc(52px + env(safe-area-inset-top));
-  right: 12px;
-  bottom: 62px;
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-}
-.tl-page .tl-ally .tl-plate-name em {
-  color: #a4f3ae;
-}
-.tl-lcd.is-tall {
-  align-items: flex-start;
-  height: 112px;
-  padding: 9px 10px;
-  overflow-y: auto;
-}
 .tl-offers {
   display: flex;
   justify-content: space-evenly;
@@ -320,26 +301,18 @@
   gap: 14px;
 }
 .tl-option {
-  --edge: var(--ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   padding: 14px 6px;
-  background: #2c253b;
-  color: #d5cfe3;
+  background: rgb(23 19 33 / 0.55);
+  color: #fff;
   font-size: 16px;
   line-height: 18px;
-  box-shadow:
-    0 -2px 0 var(--edge),
-    0 2px 0 var(--edge),
-    -2px 0 0 var(--edge),
-    2px 0 0 var(--edge);
 }
 .tl-option.is-selected {
-  --edge: var(--go);
-  background: #4a3f63;
-  color: #fff;
+  box-shadow: 0 0 0 2px var(--go);
 }
 .tl-option .tl-icon-tent,
 .tl-option .tl-icon-train {
@@ -374,8 +347,7 @@
     var(--place) 50% 100% / cover no-repeat;
 }
 /* 首领等在远处的黑暗里。 */
-.is-night .tl-ahead {
-  bottom: 36%;
+.is-night .tl-foes {
   filter: brightness(0.3);
 }
 .tl-fire {
@@ -404,14 +376,18 @@
 }
 
 /* ---------- 结算 ---------- */
-.is-won .tl-figure,
-.is-lost .tl-figure {
-  position: absolute;
-  bottom: 18px;
+/* 搭档站在正中，底下写名字。 */
+.tl-stand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: auto 0 12px;
 }
 .tl-view .tl-outcome {
-  top: calc(26px + env(safe-area-inset-top));
-  margin: 0;
+  position: relative;
+  top: 0;
+  margin: calc(20px + env(safe-area-inset-top)) 0 6px;
 }
 .tl-view.is-lost .tl-outcome {
   font-size: 48px;
@@ -422,15 +398,12 @@
 .tl-records {
   width: 100%;
   border-collapse: collapse;
-  background: #0f0c17;
-  box-shadow:
-    inset 0 3px 0 #000,
-    0 2px 0 var(--body-light);
+  background: rgb(23 19 33 / 0.55);
   text-align: right;
 }
 .tl-records th {
   padding: 10px 0 4px;
-  color: #a79fbd;
+  color: rgb(255 255 255 / 0.65);
   font-size: 12px;
   font-weight: 400;
 }
@@ -481,24 +454,42 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px 11px;
+  padding: 9px 12px;
   background: var(--body);
-  box-shadow: inset 0 -4px 0 var(--body-dark);
   font-size: 16px;
 }
 .tl-sheet-body {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+  padding: 0 14px calc(18px + env(safe-area-inset-bottom));
   overflow-y: auto;
 }
-.tl-sheet .tl-lcd {
+/* 上边的空由第一样东西自己留：说明要贴着顶，不能隔着内边距。 */
+.tl-sheet-body > :first-child:not(.tl-note),
+.tl-sheet .tl-note:empty + * {
+  margin-top: 16px;
+}
+/* 没点牌时不占位置：弹层贴着底，说明出现时牌也不会挪动。 */
+.tl-sheet .tl-note:empty {
+  display: none;
+}
+/* 牌多得要滚动时，说明和按钮留在原处，牌不会从它们旁边露出来。 */
+.tl-sheet .tl-note {
   position: sticky;
   top: 0;
   z-index: 3;
   flex: none;
-  margin: 0;
+  margin: 0 -14px -3px;
+  padding: 12px 14px 4px;
+  background: #241d33;
+}
+.tl-sheet .tl-grid + .tl-button {
+  --lift: 0 calc(20px + env(safe-area-inset-bottom)) 0 #241d33;
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  flex: none;
 }
 /* 开关：图标与名字在左，滑块在右；开着时是行动的黄色。 */
 .tl-switch {
@@ -508,20 +499,13 @@
   width: 40px;
   margin-left: auto;
   background: #8d86a0;
-  box-shadow:
-    0 -2px 0 var(--ink),
-    0 2px 0 var(--ink),
-    -2px 0 0 var(--ink),
-    2px 0 0 var(--ink);
 }
 .tl-switch i::before {
   display: block;
   width: 18px;
   height: 18px;
-  background: linear-gradient(#fff 0 14px, #cbc6d8 14px);
-  box-shadow:
-    -2px 0 0 var(--ink),
-    2px 0 0 var(--ink);
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--ink);
   content: '';
   transition: transform 0.12s steps(3);
 }
@@ -572,11 +556,13 @@
   min-height: 60px;
   background: #0f0c17;
 }
+/* 四格的小时间轴 */
 .tl-lane.tl-rail {
-  --row: 20px;
-  width: 104px;
-  padding: 4px;
-  background: none;
+  --row: 22px;
+  width: 108px;
+  padding: 3px 4px;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.16) 0 1px, transparent 1px 25%)
+    content-box #211b2e;
 }
 .tl-demo .tl-pips + .tl-lane.tl-rail {
   width: 88px;
@@ -586,6 +572,9 @@
 }
 .tl-demo .tl-poise {
   width: 90px;
+}
+.tl-demo .tl-poise i:not(.is-on) {
+  background: #3a3348;
 }
 .tl-demo > .tl-token {
   --row: 26px;
@@ -629,53 +618,41 @@
 }
 
 @media (max-height: 700px) {
-  .tl-view {
-    flex-basis: 116px;
-  }
-  .tl-view.is-won,
-  .tl-view.is-lost {
-    flex-basis: 170px;
-  }
   .tl-page > .tl-body {
     gap: 11px;
-    padding-top: 13px;
+    padding-top: 11px;
   }
   .tl-page .tl-bottom {
     padding-bottom: calc(13px + env(safe-area-inset-bottom));
   }
-  .tl-lcd.is-tall {
-    height: 88px;
-    padding-block: 7px;
-  }
-  .tl-lcd .tl-card-text {
-    line-height: 16px;
-  }
-  .tl-lcd .tl-card-text strong {
-    line-height: 18px;
-  }
   .tl-button.is-big {
     min-height: 52px;
   }
+  .tl-view .tl-outcome {
+    margin-top: calc(12px + env(safe-area-inset-top));
+    font-size: 48px;
+  }
+  .tl-heading {
+    margin-top: calc(46px + env(safe-area-inset-top));
+  }
+  .tl-paths {
+    padding-top: 6px;
+  }
 }
 @media (max-height: 600px) {
-  .tl-view {
-    flex-basis: 98px;
-  }
   .tl-page > .tl-body {
     gap: 9px;
-    padding-top: 11px;
   }
   .tl-page .tl-bottom {
     padding-bottom: calc(11px + env(safe-area-inset-bottom));
   }
-  .tl-lcd.is-tall {
-    height: 76px;
-  }
-  .tl-lcd .tl-card-text {
-    font-size: 12px;
-    line-height: 14px;
-  }
   .tl-page .tl-button:not(.is-big, .tl-options *) {
     min-height: 40px;
+  }
+}
+/* 最窄的手机上，最长的一行说明也不换行。 */
+@media (max-width: 350px) {
+  .tl-note:not(.is-title) {
+    font-size: 12px;
   }
 }

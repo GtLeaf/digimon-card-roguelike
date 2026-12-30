@@ -1,9 +1,9 @@
 // 刷卡轨道：六格时间。上面是敌人会在哪一刻做什么，下面是你花掉的时间与符印。
-// 黄色方块就是时间，和卡面左上角的方块一一对应。
+// 黄色方块就是时间，和卡面左上角的方块一一对应。空着的格子不画框，只有会发生的事才显眼。
 import type { CSSProperties } from 'react';
 import { ROUND_TICKS, STEP_RATE } from '../game/battle';
-import type { Battle, Enemy, EnemyAction, Seal } from '../game/types';
-import { Head } from './Card';
+import type { Battle, Enemy, EnemyAction, EnemyActionDef, Seal } from '../game/types';
+import { Head, Pips } from './Card';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 import { actionDamage, actsAt, describeEnemyAction, nextDamageAt } from './view';
@@ -18,7 +18,7 @@ export interface Trail {
   icon: IconName;
 }
 
-const actionIcon = (action: EnemyAction): IconName =>
+export const actionIcon = (action: EnemyActionDef): IconName =>
   action.damage ? 'sword' : action.shield || action.guardAllies ? 'shield' : 'up';
 
 function Token({
@@ -101,7 +101,6 @@ function SealMark({ seals, stepped, ghost }: { seals: Seal[]; stepped: boolean; 
 export function Rail({
   battle: b,
   rows,
-  form,
   choice,
   choiceIcon,
   after,
@@ -116,7 +115,6 @@ export function Rail({
   battle: Battle;
   /** 哪些敌人占一行。 */
   rows: boolean[];
-  form: string;
   choice: Choice | null;
   choiceIcon: IconName;
   /** 选中的牌打出后的战斗状态。 */
@@ -147,17 +145,11 @@ export function Rail({
   };
   return (
     <section className="tl-rail" aria-label="时间轴" style={{ '--at': b.cursor } as CSSProperties}>
+      <span className="tl-past" aria-hidden="true" />
       {b.enemies.map((enemy, index) =>
         rows[index] ? (
           <div key={index} className={`tl-row-foe${enemy.hp > 0 ? '' : ' is-gone'}`}>
             <Head id={enemy.def.id} />
-            {TICKS.map((tick) => (
-              <i
-                key={tick}
-                className={tick <= b.cursor ? 'is-past' : ''}
-                style={{ gridColumn: tick + 1 }}
-              />
-            ))}
             {enemy.actions.map((action, actionIndex) => (
               <Token
                 key={actionIndex}
@@ -174,15 +166,11 @@ export function Rail({
         ) : null,
       )}
       <div className="tl-row-you">
-        <Head id={form} />
+        <Pips time={1} label="你的时间" />
         {TICKS.map((tick) => (
-          <i
-            key={tick}
-            className={tick <= b.cursor ? 'is-used' : ''}
-            style={{ gridColumn: tick + 1 }}
-          >
+          <small key={tick} style={{ gridColumn: tick + 1 }}>
             {tick}
-          </i>
+          </small>
         ))}
         {trail
           .filter((play) => play.to <= b.cursor)
@@ -206,11 +194,16 @@ export function Rail({
             ))}
           </span>
         )}
-        {TICKS.map((tick) => (
-          <span key={tick} className="tl-mark" style={{ gridColumn: tick + 1 }}>
-            {marks(b.round, tick)}
-          </span>
-        ))}
+        {TICKS.map((tick) => {
+          const seal = marks(b.round, tick);
+          return (
+            seal && (
+              <span key={tick} className="tl-mark" style={{ gridColumn: tick + 1 }}>
+                {seal}
+              </span>
+            )
+          );
+        })}
       </div>
       {b.partner === 'renamon' && (
         <div className="tl-row-next">
@@ -218,15 +211,14 @@ export function Rail({
           {TICKS.map((tick) => {
             const damage = nextDamageAt(b, tick);
             const seal = marks(b.round + 1, tick);
+            const acts = actsAt(b, b.round + 1, tick);
             return (
-              <i key={tick} style={{ gridColumn: tick + 1 }}>
-                {damage > 0 ? (
-                  <b>{damage}</b>
-                ) : (
-                  !seal && actsAt(b, b.round + 1, tick) && <small>·</small>
-                )}
-                {seal}
-              </i>
+              (seal || acts) && (
+                <span key={tick} style={{ gridColumn: tick + 1 }}>
+                  {damage > 0 ? <b>{damage}</b> : !seal && '·'}
+                  {seal}
+                </span>
+              )
             );
           })}
         </div>

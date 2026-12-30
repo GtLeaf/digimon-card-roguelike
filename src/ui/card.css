@@ -1,4 +1,4 @@
-/* 卡牌：白色卡纸是画面里最亮的东西。左上角的黄块是耗时，图案底色与纹理区分种类；敌人牌用黑色卡纸。 */
+/* 卡牌：白色卡纸是画面里最亮的东西。左上角的黄块是耗时，图案的底色区分种类；敌人牌用黑色卡纸。 */
 .tl-app {
   --cw-m: min(82px, 17.2 * var(--u));
   --ch-m: 132px;
@@ -10,7 +10,7 @@
   --zoom: 1;
   --name: 14px;
   --main: 24px;
-  --lift: 0 6px 0 rgb(0 0 0 / 0.25);
+  --lift: 0 4px 0 rgb(0 0 0 / 0.25);
   position: relative;
   display: block;
   flex: none;
@@ -33,7 +33,7 @@
   --zoom: 0.6667;
   --name: 12px;
   --main: 16px;
-  --lift: 0 3px 0 rgb(0 0 0 / 0.25);
+  --lift: 0 2px 0 rgb(0 0 0 / 0.25);
 }
 .tl-card-face {
   display: flex;
@@ -59,42 +59,40 @@
 }
 .tl-card-art > i {
   position: absolute;
-  transform: scale(var(--zoom));
   image-rendering: pixelated;
 }
-/* 出招的数码兽在右上，招式朝左下打出去。 */
-.tl-card-art > .is-figure {
+/* 自己的牌只有招式，摆在正中偏下，让出左上角的耗时。 */
+.tl-card-art > .is-motif {
+  bottom: 50%;
+  left: 50%;
+  transform: translate(-50%, calc(50% + 2px)) scale(var(--zoom));
+}
+/* 敌人牌：敌人在右上，招式缩到左下打出去。 */
+.is-loot .tl-card-art > .is-figure {
   top: 0;
   right: calc(-2px * var(--zoom));
+  transform: scale(var(--zoom));
   transform-origin: 100% 0;
 }
-.tl-card-art > .is-motif {
+.is-loot .tl-card-art > .is-motif {
   bottom: calc(-2px * var(--zoom));
   left: calc(-3px * var(--zoom));
+  transform: scale(var(--zoom));
   transform-origin: 0 100%;
 }
 .tl-card.is-attack .tl-card-art {
-  background: repeating-linear-gradient(115deg, var(--attack) 0 9px, var(--attack-2) 9px 18px);
+  background: var(--attack);
 }
 .tl-card.is-guard .tl-card-art {
-  background: repeating-linear-gradient(var(--guard) 0 8px, var(--guard-2) 8px 16px);
+  background: var(--guard);
 }
 .tl-card.is-skill .tl-card-art {
-  background: repeating-conic-gradient(var(--skill) 0 25%, var(--skill-2) 0 50%) 0 0 / 16px 16px;
+  background: var(--skill);
 }
-/* 进化面：同色的放射光，外框变青。 */
+/* 进化面：卡纸和外框变青。 */
 .tl-card.is-evolved {
   --edge: var(--evo);
-  background: #e6fbff;
-}
-.tl-card.is-evolved.is-attack .tl-card-art {
-  background: repeating-conic-gradient(from 6deg at 50% 65%, #ff8a3c 0 11deg, #ee4d2b 11deg 22deg);
-}
-.tl-card.is-evolved.is-guard .tl-card-art {
-  background: repeating-conic-gradient(from 6deg at 50% 65%, #58b4ff 0 11deg, #2f86e4 11deg 22deg);
-}
-.tl-card.is-evolved.is-skill .tl-card-art {
-  background: repeating-conic-gradient(from 6deg at 50% 65%, #46d7a0 0 11deg, #25a878 11deg 22deg);
+  background: #dff8fd;
 }
 .tl-card-art .tl-pips {
   position: absolute;
@@ -196,8 +194,9 @@
 .tl-card-main small {
   font-size: 12px;
 }
-/* 牌叠得多时每张只露出一截，图标缩小，和数字挨紧。 */
-.is-crowded .tl-card-main .tl-icon {
+/* 牌叠得多时每张只露出一截，图标缩小，和数字挨紧；字多的一项也缩小图标。 */
+.is-crowded .tl-card-main .tl-icon,
+.tl-card-main.is-long .tl-icon {
   width: 12px;
   height: 12px;
 }
@@ -230,7 +229,7 @@
 }
 .tl-card.is-selected {
   --edge: var(--go);
-  --lift: 0 0 0 4px var(--ink), 0 10px 0 2px rgb(0 0 0 / 0.35);
+  --lift: 0 7px 0 rgb(0 0 0 / 0.3);
 }
 .tl-card-tag,
 .tl-card-count {
@@ -240,16 +239,21 @@
   color: var(--ink);
   font-size: 12px;
   line-height: 16px;
-  box-shadow:
-    0 -2px 0 var(--ink),
-    0 2px 0 var(--ink),
-    -2px 0 0 var(--ink),
-    2px 0 0 var(--ink);
+  white-space: nowrap;
 }
 /* 牌叠在一起时只露出左边，所以标签靠左。 */
 .tl-card-tag {
-  top: -11px;
-  left: 5px;
+  top: -13px;
+  left: 4px;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+}
+/* 再点一次就打出：写在选中的牌的下沿。 */
+.tl-card-tag.is-play {
+  top: auto;
+  bottom: -9px;
+  left: 50%;
+  padding: 0 8px;
+  transform: translateX(-50%);
 }
 /* 放在图案的角上，不挡数字。 */
 .tl-card-count {
@@ -257,7 +261,6 @@
   right: 3px;
   background: var(--ink);
   color: #fff;
-  box-shadow: none;
 }
 
 /* 耗时：一格一块。 */
@@ -271,9 +274,7 @@
   width: 8px;
   height: 8px;
   background: var(--go);
-  box-shadow:
-    0 0 0 1px var(--ink),
-    inset 0 -2px 0 var(--go-dark);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 .tl-pips .tl-icon {
   background: var(--go);
@@ -287,25 +288,6 @@
   gap: 12px 8px;
   padding: 2px;
 }
-.tl-card-text {
-  font-size: 14px;
-  line-height: 18px;
-}
-.tl-card-text strong {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 16px;
-  line-height: 22px;
-}
-.tl-card-text .is-evolved {
-  color: var(--evo);
-}
-.tl-card-text .tl-icon-spark {
-  display: inline;
-  vertical-align: -1px;
-}
-
 @media (max-width: 340px) {
   .tl-card.is-s {
     --main: 14px;

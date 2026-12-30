@@ -68,7 +68,7 @@ describe('提示', () => {
       ],
     );
     const cue = (event: Partial<BattleEvent> & Pick<BattleEvent, 'kind'>) =>
-      cueOf({ tone: 'info', text: '', enemy: 0, ...event }, b, 'claw');
+      cueOf({ text: '', enemy: 0, ...event }, b, 'claw');
     expect(cue({ kind: 'attack', player: 0 })).toBe('block');
     expect(cue({ kind: 'attack', player: 3 })).toBe('hurt');
     expect(cue({ kind: 'shift', amount: 1 })).toBe('delay');

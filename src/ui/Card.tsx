@@ -1,6 +1,5 @@
 // 卡牌：竖版卡面（手牌、奖励、牌组共用，靠 size 区分大小）与两面效果的文字说明。
-// 卡面上是谁在用这张牌：自己的牌画搭档现在的形态，只有敌人牌画别的数码兽。
-import { createContext, useContext } from 'react';
+// 自己的牌只画招式，搭档就站在场景里，不用每张再画一遍；敌人牌另外画出它是谁的。
 import type { ComponentProps } from 'react';
 import art from '../game/card-art.json';
 import { cardFace } from '../game/battle';
@@ -27,10 +26,7 @@ const PART_ICONS: Record<PartIcon, IconName> = {
   cost: 'cost',
 };
 
-/** 卡面上的搭档：平时与进化后各是哪种形态。 */
-export const Forms = createContext<[base: string, evolved: string]>(['guilmon', 'growlmon']);
-
-/** 图集：招式图案、出招的数码兽、头像各占一片。 */
+/** 图集：招式图案、敌人牌上的敌人、头像各占一片。 */
 const SHEET = new URL(`${import.meta.env.BASE_URL}cards.webp`, document.baseURI).href;
 /** 从图集里取一格。 */
 function Cut({ kind, id, scale }: { kind: keyof typeof art; id: string; scale?: number }) {
@@ -63,16 +59,18 @@ export function Head({ id, size = 28 }: { id: string; size?: number }) {
     </span>
   );
 }
-/** 卡面的画：右上是出招的数码兽，左下是招式。 */
-export function CardArt({ id, evolved = false }: { id: string; evolved?: boolean }) {
-  const forms = useContext(Forms);
+/** 卡面的画：正中是招式；敌人牌的右上另有出招的敌人。 */
+function CardArt({ id }: { id: string }) {
+  const { from } = cardDef(id);
   return (
     <>
-      <Cut kind="figure" id={cardDef(id).from ?? forms[evolved ? 1 : 0]} />
+      {from && <Cut kind="figure" id={from} />}
       <Cut kind="motif" id={baseId(id)} />
     </>
   );
 }
+/** 敌人牌在战斗中只露出敌人的脸，招式点开再看。 */
+export const LootArt = ({ id }: { id: string }) => <Cut kind="figure" id={cardDef(id).from!} />;
 
 /** 耗时：几格就画几块，和时间轴上占的格子是同一个样子；不耗时的牌画闪电。 */
 export function Pips({ time, label = `耗时 ${time}` }: { time: number; label?: string }) {
@@ -124,8 +122,10 @@ export interface CardProps extends Omit<ComponentProps<'button'>, 'id'> {
   selected?: boolean;
   /** 现在打不出或不会留下的牌变暗。 */
   dim?: boolean;
-  /** 卡面下沿的短标签。 */
+  /** 卡面上沿的短标签。 */
   tag?: string;
+  /** 选中后能打出：下沿写明再点一次会怎样。 */
+  ready?: boolean;
   count?: number;
 }
 
@@ -140,6 +140,7 @@ export function Card({
   selected = false,
   dim = false,
   tag,
+  ready = false,
   count = 1,
   className = '',
   ...rest
@@ -155,7 +156,7 @@ export function Card({
     >
       <span key={evolved ? 'evolved' : 'base'} className="tl-card-face">
         <span className="tl-card-art">
-          <CardArt id={id} evolved={evolved} />
+          <CardArt id={id} />
           <Pips time={time} />
           {isUpgraded(id) && <Icon name="star" label="已升级" />}
         </span>
@@ -173,23 +174,21 @@ export function Card({
       </span>
       {count > 1 && <em className="tl-card-count">×{count}</em>}
       {tag && <em className="tl-card-tag">{tag}</em>}
+      {ready && <em className="tl-card-tag is-play">打出</em>}
     </button>
   );
 }
 
-/** 一张牌两面的文字说明。 */
+/** 一张牌两面的文字说明，各占一行。牌名和耗时卡面上已经有了。 */
 export function CardText({ id }: { id: string }) {
   const def = cardDef(id);
   return (
-    <div className="tl-card-text">
-      <strong>
-        {def.name} <Pips time={def.time} />
-      </strong>
-      <p>{effectText(def, def.exhaust)}</p>
-      <p className="is-evolved">
+    <>
+      <span>{effectText(def, def.exhaust)}</span>
+      <span className="is-evolved">
         <Icon name="spark" label="进化后" /> {evolvedText(id)}
-      </p>
-    </div>
+      </span>
+    </>
   );
 }
 

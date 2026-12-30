@@ -212,13 +212,12 @@ function beginRound(b: Battle) {
 
 function killEnemy(b: Battle, e: Enemy) {
   for (const a of e.actions) if (a.state === 'pending') a.state = 'cancelled';
-  emit(b, { kind: 'kill', tone: 'good', text: `击败${e.def.name}`, enemy: b.enemies.indexOf(e) });
+  emit(b, { kind: 'kill', text: `击败${e.def.name}`, enemy: b.enemies.indexOf(e) });
   const loot = e.broken && lootOf(e.def.id);
   if (loot) {
     b.drops.push(e.def.id);
     emit(b, {
       kind: 'drop',
-      tone: 'good',
       text: `掉落「${cardDef(loot).name}」`,
       enemy: b.enemies.indexOf(e),
     });
@@ -228,7 +227,6 @@ function killEnemy(b: Battle, e: Enemy) {
     if (alive(b).length)
       emit(b, {
         kind: 'rage',
-        tone: 'bad',
         text: `${e.def.name}消散，同伴每段伤害＋${e.def.onDeathStrength}`,
         enemy: b.enemies.indexOf(e),
       });
@@ -247,7 +245,6 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
     b.stats.burned += e.burn;
     emit(b, {
       kind: 'burn',
-      tone: 'good',
       text: `${e.def.name}受到 ${e.burn} 灼烧`,
       enemy: index,
       amount: e.burn,
@@ -265,7 +262,6 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
   if (!a.damage) {
     emit(b, {
       kind: 'act',
-      tone: 'info',
       text: `${e.def.name}使用${a.name}`,
       enemy: index,
       action,
@@ -276,7 +272,6 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
     b.dodge--;
     emit(b, {
       kind: 'dodge',
-      tone: 'good',
       text: `躲开了${e.def.name}的${a.name}`,
       enemy: index,
       action,
@@ -304,7 +299,6 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
   }
   emit(b, {
     kind: 'attack',
-    tone: total ? 'bad' : 'good',
     text: total
       ? `${e.def.name}的${a.name}造成 ${total} 伤害${blocked ? `（挡下 ${blocked}）` : ''}`
       : `${e.def.name}的${a.name}被完全挡下`,
@@ -339,7 +333,6 @@ function cancelAction(b: Battle, e: Enemy, a: EnemyAction, verb: string) {
   b.stats.cancelled++;
   emit(b, {
     kind: 'cancel',
-    tone: 'good',
     text: `${verb}${e.def.name}的${a.name}`,
     enemy: b.enemies.indexOf(e),
     action: e.actions.indexOf(a),
@@ -363,7 +356,6 @@ function hitEnemy(
   b.stats.damageDealt += dealt;
   emit(b, {
     kind: 'hit',
-    tone: dealt ? 'good' : 'info',
     text: dealt ? `${e.def.name}受到 ${dealt} 伤害` : `被${e.def.name}的护盾挡下`,
     enemy: index,
     amount: dealt,
@@ -380,7 +372,7 @@ function hitEnemy(
   e.broken = true;
   b.stats.breaks++;
   gainBond(b, 1);
-  emit(b, { kind: 'break', tone: 'good', text: `${e.def.name}露出破绽`, enemy: index });
+  emit(b, { kind: 'break', text: `${e.def.name}露出破绽`, enemy: index });
   const next = e.actions.filter((a) => a.state === 'pending').sort((x, y) => x.at - y.at)[0];
   if (next) cancelAction(b, e, next, '打断');
 }
@@ -402,7 +394,6 @@ function shiftActions(b: Battle, e: Enemy, amount: number) {
   if (move < 0) {
     emit(b, {
       kind: 'shift',
-      tone: 'info',
       text: `${e.def.name}的行动提前 ${-move} 格`,
       enemy: b.enemies.indexOf(e),
       amount: move,
@@ -413,7 +404,6 @@ function shiftActions(b: Battle, e: Enemy, amount: number) {
   b.stats.delayed += move;
   emit(b, {
     kind: 'shift',
-    tone: 'good',
     text: `${e.def.name}推迟 ${move} 格`,
     enemy: b.enemies.indexOf(e),
     amount: move,
@@ -431,7 +421,7 @@ function fireSeal(b: Battle, seal: Seal, stepped: boolean, rate = 1, focus?: Ene
     : [];
   b.fired++;
   b.stats.seals++;
-  emit(b, { kind: 'seal', tone: 'good', text: '符印触发', amount: power });
+  emit(b, { kind: 'seal', text: '符印触发', amount: power });
   if (acting.length) {
     for (const e of acting) {
       hitEnemy(b, e, power * STEP_RATE, 1, 'seal');
@@ -486,11 +476,11 @@ function applyEffect(
   const tick = b.cursor;
   if (effect.cost) {
     b.hp = Math.max(1, b.hp - effect.cost);
-    emit(b, { kind: 'cost', tone: 'info', text: `失去 ${effect.cost} 生命`, amount: effect.cost });
+    emit(b, { kind: 'cost', text: `失去 ${effect.cost} 生命`, amount: effect.cost });
   }
   if (effect.heal) {
     b.hp = Math.min(b.maxHp, b.hp + effect.heal);
-    emit(b, { kind: 'heal', tone: 'good', text: `回复 ${effect.heal} 生命`, amount: effect.heal });
+    emit(b, { kind: 'heal', text: `回复 ${effect.heal} 生命`, amount: effect.heal });
   }
   if (effect.bond) gainBond(b, effect.bond);
   const targets = effect.all
@@ -518,20 +508,19 @@ function applyEffect(
       gainBond(b, 1);
       emit(b, {
         kind: 'precise',
-        tone: 'good',
         text: `精准防御，护盾 ${shield}`,
         amount: shield,
       });
       countered = !!effect.counter;
       const riposte = (effect.riposte ?? 0) + passive(b, 'duke');
       if (riposte) for (const e of preciseFoes(b, tick)) hitEnemy(b, e, riposte, 1, 'passive');
-    } else emit(b, { kind: 'shield', tone: 'good', text: `护盾 ${shield}`, amount: shield });
+    } else emit(b, { kind: 'shield', text: `护盾 ${shield}`, amount: shield });
   }
   if (effect.holdBlock) b.holdBlock = true;
 
   if (effect.damage && b.outcome === 'ongoing') {
     const rate = b.counter ? COUNTER_RATE : 1;
-    if (b.counter) emit(b, { kind: 'counter', tone: 'good', text: '反击，伤害翻倍' });
+    if (b.counter) emit(b, { kind: 'counter', text: '反击，伤害翻倍' });
     b.counter = false;
     for (const e of targets) {
       const first = bonusDamage(b, e, effect);
@@ -727,7 +716,7 @@ function perform(b: Battle, action: Action): boolean {
     b.bond -= RULES.evolveCost;
     b.evolved = true;
     b.stats.evolutions++;
-    emit(b, { kind: 'evolve', tone: 'good', text: `进化为${FORM_NAMES[currentForm(b)]}` });
+    emit(b, { kind: 'evolve', text: `进化为${FORM_NAMES[currentForm(b)]}` });
     return true;
   }
   const card = b.hand.find((c) => c.uid === action.uid);

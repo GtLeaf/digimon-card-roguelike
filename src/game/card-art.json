@@ -80,18 +80,6 @@
     "top": 230,
     "cols": 15,
     "ids": [
-      "guilmon",
-      "growlmon",
-      "wargrowlmon",
-      "blackwargrowlmon",
-      "dukemon",
-      "megidramon",
-      "renamon",
-      "kyubimon",
-      "taomon",
-      "doumon",
-      "sakuyamon",
-      "kuzuhamon",
       "goblimon",
       "bakemon",
       "monodramon",
@@ -106,7 +94,7 @@
   "head": {
     "w": 32,
     "h": 32,
-    "top": 358,
+    "top": 294,
     "cols": 23,
     "ids": [
       "guilmon",

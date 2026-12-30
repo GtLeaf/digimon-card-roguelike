@@ -1,4 +1,4 @@
-// 战斗场景：敌人在右上，搭档在左下，血量与状态贴着各自的数码兽。
+// 战斗场景：搭档在左，敌人在右。敌人的血量在最上面一行，自己的在最下面一行，中间只有数码兽。
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { DELAY_LIMIT } from '../game/battle';
@@ -11,9 +11,7 @@ import { Icon } from './icons';
 import type { IconName } from './icons';
 import { calm } from './replay';
 import type { Frame } from './replay';
-import { fitSprite, Sprite } from './Sprite';
-import { useSize } from './useSize';
-import type { Size } from './useSize';
+import { Figure, spriteSize, useScale } from './Sprite';
 
 /** 每一场的背景：街道、荒野、裂谷，最后是被侵蚀的数码世界。 */
 const PLACES = [
@@ -31,7 +29,7 @@ export const backdrop = (stage: number) =>
   }) as CSSProperties;
 
 /** 生命条；after 为选中的牌打出后剩下的生命，将要失去的一段会闪。 */
-export function Bar({
+function Bar({
   value,
   after = value,
   max,
@@ -77,19 +75,19 @@ function Status({
 
 /** 韧性：打空就露出破绽，这时击败它会掉牌。选中的牌会打掉的几格先闪。 */
 function Poise({ enemy, after }: { enemy: Enemy; after?: Enemy }) {
+  if (enemy.broken)
+    return (
+      <b className="tl-broken">
+        破绽 ×1.5
+        {lootOf(enemy.def.id) && <Icon name="deck" label="现在击败会掉牌" />}
+      </b>
+    );
   const left = after?.broken ? 0 : (after?.poise ?? enemy.poise);
   return (
-    <span className="tl-stagger">
-      {enemy.broken ? (
-        <b className="tl-broken">破绽 ×1.5</b>
-      ) : (
-        <span className="tl-poise" role="img" aria-label={`韧性 ${enemy.poise}/${enemy.poiseMax}`}>
-          {Array.from({ length: enemy.poiseMax }, (_, i) => (
-            <i key={i} className={i < left ? 'is-on' : i < enemy.poise ? 'is-losing' : ''} />
-          ))}
-        </span>
-      )}
-      {lootOf(enemy.def.id) && <Icon name="deck" label="破绽时击败会掉牌" />}
+    <span className="tl-poise" role="img" aria-label={`韧性 ${enemy.poise}/${enemy.poiseMax}`}>
+      {Array.from({ length: enemy.poiseMax }, (_, i) => (
+        <i key={i} className={i < left ? 'is-on' : i < enemy.poise ? 'is-losing' : ''} />
+      ))}
     </span>
   );
 }
@@ -140,18 +138,19 @@ function popOf(e: BattleEvent): { who: 'ally' | number; text: string; tone: stri
 /** 落在这只数码兽身上的打击效果。只留最近几件，更早的已经播完。 */
 function Bursts({
   who,
+  id,
   frames,
   cast,
   batch,
-  body,
 }: {
   who: 'ally' | number;
+  /** 立绘是谁，效果按它的大小来画。 */
+  id: string;
   frames: Frame[];
   cast: Cast | null;
   batch: number;
-  /** 立绘实际画面的大小。 */
-  body: { width: number; height: number };
 }) {
+  const body = spriteSize(id, useScale());
   return (
     <>
       {frames.map(
@@ -253,18 +252,12 @@ function useMove(ref: RefObject<HTMLElement | null>, who: 'ally' | number, frame
   }, [ref, who, frame]);
 }
 
-/** 搭档立绘的大小：站在画面左下的近处。 */
-export const allyRoom = ({ width, height }: Size) =>
-  Math.round(Math.max(64, Math.min(170, height * 0.46, width * 0.4)));
-
 export type FoeState = 'idle' | 'option' | 'target';
 
 function Foe({
   enemy,
   index,
   after,
-  size,
-  zoom,
   cursor,
   state,
   frame,
@@ -276,8 +269,6 @@ function Foe({
   enemy: Enemy;
   index: number;
   after?: Enemy;
-  size: number;
-  zoom: number;
   cursor: number;
   state: FoeState;
   frame: Frame | null;
@@ -286,8 +277,8 @@ function Foe({
   batch: number;
   onTap: () => void;
 }) {
-  const figure = useRef<HTMLSpanElement>(null);
-  useMove(figure, index, frame);
+  const body = useRef<HTMLSpanElement>(null);
+  useMove(body, index, frame);
   // 致命的那一下还站着，等到「击败」时才散去。
   const struck = frame?.event.kind === 'hit' || frame?.event.kind === 'burn';
   const dead = enemy.hp <= 0 && !(struck && frame.event.enemy === index);
@@ -337,25 +328,84 @@ function Foe({
           {hidden && <Status>隐身</Status>}
         </span>
       </span>
-      <span className="tl-figure" style={{ width: size, height: size }}>
-        <span ref={figure}>
-          <Sprite id={enemy.def.id} size={size} zoom={zoom} />
-        </span>
+      <Figure id={enemy.def.id} body={body}>
         {state !== 'idle' && (
           <span className="tl-aim">
             <Icon name="down" size={18} />
           </span>
         )}
-        <Bursts
-          who={index}
-          frames={frames}
-          cast={cast}
-          batch={batch}
-          body={fitSprite(enemy.def.id, size, zoom)}
-        />
+        <Bursts who={index} id={enemy.def.id} frames={frames} cast={cast} batch={batch} />
         <Pops who={index} frames={frames} batch={batch} />
-      </span>
+      </Figure>
     </button>
+  );
+}
+
+/** 敌人站的地方。战斗与途中共用，走进下一场时它们就在原处。 */
+export function Foes({ ids, children }: { ids: string[]; children: ReactNode }) {
+  const scale = useScale();
+  // 最高的一只也要留在血条下面，所以矮屏上站得低一些。
+  const tall = Math.max(...ids.map((id) => spriteSize(id, scale).height));
+  return (
+    <div
+      className={`tl-foes${ids.length > 1 ? ' is-several' : ''}`}
+      style={{ '--tall': `${tall}px` } as CSSProperties}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** 搭档和它的血条：站在画面左边，血条占最下面一行。战斗与途中共用。 */
+export function Ally({
+  form,
+  hp,
+  after = hp,
+  max,
+  block = 0,
+  body,
+  down = false,
+  figure,
+  goals,
+  children,
+}: {
+  form: string;
+  hp: number;
+  /** 选中的事发生后剩下的生命。 */
+  after?: number;
+  max: number;
+  block?: number;
+  body?: RefObject<HTMLSpanElement | null>;
+  down?: boolean;
+  /** 叠在立绘上的飘字与效果。 */
+  figure?: ReactNode;
+  goals?: ReactNode;
+  /** 名字后面的状态。 */
+  children?: ReactNode;
+}) {
+  const change = after - hp;
+  return (
+    <div className={`tl-ally${down ? ' is-down' : ''}`} aria-label="搭档">
+      <Figure id={form} body={body} flip>
+        {figure}
+      </Figure>
+      {goals}
+      <span className="tl-plate">
+        <strong>{FORM_NAMES[form]}</strong>
+        {children}
+        <Bar value={hp} after={after} max={max} block={block} />
+        <span className="tl-hp">
+          {change !== 0 && (
+            <em className={change > 0 ? 'is-gain' : ''}>
+              {change > 0 ? '＋' : '－'}
+              {Math.abs(change)}
+            </em>
+          )}
+          {hp}
+          <small>/{max}</small>
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -387,40 +437,27 @@ export function Scene({
   foeState: (index: number) => FoeState;
   onFoe: (index: number) => void;
   onEmpty: () => void;
-  /** 进化条件，选定路线之前才有。 */
+  /** 进化条件，有进展或点了进化时才有。 */
   goals?: ReactNode;
   children?: ReactNode;
 }) {
-  const [scene, { width, height }] = useSize<HTMLElement>({ width: 390, height: 300 });
-  const [foes, { height: room }] = useSize<HTMLDivElement>({ width: 390, height: 190 });
-  const ally = useRef<HTMLSpanElement>(null);
-  useMove(ally, 'ally', frame);
-  const several = b.enemies.length > 1;
-  const foeSize = Math.round(
-    several
-      ? Math.max(48, Math.min(160, room - 46, width * 0.36))
-      : Math.max(72, Math.min(250, room, width * 0.58)),
-  );
-  const allySize = allyRoom({ width, height });
-  const loss = after ? b.hp - after.hp : 0;
+  const body = useRef<HTMLSpanElement>(null);
+  useMove(body, 'ally', frame);
+  const block = after?.block ?? b.block;
   return (
     <section
-      ref={scene}
-      className={`tl-scene${several ? ' is-several' : ''}`}
+      className="tl-scene"
       style={backdrop(stage)}
       aria-label="战场"
       onClick={(event) => event.target === event.currentTarget && onEmpty()}
     >
-      <div ref={foes} className="tl-foes" style={{ '--ally': `${allySize}px` } as CSSProperties}>
+      <Foes ids={b.enemies.map((enemy) => enemy.def.id)}>
         {b.enemies.map((enemy, index) => (
           <Foe
             key={index}
             enemy={enemy}
             index={index}
             after={after?.enemies[index]}
-            size={foeSize}
-            // 同场有几个敌人时保持体型差别，单个敌人放大些撑满画面。
-            zoom={several ? 1.4 : 2.2}
             cursor={b.cursor}
             state={foeState(index)}
             frame={frame}
@@ -430,65 +467,53 @@ export function Scene({
             onTap={() => onFoe(index)}
           />
         ))}
-      </div>
-      <div className={`tl-ally${b.hp <= 0 ? ' is-down' : ''}`} aria-label="搭档">
-        <span className="tl-figure" style={{ width: allySize, height: allySize }}>
-          <span ref={ally}>
-            <Sprite key={form} id={form} size={allySize} zoom={2} flip />
+      </Foes>
+      <Ally
+        form={form}
+        hp={b.hp}
+        after={after?.hp}
+        max={b.maxHp}
+        block={b.block}
+        body={body}
+        down={b.hp <= 0}
+        goals={goals}
+        figure={
+          <>
+            <Bursts who="ally" id={form} frames={frames} cast={cast} batch={batch} />
+            <Pops who="ally" frames={frames} batch={batch} />
+          </>
+        }
+      >
+        {b.dodge > 0 && (
+          <Status icon="ghost" label="躲开接下来的攻击">
+            ×{b.dodge}
+          </Status>
+        )}
+        {b.counter && (
+          <Status icon="counter" label="下次攻击">
+            ×2
+          </Status>
+        )}
+        {b.rally > 0 && (
+          <Status icon="up" label="每段伤害加值">
+            {b.rally}
+          </Status>
+        )}
+        {b.haste > 0 && (
+          <Status icon="time" label="下一张牌耗时">
+            －{b.haste}
+          </Status>
+        )}
+        {block > 0 && (
+          <span
+            key={b.block}
+            className={`tl-block${after && after.block !== b.block ? ' is-next' : ''}`}
+          >
+            <Icon name="shield" size={14} label="护盾" />
+            {block}
           </span>
-          <Bursts
-            who="ally"
-            frames={frames}
-            cast={cast}
-            batch={batch}
-            body={fitSprite(form, allySize, 2)}
-          />
-          <Pops who="ally" frames={frames} batch={batch} />
-        </span>
-        <span className="tl-plate">
-          {goals}
-          <span className="tl-statuses">
-            {b.dodge > 0 && (
-              <Status icon="ghost" label="躲开接下来的攻击">
-                ×{b.dodge}
-              </Status>
-            )}
-            {b.counter && (
-              <Status icon="counter" label="下次攻击">
-                ×2
-              </Status>
-            )}
-            {b.rally > 0 && (
-              <Status icon="up" label="每段伤害加值">
-                {b.rally}
-              </Status>
-            )}
-            {b.haste > 0 && (
-              <Status icon="time" label="下一张牌耗时">
-                －{b.haste}
-              </Status>
-            )}
-          </span>
-          <span className="tl-plate-name">
-            <strong>{FORM_NAMES[form]}</strong>
-            {(after?.block ?? b.block) > 0 && (
-              <span
-                key={b.block}
-                className={`tl-block${after && after.block !== b.block ? ' is-next' : ''}`}
-              >
-                <Icon name="shield" size={14} label="护盾" />
-                {after?.block ?? b.block}
-              </span>
-            )}
-            <span>
-              {loss > 0 && <em>－{loss}</em>}
-              {b.hp}
-              <small>/{b.maxHp}</small>
-            </span>
-          </span>
-          <Bar value={b.hp} after={after?.hp} max={b.maxHp} block={b.block} />
-        </span>
-      </div>
+        )}
+      </Ally>
       {children}
     </section>
   );

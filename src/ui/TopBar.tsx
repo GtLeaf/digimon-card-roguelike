@@ -1,4 +1,4 @@
-// 画面顶端的一行：菜单、旅途进度、牌组。战斗与途中的页面都放在同一个位置。
+// 画面顶端的一行：菜单、旅途进度、牌组。战斗中不需要进度，中间让给敌人的血条。
 import type { ReactNode } from 'react';
 import { GAUNTLET } from '../game/content';
 import { Icon } from './icons';
@@ -30,8 +30,8 @@ export function TopBar({
   onOpen,
   children,
 }: {
-  /** 正在打或将要打的是第几场。 */
-  index: number;
+  /** 将要打的是第几场；战斗中不写。 */
+  index?: number;
   onOpen: (sheet: 'menu' | 'deck') => void;
   children?: ReactNode;
 }) {
@@ -40,7 +40,7 @@ export function TopBar({
       <button type="button" className="tl-tool" onClick={() => onOpen('menu')}>
         <Icon name="menu" size={18} label="菜单" />
       </button>
-      <Journey index={index} />
+      {index !== undefined && <Journey index={index} />}
       {children}
       <button type="button" className="tl-tool" onClick={() => onOpen('deck')}>
         <Icon name="deck" size={18} label="牌组" />

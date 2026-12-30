@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { cardFace, ROUND_TICKS } from '../game/battle';
 import { cardDef, isUpgraded } from '../game/content';
 import type { Battle, Card as HandCard } from '../game/types';
-import { Card, CardArt, Pips } from './Card';
+import { Card, LootArt, Pips } from './Card';
 import { Icon } from './icons';
 import { useDrag } from './useDrag';
 import type { DragHandlers } from './useDrag';
@@ -17,6 +17,7 @@ export function Hand({
   cards,
   evolved,
   selected,
+  ready,
   kept,
   hints,
   tip,
@@ -26,6 +27,8 @@ export function Hand({
   cards: HandCard[];
   evolved: boolean;
   selected: number | null;
+  /** 选中的那张现在能打出。 */
+  ready: boolean;
   /** 正在挑要留下的牌时，为已选中留下的编号；否则为 null。 */
   kept: number[] | null;
   hints: Map<number, string>;
@@ -65,6 +68,7 @@ export function Hand({
               selected={selected === uid}
               dim={kept ? !stays : b.cursor + time > ROUND_TICKS}
               tag={kept ? (stays ? '留下' : undefined) : hints.get(uid)}
+              ready={ready && selected === uid && !offset}
               {...bind(uid)}
             />
           </span>
@@ -81,6 +85,7 @@ export function LootSlot({
   card: { uid, id },
   evolved,
   selected,
+  ready,
   disabled,
   hint,
   ...drag
@@ -89,6 +94,8 @@ export function LootSlot({
   card: HandCard;
   evolved: boolean;
   selected: boolean;
+  /** 选中后现在能打出。 */
+  ready: boolean;
   /** 已经用掉，或现在不能出牌。 */
   disabled: boolean;
   hint?: string;
@@ -98,6 +105,7 @@ export function LootSlot({
   const time = Math.max(0, cardFace(id, evolved).time - b.haste);
   const used = !b.hand.some((card) => card.uid === uid);
   const offset = offsetOf(uid);
+  const label = selected && ready ? '打出' : hint;
   return (
     <span
       data-uid={uid}
@@ -113,12 +121,12 @@ export function LootSlot({
         {...bind(uid)}
       >
         <span className="tl-card-art">
-          <CardArt id={id} evolved={evolved} />
+          <LootArt id={id} />
           {!used && <Pips time={time} />}
           {isUpgraded(id) && <Icon name="star" label="已升级" />}
         </span>
       </button>
-      {hint && !used && <em className="tl-card-tag">{hint}</em>}
+      {label && !used && !offset && <em className="tl-card-tag">{label}</em>}
     </span>
   );
 }

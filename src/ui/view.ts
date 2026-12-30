@@ -53,7 +53,7 @@ export function describeSelection(b: Battle, selection: Selection): Choice | nul
       b.route && b.tier >= 2 ? ROUTES[b.route].passive(passiveValue(b.route, b.tier)) : '';
     return {
       title: `进化为${FORM_NAMES[evolvedForm(b.partner, b.route, b.tier)]}`,
-      text: `本回合手牌翻面${passive && `，${passive}`}`,
+      text: passive || '手牌翻面一回合',
       effect: null,
       time: 0,
       landing: b.cursor,
@@ -70,9 +70,11 @@ export function describeSelection(b: Battle, selection: Selection): Choice | nul
   const landing = b.cursor + time;
   const targets = needsTarget(effect) ? targetsAt(b, landing) : null;
   const inTime = landing <= ROUND_TICKS;
+  const { name, exhaust } = cardDef(card.id);
   return {
-    title: cardDef(card.id).name,
-    text: effectText(effect, cardDef(card.id).exhaust),
+    title: name,
+    // 敌人牌都是每场一次，不必每张再写。
+    text: effectText(effect, exhaust && !isLoot(card)),
     effect,
     time,
     landing,
@@ -297,7 +299,7 @@ export const actionDamage = (e: Enemy, a: EnemyActionDef) =>
   a.damage ? `${a.damage + e.strength}${times(a.hits)}` : '';
 
 /** 接下来最早的一次敌方攻击；没有攻击时为 null。 */
-export function nextThreat(b: Battle) {
+function nextThreat(b: Battle) {
   let next: { enemy: number; action: EnemyAction } | null = null;
   b.enemies.forEach((e, enemy) => {
     if (e.hp <= 0) return;
@@ -319,14 +321,14 @@ export const attackResults = (preview: Preview | null) =>
       ]),
   );
 
-/** 点开时间轴上的敌方行动时显示的一行说明。 */
+/** 点开时间轴上的敌方行动时显示的一行说明；已经过去的行动不必再说它有多快。 */
 export function describeEnemyAction(e: Enemy, a: EnemyAction) {
   const parts: string[] = [];
   if (a.damage) parts.push(`${actionDamage(e, a)} 伤害`);
   if (a.shield) parts.push(`${a.shield} 护盾`);
   if (a.strength) parts.push(`每段伤害＋${a.strength}`);
   if (a.guardAllies) parts.push('替同伴承伤');
-  if (a.swift) parts.push('迅：先于同时刻的牌');
+  if (a.swift && a.state === 'pending') parts.push('迅：同格先出手');
   const state = a.state === 'done' ? '（已结算）' : a.state === 'cancelled' ? '（已取消）' : '';
   return `${a.name}${state} ${parts.join('，')}`;
 }

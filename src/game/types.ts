@@ -202,7 +202,6 @@ export type EventKind =
 /** 供界面播放的结算记录；每次行动前清空。 */
 export interface BattleEvent {
   kind: EventKind;
-  tone: 'good' | 'bad' | 'info';
   text: string;
   /** 相关的敌人下标，以及它的第几个行动。 */
   enemy?: number;

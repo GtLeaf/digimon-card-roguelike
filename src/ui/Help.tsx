@@ -16,8 +16,6 @@ import { GoalMeter } from './Goals';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 
-const CELLS = [1, 2, 3, 4];
-
 /** 一小段时间轴：上排是敌人的行动，下排是牌刷过的格子或放下的符印。 */
 function Lane({
   foe,
@@ -37,9 +35,6 @@ function Lane({
     <div className="tl-rail tl-lane">
       {foe && (
         <div className="tl-row-foe">
-          {CELLS.map((cell) => (
-            <i key={cell} style={{ gridColumn: cell }} />
-          ))}
           {moved && (
             <span className="tl-token is-attack is-done" style={{ gridColumn: foe }}>
               <span>
@@ -59,13 +54,10 @@ function Lane({
       )}
       {(card || seal) && (
         <div className="tl-row-you">
-          {CELLS.map((cell) => (
-            <i key={cell} style={{ gridColumn: cell }} />
-          ))}
           {card && (
             <span className="tl-swipe" style={{ gridColumn: `1 / span ${card}` }}>
-              {CELLS.slice(0, card).map((cell) => (
-                <b key={cell}>{cell === card && <Icon name={icon} />}</b>
+              {Array.from({ length: card }, (_, i) => (
+                <b key={i}>{i === card - 1 && <Icon name={icon} />}</b>
               ))}
             </span>
           )}

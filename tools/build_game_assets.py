@@ -27,7 +27,9 @@ for name in [*names,*RECOLORS]:
  for i,f in enumerate(frames):
   crop=f.crop(box).resize((fw,fh),Image.Resampling.NEAREST);canvas=Image.new('RGBA',(256,256));canvas.paste(crop,((256-fw)//2,224-fh));sheet.paste(canvas,(i*256,0))
   if i==0:crop.save(SPARE/(name.lower()+'.png'))
- save_sheet(sheet,name.lower());meta[name.lower()]={'frames':len(frames),'duration':sum(dur),'box':content_box(sheet,len(frames)),'source':p.relative_to(ROOT).as_posix()}
+ save_sheet(sheet,name.lower());meta[name.lower()]={'frames':len(frames),'duration':sum(dur),
+  # 原画的一个像素在序列帧里占几个像素：小体型的是放大一倍存的。界面除掉它，各数码兽才是同一个比例。
+  'pixel':round(factor,4),'box':content_box(sheet,len(frames)),'source':p.relative_to(ROOT).as_posix()}
 for index,name in enumerate(['scout','replica','corrupt','sentinel','devourer','core']):
  frames=[]
  for i in range(4):
@@ -38,5 +40,5 @@ for index,name in enumerate(['scout','replica','corrupt','sentinel','devourer','
   d.rectangle((cx-r+16,cy-14,cx+r-16,cy+16),fill='#201f28');d.rectangle((cx-16,cy-7,cx+16,cy+9),fill='#f4dfa2');d.rectangle((cx-5,cy-5,cx+5,cy+7),fill='#fff9de');frames.append(img)
  sheet=Image.new('RGBA',(1024,256))
  for i,f in enumerate(frames):sheet.paste(f,(i*256,0))
- save_sheet(sheet,name);frames[0].crop(frames[0].getbbox()).save(SPARE/(name+'.png'));meta[name]={'frames':4,'duration':1000,'box':content_box(sheet,4),'source':'original-procedural-art'}
+ save_sheet(sheet,name);frames[0].crop(frames[0].getbbox()).save(SPARE/(name+'.png'));meta[name]={'frames':4,'duration':1000,'pixel':1,'box':content_box(sheet,4),'source':'original-procedural-art'}
 (ROOT/'src/game/sprites.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2)+'\n');print('Game sprites prepared:',len(meta))

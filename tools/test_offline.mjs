@@ -136,8 +136,9 @@ try {
 
   // 在真实界面开局、出一张牌，随后关闭页面并断网重启。
   await startRun(page);
+  // 点一下选中，再点一下打出。
   await hand(page).first().click();
-  await page.getByRole('button', { name: /^打出/ }).click();
+  await hand(page).first().click();
   await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key)).session.battle.hand.length === 4, saveKey);
   const battleSave = await save(page);
   await context.setOffline(true);

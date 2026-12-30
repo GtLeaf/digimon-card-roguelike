@@ -491,7 +491,7 @@ function applyEffect(
 
   let shield =
     (effect.shield ?? 0) +
-    (effect.burnShield ?? 0) * alive(b).reduce((total, e) => total + e.burn, 0) +
+    Math.floor((effect.burnShield ?? 0) * alive(b).reduce((total, e) => total + e.burn, 0)) +
     (effect.sealShield ?? 0) * b.seals.length +
     (effect.delayShield ?? 0) * alive(b).reduce((total, e) => total + e.delayed, 0);
   if (effect.devour)

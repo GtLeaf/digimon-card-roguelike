@@ -1,11 +1,14 @@
-// 一局旅途的流程状态：战斗、敌人牌、抽牌奖励、选择进化路线、营地、结算。界面与模拟脚本共用。
-// 牌组固定 12 张：拿新牌必须换掉一张旧牌，抽到已有的牌则升级它。敌人牌另占一个位置。
+// 一局旅途的流程状态：战斗、敌人牌、选择进化路线、抽牌奖励、营地、结算。界面与模拟脚本共用。
+// 牌组固定 12 张：新牌换掉一张旧牌，特殊牌由指定的牌长成，抽到已有的牌则升级它。敌人牌另占一个位置。
 import { applyAction, BOND_CARRY, startBattle } from './battle';
 import type { Trace } from './battle';
 import {
+  abilitiesOf,
   baseId,
   cardDef,
+  evolvedForm,
   GAUNTLET,
+  growsInto,
   isUpgraded,
   lootOf,
   PARTNERS,
@@ -15,7 +18,7 @@ import {
   ROUTES,
   stageEnemy,
 } from './content';
-import type { Action, Battle, BattleStats, PartnerId, RouteId } from './types';
+import type { Ability, Action, Battle, BattleStats, Effect, PartnerId, RouteId } from './types';
 
 export const REWARD_CHOICES = 3;
 
@@ -112,22 +115,92 @@ export function newSession(seed: number, partner: PartnerId): Session {
   return s;
 }
 
+/** 拿到一张奖励牌会怎样：升级已有的、由另一张长成，或者新加入一张。 */
+export interface Gain {
+  kind: 'upgrade' | 'grow' | 'new';
+  /** 实际进牌组的那张。 */
+  id: string;
+  /** 被它换掉的牌；新牌由玩家挑，不写。 */
+  from?: string;
+}
+export function gainOf(deck: string[], id: string): Gain {
+  if (deck.includes(id)) return { kind: 'upgrade', id: `${id}+`, from: id };
+  const { base } = cardDef(id);
+  // 升级过的底牌优先，长成之后仍是升级过的。
+  if (base && deck.includes(`${base}+`)) return { kind: 'grow', id: `${id}+`, from: `${base}+` };
+  if (base && deck.includes(base)) return { kind: 'grow', id, from: base };
+  return { kind: 'new', id };
+}
+
+/** 牌组里的这张牌还能长成哪些特殊牌：能力对得上，而且还没长出来。选路线之前，两条路线的都算。 */
+export function sproutsOf(s: Session, id: string) {
+  const routes = s.route ? [s.route] : PARTNERS[s.partner].routes;
+  const pools: string[] = routes.flatMap((route) => ROUTES[route].abilities);
+  return growsInto(id).filter(
+    (special) =>
+      pools.includes(cardDef(special).pool) && !s.deck.some((owned) => baseId(owned) === special),
+  );
+}
+
+/** 要靠别的牌先给出灼烧、符印或推迟才有用的效果。 */
+const LEANS: [effect: keyof Effect, on: 'burn' | 'seal' | 'delay'][] = [
+  ['detonate', 'burn'],
+  ['burnDamage', 'burn'],
+  ['burnShield', 'burn'],
+  ['burnDouble', 'burn'],
+  ['burningBonus', 'burn'],
+  ['devour', 'burn'],
+  ['release', 'seal'],
+  ['firedDamage', 'seal'],
+  ['sealBoost', 'seal'],
+  ['sealShield', 'seal'],
+  ['delayDamage', 'delay'],
+  ['delayShield', 'delay'],
+];
+/** 牌组里有没有东西配得上这张牌：引爆要先有灼烧，解印要先有符印。 */
+const fits = (deck: string[], id: string) =>
+  LEANS.every(
+    ([effect, on]) =>
+      !cardDef(id)[effect] || [id, ...deck].some((card) => (cardDef(card)[on] ?? 0) > 0),
+  );
+
+/** 奖励按下一场的进化阶段开放。 */
+export const openStage = (s: Session) => GAUNTLET[s.index + 1].tier;
+
 /**
- * 抽取奖励：选定路线前全部来自通用池，之后两张路线牌、一张通用牌。
+ * 抽取奖励：两张能力牌、一张通用牌。牌组里有牌能长成特殊牌时，其中一张能力牌就是它。
+ * 选路线之前会好几种能力，两张来自不同的能力，好让人各试一点；
+ * 之后以主要能力为主，会另一种能力的，它的牌和通用牌混在一起抽。
  * 已升级的牌不再出现；同一场连抽两次时，第二次不重复第一次给过的牌。
  */
 function drawOffers(s: Session) {
   const rand = randomFrom(s.seed, 100 + s.index * 10 + s.picks);
-  const shown = s.offers;
-  const pick = (pool: string[], count: number) => {
-    const left = pool.filter((id) => !s.deck.includes(`${id}+`) && !shown.includes(id));
-    const picked: string[] = [];
-    while (picked.length < count && left.length)
-      picked.push(...left.splice(Math.floor(rand() * left.length), 1));
-    return picked;
+  const { deck, offers: shown } = s;
+  const draw = <T extends string>(from: T[], count: number) => {
+    const left = from.filter((id) => !deck.includes(`${id}+`) && !shown.includes(id));
+    const drawn: T[] = [];
+    while (drawn.length < count && left.length)
+      drawn.push(...left.splice(Math.floor(rand() * left.length), 1));
+    return drawn;
   };
-  const routeCards = s.route ? pick(poolCards(s.route), REWARD_CHOICES - 1) : [];
-  return [...routeCards, ...pick(poolCards('common'), REWARD_CHOICES - routeCards.length)];
+  const open = (ability: Ability) =>
+    poolCards(ability).filter((id) => cardDef(id).stage! <= openStage(s) && fits(deck, id));
+  /** 不必等别的牌长成，直接抽得到的。 */
+  const direct = (ability: Ability) =>
+    open(ability).filter((id) => !cardDef(id).base || deck.includes(id));
+  const growing = (id: string) => gainOf(deck, id).kind === 'grow';
+
+  const count = REWARD_CHOICES - 1;
+  const offers: string[] = [];
+  const spare = poolCards('common');
+  const abilities = abilitiesOf(s.partner, s.route);
+  if (s.route) {
+    const [main, ...also] = abilities;
+    offers.push(...draw(abilities.flatMap(open).filter(growing), 1));
+    offers.push(...draw(direct(main), count - offers.length));
+    spare.push(...also.flatMap(direct));
+  } else for (const ability of draw(abilities, count)) offers.push(...draw(direct(ability), 1));
+  return [...offers, ...draw(spare, REWARD_CHOICES - offers.length)];
 }
 
 /** 回合数超过该值视为僵持并判负，只用于脚本模拟。 */
@@ -157,6 +230,12 @@ function closeBattle(s: Session, won: boolean) {
     .map((id) => (s.loot && baseId(s.loot) === id ? `${id}+` : id))
     .filter((id) => id !== s.loot);
   if (s.drops.length) s.phase = 'loot';
+  else afterLoot(s);
+}
+
+/** 先选进化路线再抽奖励，刚开放的牌马上就抽得到。 */
+function afterLoot(s: Session) {
+  if (s.index === ROUTE_AFTER && !s.route) s.phase = 'route';
   else openRewards(s);
 }
 
@@ -171,12 +250,13 @@ export function takeLoot(s: Session, id: string | null): boolean {
   if (s.phase !== 'loot' || (id !== null && !s.drops.includes(id))) return false;
   if (id !== null) s.loot = id;
   s.drops = [];
-  openRewards(s);
+  afterLoot(s);
   return true;
 }
 
 function leaveReward(s: Session) {
   s.offers = [];
+  // v0.9.0 的对局先抽奖励再选路线。
   if (s.index === ROUTE_AFTER && !s.route) {
     s.phase = 'route';
     return;
@@ -210,18 +290,15 @@ const sortDeck = (deck: string[]) =>
     );
   });
 
-/** 拿一张奖励牌：已有同名牌时升级它，否则换掉 replace 指定的牌；id 为 null 表示跳过。 */
+/** 拿一张奖励牌。新牌要用 replace 指定换掉哪一张；id 为 null 表示跳过。 */
 export function takeReward(s: Session, id: string | null, replace?: string): boolean {
   if (s.phase !== 'reward') return false;
   if (id !== null) {
     if (!s.offers.includes(id)) return false;
-    const owned = s.deck.indexOf(id);
-    if (owned >= 0) s.deck[owned] = `${id}+`;
-    else {
-      const slot = replace === undefined ? -1 : s.deck.indexOf(replace);
-      if (slot < 0) return false;
-      s.deck[slot] = id;
-    }
+    const gain = gainOf(s.deck, id);
+    const slot = s.deck.indexOf(gain.from ?? replace ?? '');
+    if (slot < 0) return false;
+    s.deck[slot] = gain.id;
     sortDeck(s.deck);
   }
   s.picks--;
@@ -247,24 +324,45 @@ export function openRoutes(s: Session): RouteId[] {
   return routes.filter((id) => share(id) === best);
 }
 
+/** 一条路线的条件现在做到了多少，正在打的这一场也算。 */
+export const progress = (s: Session, id: RouteId) =>
+  growth(s.records, id, s.phase === 'battle' ? s.battle!.stats : undefined);
+/** 进化图：现在能用的形态，和眼下这一场进化会变成的那个。 */
+export function openForms(s: Session): { open: string[]; now: string | null } {
+  const { forms, routes } = PARTNERS[s.partner];
+  // 两场之间看的是下一场。
+  const between = ['loot', 'reward', 'route'].includes(s.phase);
+  const tier = between ? openStage(s) : GAUNTLET[s.index].tier;
+  if (s.route)
+    return {
+      open: [...forms, ...ROUTES[s.route].forms.slice(0, tier - 1)],
+      now: evolvedForm(s.partner, s.route, tier),
+    };
+  // 还在前两场时，条件一做满就亮；两场打完，就是能选的那几条。
+  const paths =
+    tier > 1 ? openRoutes(s) : routes.filter((id) => progress(s, id) >= ROUTES[id].goal.count);
+  return {
+    open: [...forms, ...paths.map((id) => ROUTES[id].forms[0])],
+    now: tier > 1 ? null : forms[1],
+  };
+}
+
 export function chooseRoute(s: Session, id: RouteId): boolean {
   if (s.phase !== 'route' || !openRoutes(s).includes(id)) return false;
   enterRoute(s, id);
   return true;
 }
-/** 走上一条路线：两张起始攻击牌换成该路线的核心牌。模拟脚本直接调用，不看进化条件。 */
+/** 走上一条路线：两张利爪换成该路线的核心牌，接着抽奖励。模拟脚本直接调用，不看进化条件。 */
 export function enterRoute(s: Session, id: RouteId) {
-  const route = ROUTES[id];
   s.route = id;
-  for (const card of route.core) {
-    // 起始攻击牌可能已被换掉，此时顶替第一张同类起始牌。
-    let slot = s.deck.findIndex((owned) => baseId(owned) === route.replaces);
+  for (const card of ROUTES[id].core) {
+    // 利爪可能已经换掉了，此时顶替第一张起始牌。
+    let slot = s.deck.findIndex((owned) => baseId(owned) === 'claw');
     if (slot < 0) slot = s.deck.findIndex((owned) => cardDef(owned).pool === 'starter');
     s.deck[Math.max(0, slot)] = card;
   }
   sortDeck(s.deck);
-  s.index++;
-  enterStage(s);
+  openRewards(s);
 }
 
 /** 营地里某个选择实际能回复的生命，不超过上限。 */

@@ -170,7 +170,7 @@ describe('音效开关', () => {
   });
 
   it('默认打开，关掉后刷新仍是关的，不影响对局存档', async () => {
-    storeSave({ session: null, partner: 'renamon', runs: 3, wins: 1 });
+    storeSave({ session: null, partner: 'renamon', runs: 3, wins: 1, seen: [] });
     const save = loadSave();
     const first = await reload();
     expect(first.soundOn()).toBe(true);

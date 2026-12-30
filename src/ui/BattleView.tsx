@@ -5,6 +5,7 @@ import type { CSSProperties } from 'react';
 import {
   canEvolve,
   currentForm,
+  HAND_SIZE,
   isLoot,
   KEEP_LIMIT,
   patternAt,
@@ -24,7 +25,7 @@ import type { Trail } from './Rail';
 import { calm, useReplay } from './replay';
 import type { Replay } from './replay';
 import { Scene } from './Scene';
-import { playSound } from './sound';
+import { playSound, playFrame } from './sound';
 import { Figure } from './Sprite';
 import { TopBar } from './TopBar';
 import type { Aim } from './useDrag';
@@ -102,7 +103,7 @@ export function BattleView({
   // 声音跟着回放走：正在播哪一件事，就响哪一声；跳过以后不再补。
   const pitch = frame ? pitchOf(replay!.frames, step) : 1;
   useEffect(() => {
-    if (frame) playSound(frame.cue, pitch);
+    if (frame) playFrame(frame, pitch);
   }, [frame, pitch]);
   useEffect(() => {
     if (cast) playSound(cast.cue);
@@ -111,14 +112,19 @@ export function BattleView({
   useEffect(() => {
     const cue = replay && calm() && (mainCue(replay.frames) ?? replay.cast?.cue);
     if (!cue) return;
-    const timer = setTimeout(() => playSound(cue), 120);
+    const main = replay.frames.find((item) => item.cue === cue);
+    const timer = setTimeout(() => (main ? playFrame(main) : playSound(cue)), 120);
     return () => clearTimeout(timer);
   }, [replay]);
   useEffect(() => {
     if (playing || over || dealt.current === b.round) return;
     dealt.current = b.round;
-    playSound('deal');
-  }, [playing, over, b.round]);
+    if (b.round === 1) playSound('battleStart');
+    else playSound('round');
+    const shuffled = replay?.action.type === 'end' && replay.before.draw.length < HAND_SIZE;
+    if (shuffled) playSound('shuffle');
+    playSound('deal', 1, shuffled ? 155 : 65);
+  }, [playing, over, b.round, replay]);
   useEffect(() => {
     if (!over || playing) return;
     playSound(b.outcome === 'won' ? 'won' : 'lost');
@@ -160,6 +166,17 @@ export function BattleView({
   // 选中进化时，手牌先翻给玩家看。
   const showEvolved = b.evolved || selection?.kind === 'evolve';
   const view = shown ?? b;
+  const previous = useRef(view);
+  useEffect(() => {
+    const last = previous.current;
+    previous.current = view;
+    if (view.outcome !== 'ongoing') return;
+    if (last.hp > view.maxHp * 0.2 && view.hp <= view.maxHp * 0.2) playSound('danger', 1, 110);
+    if (!canEvolve(last) && canEvolve(view)) playSound('ready', 1, 82);
+    else if (view.bond > last.bond && view.round === last.round)
+      playSound('bond', 0.88 + view.bond * 0.04, 68);
+    if (last.evolved && !view.evolved) playSound('revert');
+  }, [view]);
   const form = currentForm(view);
   // 刚倒下的敌人在时间轴上的一行等播完再收起，免得画面在打击的瞬间跳动。
   const rows = ((playing || over) && replay ? replay.before : b).enemies.map((e) => e.hp > 0);
@@ -183,7 +200,7 @@ export function BattleView({
   /** 打出或进化。牌从当前位置飞向目标，落点记进轨道。 */
   const commit = (what: Selection, aim: Aim = { target, tick }) => {
     const plan = resolve(what, aim);
-    if (!plan.action) return;
+    if (!plan.action) return playSound('denied');
     const card = what.kind === 'card' ? b.hand.find((c) => c.uid === what.uid) : null;
     if (card) playSound('swipe');
     if (card && plan.choice) {
@@ -224,13 +241,19 @@ export function BattleView({
       (next.kind !== 'card' || (selection.kind === 'card' && selection.uid === next.uid));
     // 第二次点同一张牌直接打出，省一次确认。
     if (same && action) return commit(next);
+    if (same) playSound('returnCard');
+    else if (!describeSelection(b, next)?.playable) playSound('denied');
+    else if (next.kind === 'card') playSound('pick');
     clear();
     if (!same) setSelection(next);
   };
   const tapFoe = (index: number) => {
     if (selection && (sweeps || choice?.targets?.includes(index))) {
       if (sweeps || index === foe) commit(selection);
-      else setTarget(index);
+      else {
+        setTarget(index);
+        playSound('target');
+      }
       return;
     }
     const again = inspect?.enemy === index && inspect.action === undefined;
@@ -239,6 +262,7 @@ export function BattleView({
   };
   const tapCard = (uid: number) => {
     if (!keeping) return select({ kind: 'card', uid });
+    playSound(kept.includes(uid) ? 'unkeep' : 'keep');
     setPins([...pins.filter(([pinned]) => pinned !== uid), [uid, !kept.includes(uid)]]);
   };
   const drag = {
@@ -248,12 +272,15 @@ export function BattleView({
         setSelection({ kind: 'card', uid });
         playSound('pick');
       }
+      if (aim.target !== null && aim.target !== foe && choice?.targets?.includes(aim.target))
+        playSound('target');
       if (aim.target !== null) setTarget(aim.target);
       if (aim.tick !== null) setTick(aim.tick);
     },
     onDrop: (uid: number, aim: Aim, play: boolean) => {
       if (play)
         commit({ kind: 'card', uid }, { target: aim.target ?? target, tick: aim.tick ?? tick });
+      else playSound('returnCard');
     },
   };
   const endTurn = () => {
@@ -264,6 +291,8 @@ export function BattleView({
       return;
     }
     clear();
+    playSound('endTurn');
+    if (ownHand(b).length > kept.length) playSound('discard');
     onAction(end);
   };
 

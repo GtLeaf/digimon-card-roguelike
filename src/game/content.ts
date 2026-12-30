@@ -1,6 +1,8 @@
-// 游戏内容：两位搭档、四条进化路线与各自的卡池、敌人与关卡。
+// 游戏内容：卡牌与它们的来历、两位搭档、四条进化路线、敌人与关卡。
+// 一张牌怎么得到只看三个字段：pool 是谁能抽，stage 是哪个阶段开放，base 是由哪张牌长成。
+// 每种能力先写两张核心牌，再按阶段排，特殊牌在同阶段的最后。
 // 数值由 npm run sim 的多种子对照校准，改动后请重跑并更新 docs/reports。
-import type { CardDef, Effect, EnemyDef, PartnerId, RouteId } from './types';
+import type { Ability, CardDef, Effect, EnemyDef, PartnerId, RouteId } from './types';
 
 export const PLAYER_MAX_HP = 70;
 
@@ -54,16 +56,6 @@ const cards: CardDef[] = [
     evo: { damage: 18, impact: 4 },
   },
   {
-    id: 'leaf',
-    name: '狐叶楔',
-    pool: 'starter',
-    time: 1,
-    kind: 'attack',
-    damage: 3,
-    hits: 2,
-    evo: { hits: 3 },
-  },
-  {
     id: 'charm',
     name: '符咒',
     pool: 'starter',
@@ -90,8 +82,8 @@ const cards: CardDef[] = [
     pool: 'common',
     time: 0,
     kind: 'guard',
-    shield: 5,
-    evo: { shield: 9 },
+    shield: 6,
+    evo: { shield: 10 },
   },
   {
     id: 'roar',
@@ -99,9 +91,9 @@ const cards: CardDef[] = [
     pool: 'common',
     time: 0,
     kind: 'skill',
-    rally: 3,
+    rally: 4,
     bond: 1,
-    evo: { rally: 5 },
+    evo: { rally: 6 },
   },
   {
     id: 'cannon',
@@ -129,9 +121,9 @@ const cards: CardDef[] = [
     pool: 'common',
     time: 1,
     kind: 'attack',
-    damage: 8,
+    damage: 10,
     all: true,
-    evo: { damage: 13 },
+    evo: { damage: 16 },
   },
   {
     id: 'wall',
@@ -177,36 +169,39 @@ const cards: CardDef[] = [
     pool: 'common',
     time: 1,
     kind: 'guard',
-    damage: 5,
+    damage: 6,
     shield: 4,
-    evo: { damage: 8, shield: 7 },
+    evo: { damage: 9, shield: 8 },
   },
 
-  // ---------- 红莲骑士兽：精准防御后反击 ----------
+  // ---------- 反击：精准防御后还手 ----------
   {
     id: 'aegis',
     name: '圣盾',
-    pool: 'duke',
+    pool: 'counter',
+    stage: 2,
     time: 1,
     kind: 'guard',
-    shield: 6,
+    shield: 7,
     counter: true,
-    evo: { shield: 9 },
+    evo: { shield: 10 },
   },
   {
-    id: 'lance',
-    name: '圣枪',
-    pool: 'duke',
+    id: 'verdict',
+    name: '审判',
+    pool: 'counter',
+    stage: 2,
     time: 2,
     kind: 'attack',
     damage: 10,
-    parryDamage: 1,
-    evo: { parryDamage: 1.5, damage: 14 },
+    preciseDamage: 2,
+    evo: { damage: 15, preciseDamage: 3 },
   },
   {
     id: 'riposte',
     name: '盾反',
-    pool: 'duke',
+    pool: 'counter',
+    stage: 1,
     time: 1,
     kind: 'guard',
     shield: 5,
@@ -214,93 +209,107 @@ const cards: CardDef[] = [
     evo: { shield: 8, riposte: 15 },
   },
   {
-    id: 'stance',
-    name: '架势',
-    pool: 'duke',
-    time: 1,
-    kind: 'guard',
-    shield: 4,
-    haste: 1,
-    evo: { shield: 6, haste: 2 },
-  },
-  {
-    id: 'bulwark',
-    name: '不动之盾',
-    pool: 'duke',
-    time: 2,
+    id: 'provoke',
+    name: '挑衅',
+    pool: 'counter',
+    stage: 1,
+    time: 0,
     kind: 'guard',
     shield: 6,
-    holdBlock: true,
+    delay: -1,
     evo: { shield: 10 },
   },
   {
-    id: 'royal',
-    name: '皇家枪击',
-    pool: 'duke',
-    time: 3,
-    kind: 'attack',
-    damage: 17,
-    shield: 6,
-    evo: { time: 2, damage: 22, shield: 8 },
+    id: 'stance',
+    name: '架势',
+    pool: 'counter',
+    stage: 2,
+    time: 1,
+    kind: 'guard',
+    shield: 5,
+    haste: 1,
+    evo: { shield: 8, haste: 2 },
   },
   {
     id: 'bash',
     name: '盾击',
-    pool: 'duke',
+    pool: 'counter',
+    stage: 2,
+    base: 'ram',
     time: 1,
     kind: 'attack',
-    damage: 4,
+    damage: 8,
     blockDamage: 0.5,
-    impact: 2,
-    evo: { damage: 6, blockDamage: 1 },
-  },
-  {
-    id: 'provoke',
-    name: '挑衅',
-    pool: 'duke',
-    time: 0,
-    kind: 'guard',
-    shield: 4,
-    delay: -1,
-    evo: { shield: 8 },
-  },
-  {
-    id: 'verdict',
-    name: '审判',
-    pool: 'duke',
-    time: 2,
-    kind: 'attack',
-    damage: 7,
-    preciseDamage: 2,
-    evo: { damage: 10, preciseDamage: 3 },
+    impact: 3,
+    evo: { damage: 11, blockDamage: 1, impact: 6 },
   },
   {
     id: 'holylight',
     name: '神圣光束',
-    pool: 'duke',
+    pool: 'counter',
+    stage: 2,
+    base: 'fireball',
     time: 2,
     kind: 'attack',
-    damage: 12,
+    damage: 14,
     all: true,
     parryDamage: 0.5,
-    evo: { parryDamage: 1, damage: 20 },
+    evo: { parryDamage: 1, damage: 22 },
+  },
+  {
+    id: 'lance',
+    name: '圣枪',
+    pool: 'counter',
+    stage: 3,
+    time: 2,
+    kind: 'attack',
+    damage: 14,
+    parryDamage: 1,
+    evo: { parryDamage: 1.5, damage: 20 },
+  },
+  {
+    id: 'bulwark',
+    name: '不动之盾',
+    pool: 'counter',
+    stage: 3,
+    base: 'wall',
+    time: 2,
+    kind: 'guard',
+    shield: 10,
+    holdBlock: true,
+    evo: { shield: 16 },
+  },
+  {
+    id: 'royal',
+    name: '皇家枪击',
+    pool: 'counter',
+    stage: 3,
+    base: 'rock',
+    time: 3,
+    kind: 'attack',
+    damage: 20,
+    shield: 8,
+    impact: 2,
+    evo: { time: 2, damage: 26, shield: 10, impact: 4 },
   },
 
-  // ---------- 灭世魔龙兽：叠灼烧，挑时机引爆 ----------
+  // ---------- 灼烧：叠起来，挑时机引爆 ----------
   {
     id: 'hellfire',
     name: '地狱火',
-    pool: 'megidra',
+    pool: 'burn',
+    stage: 2,
     time: 1,
     kind: 'attack',
     damage: 2,
-    burn: 5,
-    evo: { damage: 4, burn: 7 },
+    burn: 4,
+    evo: { damage: 4, burn: 6 },
   },
   {
     id: 'detonate',
     name: '引爆',
-    pool: 'megidra',
+    pool: 'burn',
+    stage: 2,
     time: 1,
     kind: 'attack',
     damage: 3,
@@ -310,7 +319,8 @@ const cards: CardDef[] = [
   {
     id: 'heatwave',
     name: '热浪',
-    pool: 'megidra',
+    pool: 'burn',
+    stage: 1,
     time: 1,
     kind: 'attack',
     damage: 4,
@@ -319,92 +329,105 @@ const cards: CardDef[] = [
     evo: { damage: 6, burn: 5 },
   },
   {
+    id: 'overheat',
+    name: '过载',
+    pool: 'burn',
+    stage: 1,
+    time: 0,
+    kind: 'skill',
+    cost: 2,
+    burn: 5,
+    evo: { cost: 0, burn: 8 },
+  },
+  {
     id: 'amplify',
     name: '助燃',
-    pool: 'megidra',
+    pool: 'burn',
+    stage: 2,
     time: 1,
     kind: 'skill',
     burnDouble: 6,
     evo: { burnDouble: 12 },
   },
   {
-    id: 'ember',
-    name: '余烬护甲',
-    pool: 'megidra',
-    time: 1,
-    kind: 'guard',
-    shield: 3,
-    burnShield: 1,
-    evo: { shield: 6, burnShield: 2 },
-  },
-  {
     id: 'magma',
     name: '炎核重炮',
-    pool: 'megidra',
+    pool: 'burn',
+    stage: 2,
+    base: 'fireball',
     time: 2,
     kind: 'attack',
-    damage: 10,
-    burn: 5,
-    evo: { damage: 15, burn: 7 },
-  },
-  {
-    id: 'overheat',
-    name: '过载',
-    pool: 'megidra',
-    time: 0,
-    kind: 'skill',
-    cost: 2,
-    burn: 4,
-    evo: { cost: 0, burn: 7 },
+    damage: 14,
+    burn: 7,
+    evo: { damage: 18, burn: 9, all: true },
   },
   {
     id: 'fangs',
     name: '焚牙',
-    pool: 'megidra',
+    pool: 'burn',
+    stage: 2,
+    base: 'flurry',
     time: 1,
     kind: 'attack',
-    damage: 3,
+    damage: 6,
     hits: 2,
-    burningBonus: 3,
+    burningBonus: 5,
     evo: { hits: 4 },
-  },
-  {
-    id: 'doomsday',
-    name: '末日',
-    pool: 'megidra',
-    time: 3,
-    kind: 'attack',
-    damage: 14,
-    burnDamage: 4,
-    all: true,
-    evo: { time: 2, damage: 18, burnDamage: 5 },
   },
   {
     id: 'devour',
     name: '吞焰',
-    pool: 'megidra',
+    pool: 'burn',
+    stage: 3,
     time: 1,
     kind: 'guard',
     shield: 2,
     devour: 2,
     evo: { shield: 4, devour: 3 },
   },
+  {
+    id: 'ember',
+    name: '余烬护甲',
+    pool: 'burn',
+    stage: 3,
+    base: 'guard',
+    time: 1,
+    kind: 'guard',
+    shield: 6,
+    burnShield: 0.5,
+    evo: { shield: 10 },
+  },
+  {
+    id: 'doomsday',
+    name: '末日',
+    pool: 'burn',
+    stage: 3,
+    base: 'rock',
+    time: 3,
+    kind: 'attack',
+    damage: 18,
+    burnDamage: 4,
+    all: true,
+    evo: { time: 2, damage: 22, burnDamage: 5 },
+  },
 
-  // ---------- 沙古牙兽：布下多枚符印，连锁触发 ----------
+  // ---------- 符印：布下多枚，连锁触发 ----------
   {
     id: 'twinseal',
     name: '双符',
-    pool: 'sakuya',
+    pool: 'seal',
+    stage: 2,
     time: 1,
     kind: 'skill',
-    seal: 4,
+    seal: 5,
     sealSpan: 2,
-    evo: { sealSpan: 2, seal: 6 },
+    evo: { sealSpan: 2, seal: 7 },
   },
   {
     id: 'release',
     name: '解印',
-    pool: 'sakuya',
+    pool: 'seal',
+    stage: 2,
     time: 1,
     kind: 'attack',
     damage: 4,
@@ -412,58 +435,57 @@ const cards: CardDef[] = [
     evo: { damage: 6, release: 2.5 },
   },
   {
-    id: 'kagura',
-    name: '神乐铃',
-    pool: 'sakuya',
-    time: 0,
-    kind: 'skill',
-    sealBoost: 6,
-    evo: { sealBoost: 9 },
-  },
-  {
     id: 'foxfire',
     name: '狐火',
-    pool: 'sakuya',
+    pool: 'seal',
+    stage: 1,
     time: 1,
     kind: 'attack',
-    damage: 6,
+    damage: 5,
+    burn: 2,
     seal: 5,
-    evo: { damage: 8, seal: 8 },
+    evo: { damage: 7, burn: 3, seal: 8 },
   },
   {
-    id: 'diamond',
-    name: '金刚界',
-    pool: 'sakuya',
-    time: 2,
+    id: 'purify',
+    name: '净化之印',
+    pool: 'seal',
+    stage: 1,
+    time: 1,
     kind: 'guard',
     shield: 5,
-    seal: 6,
-    evo: { shield: 9, seal: 10 },
+    sealShield: 2,
+    evo: { shield: 8, sealShield: 3 },
   },
   {
     id: 'array',
     name: '符阵',
-    pool: 'sakuya',
+    pool: 'seal',
+    stage: 2,
     time: 2,
     kind: 'skill',
-    seal: 3,
+    seal: 4,
     sealSpan: 4,
-    evo: { seal: 4, sealSpan: 4 },
+    evo: { seal: 5, sealSpan: 4 },
   },
   {
-    id: 'yinyang',
-    name: '阴阳术',
-    pool: 'sakuya',
-    time: 2,
-    kind: 'attack',
-    damage: 18,
-    firedDamage: 6,
-    evo: { damage: 25, firedDamage: 8 },
+    id: 'kagura',
+    name: '神乐铃',
+    pool: 'seal',
+    stage: 2,
+    base: 'roar',
+    time: 0,
+    kind: 'skill',
+    sealBoost: 5,
+    bond: 1,
+    evo: { sealBoost: 8 },
   },
   {
     id: 'paper',
     name: '纸人',
-    pool: 'sakuya',
+    pool: 'seal',
+    stage: 2,
+    base: 'shade',
     time: 0,
     kind: 'skill',
     seal: 5,
@@ -471,61 +493,90 @@ const cards: CardDef[] = [
     evo: { shield: 7, sealSpan: 2 },
   },
   {
-    id: 'purify',
-    name: '净化之印',
-    pool: 'sakuya',
-    time: 1,
+    id: 'yinyang',
+    name: '阴阳术',
+    pool: 'seal',
+    stage: 3,
+    time: 2,
+    kind: 'attack',
+    damage: 18,
+    firedDamage: 6,
+    evo: { damage: 25, firedDamage: 8 },
+  },
+  {
+    id: 'diamond',
+    name: '金刚界',
+    pool: 'seal',
+    stage: 3,
+    base: 'block',
+    time: 2,
     kind: 'guard',
-    shield: 4,
-    sealShield: 2,
-    evo: { shield: 7, sealShield: 3 },
+    shield: 11,
+    seal: 5,
+    evo: { shield: 18, seal: 8 },
   },
   {
     id: 'spear',
     name: '破魔矢',
-    pool: 'sakuya',
+    pool: 'seal',
+    stage: 3,
+    base: 'charm',
     time: 3,
     kind: 'attack',
-    damage: 14,
-    seal: 12,
-    evo: { time: 2, damage: 18, seal: 15 },
+    damage: 16,
+    seal: 14,
+    evo: { time: 2, damage: 20, seal: 18 },
   },
 
-  // ---------- 葛叶兽：把敌人的行动往后推 ----------
+  // ---------- 推迟：把敌人的行动往后推 ----------
   {
     id: 'bind',
     name: '缚咒',
-    pool: 'kuzuha',
+    pool: 'delay',
+    stage: 2,
     time: 1,
     kind: 'attack',
     damage: 4,
-    shield: 3,
+    shield: 2,
     delay: 1,
-    evo: { damage: 6, shield: 5, delay: 2 },
+    evo: { damage: 6, shield: 4, delay: 2 },
   },
   {
     id: 'ambush',
     name: '伏击',
-    pool: 'kuzuha',
+    pool: 'delay',
+    stage: 2,
     time: 1,
     kind: 'attack',
-    damage: 6,
-    delayDamage: 5,
-    evo: { damage: 9, delayDamage: 7 },
+    damage: 5,
+    delayDamage: 4,
+    evo: { damage: 8, delayDamage: 6 },
   },
   {
     id: 'snare',
     name: '绊符',
-    pool: 'kuzuha',
+    pool: 'delay',
+    stage: 1,
     time: 1,
     kind: 'skill',
     seal: 6,
     evo: { seal: 8, sealDelay: 2 },
   },
   {
+    id: 'mirage',
+    name: '错位',
+    pool: 'delay',
+    stage: 1,
+    time: 0,
+    kind: 'skill',
+    delay: 1,
+    evo: { shield: 3 },
+  },
+  {
     id: 'mist',
     name: '迷雾',
-    pool: 'kuzuha',
+    pool: 'delay',
+    stage: 2,
     time: 2,
     kind: 'skill',
     shield: 3,
@@ -534,9 +585,34 @@ const cards: CardDef[] = [
     evo: { shield: 8 },
   },
   {
+    id: 'pipefox',
+    name: '管狐',
+    pool: 'delay',
+    stage: 2,
+    base: 'brace',
+    time: 1,
+    kind: 'attack',
+    damage: 10,
+    shield: 5,
+    evo: { damage: 15, shield: 9 },
+  },
+  {
+    id: 'slumber',
+    name: '沉睡咒',
+    pool: 'delay',
+    stage: 2,
+    base: 'shade',
+    time: 1,
+    kind: 'skill',
+    shield: 2,
+    delay: 2,
+    evo: { shield: 4, delay: 3 },
+  },
+  {
     id: 'drain',
     name: '摄魂',
-    pool: 'kuzuha',
+    pool: 'delay',
+    stage: 3,
     time: 1,
     kind: 'guard',
     shield: 5,
@@ -544,54 +620,30 @@ const cards: CardDef[] = [
     evo: { shield: 8, delayShield: 5 },
   },
   {
-    id: 'pipefox',
-    name: '管狐',
-    pool: 'kuzuha',
-    time: 1,
-    kind: 'attack',
-    damage: 9,
-    shield: 4,
-    evo: { damage: 13, shield: 8 },
-  },
-  {
-    id: 'slumber',
-    name: '沉睡咒',
-    pool: 'kuzuha',
-    time: 2,
-    kind: 'skill',
-    delay: 2,
-    cost: 1,
-    evo: { delay: 3 },
-  },
-  {
-    id: 'mirage',
-    name: '错位',
-    pool: 'kuzuha',
-    time: 0,
-    kind: 'skill',
-    delay: 1,
-    evo: { shield: 3 },
-  },
-  {
     id: 'izuna',
     name: '饭纲',
-    pool: 'kuzuha',
+    pool: 'delay',
+    stage: 3,
+    base: 'charm',
     time: 2,
     kind: 'attack',
-    damage: 11,
+    damage: 14,
     impact: 2,
     delayDamage: 5,
-    evo: { damage: 16, delayDamage: 8 },
+    evo: { damage: 21, delayDamage: 7 },
   },
   {
     id: 'barrier',
     name: '胎藏界',
-    pool: 'kuzuha',
-    time: 3,
+    pool: 'delay',
+    stage: 3,
+    base: 'block',
+    time: 2,
     kind: 'guard',
-    shield: 8,
-    seal: 5,
-    evo: { time: 2, shield: 11, seal: 7 },
+    shield: 11,
+    seal: 3,
+    sealDelay: 1,
+    evo: { shield: 18, seal: 5 },
   },
 
   // ---------- 敌人牌：在破绽时击败它才掉落，只带一张，每场用一次 ----------
@@ -746,12 +798,23 @@ export const upgradable = (id: string) => !isUpgraded(id);
 /** 敌人掉落的牌；首领没有。 */
 export const lootOf = (enemy: string) => cards.find((card) => card.from === enemy)?.id;
 
+export const STAGE_NAMES = ['成长期', '成熟期', '完全体', '究极体'];
+export const ABILITY_NAMES: Record<Ability, string> = {
+  counter: '反击',
+  burn: '灼烧',
+  seal: '符印',
+  delay: '推迟',
+};
+export const ABILITIES = Object.keys(ABILITY_NAMES) as Ability[];
+
 export interface PartnerDef {
   id: PartnerId;
   name: string;
   tag: string;
   /** 成长期、成熟期；完全体与究极体由路线决定。 */
   forms: [string, string];
+  /** 选定路线之前会的能力。 */
+  abilities: Ability[];
   deck: string[];
   routes: RouteId[];
 }
@@ -762,12 +825,13 @@ export const PARTNERS: Record<PartnerId, PartnerDef> = {
     name: '基尔兽',
     tag: '等时机',
     forms: ['guilmon', 'growlmon'],
+    abilities: ['burn', 'counter'],
     deck: [
       ...repeat('claw', 3),
       ...repeat('guard', 3),
       ...repeat('block', 2),
-      ...repeat('fireball', 3),
-      ...repeat('rock', 1),
+      ...repeat('fireball', 2),
+      ...repeat('rock', 2),
     ],
     routes: ['duke', 'megidra'],
   },
@@ -776,8 +840,9 @@ export const PARTNERS: Record<PartnerId, PartnerDef> = {
     name: '妖狐兽',
     tag: '先布置',
     forms: ['renamon', 'kyubimon'],
+    abilities: ['seal', 'delay', 'burn'],
     deck: [
-      ...repeat('leaf', 3),
+      ...repeat('claw', 3),
       ...repeat('guard', 3),
       ...repeat('block', 2),
       ...repeat('charm', 2),
@@ -801,9 +866,10 @@ export interface RouteDef {
   forms: [string, string];
   tag: string;
   goal: Goal;
-  /** 选定路线时直接换入的两张核心牌，以及被换掉的起始牌。 */
+  /** 会的能力，主要的那种在前。同一位搭档的两条路线不会有相同的能力。 */
+  abilities: Ability[];
+  /** 选定路线时直接换入的两张核心牌。 */
   core: [string, string];
-  replaces: string;
   /** 进化期间被动的数值，依次为完全体、究极体。 */
   power: [number, number];
   /** 被动说明。 */
@@ -817,9 +883,9 @@ export const ROUTES: Record<RouteId, RouteDef> = {
     forms: ['wargrowlmon', 'dukemon'],
     tag: '防守反击',
     goal: { stat: 'precise', count: 4, text: (count) => `精准防御 ${count} 次` },
+    abilities: ['counter'],
     core: ['aegis', 'verdict'],
-    replaces: 'claw',
-    power: [3, 5],
+    power: [4, 6],
     passive: (power) => `精准防御时反伤 ${power}`,
     early: true,
   },
@@ -827,9 +893,9 @@ export const ROUTES: Record<RouteId, RouteDef> = {
     id: 'megidra',
     forms: ['blackwargrowlmon', 'megidramon'],
     tag: '灼烧引爆',
-    goal: { stat: 'burnCards', count: 6, text: (count) => `打出 ${count} 张灼烧牌` },
+    goal: { stat: 'burnCards', count: 5, text: (count) => `打出 ${count} 张灼烧牌` },
+    abilities: ['burn'],
     core: ['hellfire', 'detonate'],
-    replaces: 'claw',
     power: [3, 5],
     passive: (power) => `施加灼烧＋${power}`,
   },
@@ -838,8 +904,8 @@ export const ROUTES: Record<RouteId, RouteDef> = {
     forms: ['taomon', 'sakuyamon'],
     tag: '符印连锁',
     goal: { stat: 'sealCards', count: 6, text: (count) => `打出 ${count} 张符印牌` },
+    abilities: ['seal', 'burn'],
     core: ['twinseal', 'release'],
-    replaces: 'leaf',
     power: [1, 2],
     passive: (power) => `每触发一枚符印，之后的符印＋${power}`,
   },
@@ -848,9 +914,9 @@ export const ROUTES: Record<RouteId, RouteDef> = {
     forms: ['doumon', 'kuzuhamon'],
     tag: '推迟行动',
     goal: { stat: 'delayCards', count: 4, text: (count) => `打出 ${count} 张推迟牌` },
+    abilities: ['delay'],
     core: ['bind', 'ambush'],
-    replaces: 'leaf',
-    power: [5, 8],
+    power: [3, 5],
     passive: (power) => `每推迟一格造成 ${power} 伤害`,
   },
 };
@@ -877,10 +943,51 @@ export const evolvedForm = (partner: PartnerId, route: RouteId | null, tier: num
   tier >= 2 && route
     ? ROUTES[route].forms[Math.min(tier, 3) - 2]
     : PARTNERS[partner].forms[Math.min(tier, 1)];
+/** 一个形态：在哪个阶段，属于哪条路线。成长期和成熟期两条路线共用。 */
+export interface FormDef {
+  id: string;
+  tier: number;
+  route: RouteId | null;
+}
+/** 一位搭档的全部形态，走完一条路线再列另一条。 */
+export const formsOf = (partner: PartnerId): FormDef[] => [
+  ...PARTNERS[partner].forms.map((id, tier) => ({ id, tier, route: null })),
+  ...PARTNERS[partner].routes.flatMap((route) =>
+    ROUTES[route].forms.map((id, i) => ({ id, tier: i + 2, route })),
+  ),
+];
 
 /** 某个卡池里的全部卡牌编号。 */
 export const poolCards = (pool: CardDef['pool']) =>
   cards.filter((card) => card.pool === pool).map((card) => card.id);
+
+/** 现在会的能力：选定路线之后只看路线。 */
+export const abilitiesOf = (partner: PartnerId, route: RouteId | null) =>
+  route ? ROUTES[route].abilities : PARTNERS[partner].abilities;
+/** 能长成哪些特殊牌。 */
+export const growsInto = (id: string) =>
+  cards.filter((card) => card.base === baseId(id)).map((card) => card.id);
+
+/** 走到某个阶段时，有机会拿到的全部牌。 */
+export function cardsFor(partner: PartnerId, route: RouteId | null, stage: number) {
+  const found = new Set([...PARTNERS[partner].deck, ...poolCards('common')]);
+  const open = abilitiesOf(partner, route)
+    .flatMap(poolCards)
+    .filter((id) => CARDS[id].stage! <= stage);
+  // 特殊牌也可以由另一张特殊牌长成，一直找到没有新的为止。
+  for (let size = 0; size < found.size;) {
+    size = found.size;
+    for (const id of open) if (!CARDS[id].base || found.has(CARDS[id].base)) found.add(id);
+  }
+  return [...found];
+}
+/** 哪些形态拿得到这张牌，按进化的先后排列。 */
+export const usersOf = (id: string) =>
+  PARTNER_IDS.flatMap((partner) =>
+    formsOf(partner)
+      .filter(({ tier, route }) => tier > 0 && cardsFor(partner, route, tier).includes(id))
+      .map((form) => form.id),
+  );
 
 // 每种敌人都有轻重分明的回合：重击回合考防守与卡点，喘息回合适合进攻或进化。
 const enemies: EnemyDef[] = [
@@ -1126,7 +1233,7 @@ export const GAUNTLET: Stage[] = [
     tier: 2,
     picks: 2,
     hp: 1.7,
-    damage: 1.5,
+    damage: 1.6,
   },
   {
     label: '精英',
@@ -1134,7 +1241,7 @@ export const GAUNTLET: Stage[] = [
     tier: 3,
     picks: 2,
     hp: 1,
-    damage: 1.06,
+    damage: 1.1,
   },
   {
     label: '首领',

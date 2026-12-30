@@ -1,14 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { cardDef, CARDS, GAUNTLET, PARTNERS, ROUTES } from '../src/game/content';
+import {
+  abilitiesOf,
+  cardDef,
+  CARDS,
+  evolvedForm,
+  GAUNTLET,
+  PARTNERS,
+  ROUTES,
+} from '../src/game/content';
 import {
   campHeal,
   campRest,
   campTrain,
   chooseRoute,
+  gainOf,
   growth,
   newSession,
+  openForms,
   openRoutes,
+  progress,
   sessionAct,
+  sproutsOf,
   takeLoot,
   takeReward,
 } from '../src/game/session';
@@ -42,13 +54,19 @@ function advance(partner: PartnerId, route: RouteId, phase: Session['phase']) {
 const pools = (s: Session) => s.offers.map((id) => CARDS[id].pool);
 
 describe('奖励', () => {
-  it('胜利后带走至多 3 点羁绊；选定路线前只给通用牌', () => {
-    const s = newSession(42, 'guilmon');
-    s.battle!.bond = 8;
-    win(s);
-    expect(s).toMatchObject({ phase: 'reward', bond: 3, picks: 1 });
-    expect(pools(s)).toEqual(['common', 'common', 'common']);
-    expect(new Set(s.offers).size).toBe(3);
+  it('胜利后带走至多 3 点羁绊；选定路线前给两种不同能力的牌和一张通用牌', () => {
+    for (const partner of ['guilmon', 'renamon'] as const)
+      for (let seed = 0; seed < 20; seed++) {
+        const s = newSession(seed, partner);
+        s.battle!.bond = 8;
+        win(s);
+        expect(s).toMatchObject({ phase: 'reward', bond: 3, picks: 1 });
+        const [first, second, last] = pools(s);
+        expect(abilitiesOf(partner, null)).toEqual(expect.arrayContaining([first, second]));
+        expect(first).not.toBe(second);
+        expect(last).toBe('common');
+        expect(s.offers.map((id) => CARDS[id].stage)).toEqual([1, 1, undefined]);
+      }
   });
 
   it('新牌必须换掉一张旧牌，牌组保持 12 张', () => {
@@ -57,7 +75,7 @@ describe('奖励', () => {
     const [id] = s.offers;
     expect(takeReward(s, 'not-offered', 'claw')).toBe(false);
     expect(takeReward(s, id)).toBe(false);
-    expect(takeReward(s, id, 'leaf')).toBe(false);
+    expect(takeReward(s, id, 'charm')).toBe(false);
     expect(s.phase).toBe('reward');
     expect(takeReward(s, id, 'claw')).toBe(true);
     expect(s.deck).toHaveLength(12);
@@ -83,17 +101,130 @@ describe('奖励', () => {
     }
   });
 
-  it('选定路线后每次给两张路线牌和一张通用牌，连抽两次不重复', () => {
+  /** 选定路线后反复跳过，收集整局给过的牌；change 可以先改动牌组。 */
+  const offered = (route: RouteId, change?: (s: Session) => void) => {
+    const partner = route === 'duke' || route === 'megidra' ? 'guilmon' : 'renamon';
+    return Array.from({ length: 40 }, (_, seed) => {
+      const s = newSession(seed, partner);
+      win(s);
+      takeReward(s, null);
+      win(s);
+      s.records[0] = { ...s.records[0], precise: 9, burnCards: 9, sealCards: 9, delayCards: 9 };
+      expect(chooseRoute(s, route)).toBe(true);
+      change?.(s);
+      const seen: { stage: number; ids: string[] }[] = [];
+      while (s.phase === 'reward' || s.phase === 'battle') {
+        if (s.phase === 'battle') win(s);
+        else {
+          seen.push({ stage: GAUNTLET[s.index + 1].tier, ids: s.offers });
+          takeReward(s, null);
+        }
+      }
+      return seen;
+    }).flat();
+  };
+
+  it('选定路线后前两张是能力牌，第三张从通用牌和次要能力里抽，只给已经开放的阶段', () => {
+    for (const route of Object.values(ROUTES)) {
+      const [main, ...also] = route.abilities;
+      const draws = offered(route.id);
+      const kinds = new Set<string>();
+      for (const { stage, ids } of draws) {
+        const cards = ids.map((id) => CARDS[id]);
+        expect(new Set(ids).size).toBe(3);
+        // 直接给的都是主要能力的牌，长成的特殊牌两种能力都可以。
+        for (const card of cards.slice(0, 2))
+          expect(card.base ? route.abilities : [main]).toContain(card.pool);
+        expect(['common', ...also]).toContain(cards[2].pool);
+        for (const card of cards.filter((card) => card.stage)) {
+          expect(card.stage).toBeLessThanOrEqual(stage);
+          kinds.add(card.pool);
+        }
+      }
+      // 会的能力都抽得到，究极体的牌也确实给过。
+      expect([...kinds].sort()).toEqual([...route.abilities].sort());
+      expect(draws.some(({ ids }) => ids.some((id) => CARDS[id].stage === 3))).toBe(true);
+    }
+  });
+
+  it('同一场连抽两次不重复', () => {
     const s = advance('renamon', 'sakuya', 'route');
     chooseRoute(s, 'sakuya');
+    takeReward(s, null);
     win(s);
     expect(s.picks).toBe(2);
-    expect(pools(s)).toEqual(['sakuya', 'sakuya', 'common']);
     const first = [...s.offers];
     takeReward(s, null);
     expect(s).toMatchObject({ phase: 'reward', picks: 1 });
-    expect(pools(s)).toEqual(['sakuya', 'sakuya', 'common']);
     expect(s.offers.some((id) => first.includes(id))).toBe(false);
+  });
+
+  it('要靠灼烧或符印才有用的牌，牌组里没有来源时不给', () => {
+    const lone = offered('sakuya').flatMap(({ ids }) => ids);
+    expect(lone).toContain('hellfire');
+    expect(lone).toContain('release');
+    for (const id of ['detonate', 'amplify', 'devour']) expect(lone).not.toContain(id);
+    const lit = offered('sakuya', (s) => (s.deck[0] = 'heatwave')).flatMap(({ ids }) => ids);
+    for (const id of ['detonate', 'amplify', 'devour']) expect(lit).toContain(id);
+  });
+});
+
+describe('特殊牌', () => {
+  /** 选好路线，停在第一次奖励上，并指定给哪几张。 */
+  const offer = (route: RouteId, ...ids: string[]) => {
+    const partner = route === 'duke' || route === 'megidra' ? 'guilmon' : 'renamon';
+    const s = advance(partner, route, 'route');
+    s.records[0] = { ...s.records[0], precise: 9, burnCards: 9, sealCards: 9, delayCards: 9 };
+    chooseRoute(s, route);
+    s.offers = ids;
+    return s;
+  };
+
+  it('牌组里有底牌时，每次奖励有一张特殊牌；没有底牌就抽不到', () => {
+    const s = offer('duke');
+    expect(sproutsOf(s, 'fireball')).toEqual(['holylight']);
+    expect(sproutsOf(s, 'ram')).toEqual(['bash']);
+    expect(sproutsOf(s, 'charm')).toEqual([]);
+    for (let seed = 0; seed < 40; seed++) {
+      const other = newSession(seed, 'guilmon');
+      win(other);
+      takeReward(other, null);
+      win(other);
+      other.records[0].precise = 9;
+      chooseRoute(other, 'duke');
+      // 完全体阶段只有火球长得成，破势还没拿到。
+      expect(other.offers.filter((id) => CARDS[id].base)).toEqual(['holylight']);
+    }
+  });
+
+  it('拿到特殊牌就换掉它的底牌，不用另外挑', () => {
+    const s = offer('duke', 'holylight');
+    expect(gainOf(s.deck, 'holylight')).toEqual({
+      kind: 'grow',
+      id: 'holylight',
+      from: 'fireball',
+    });
+    expect(takeReward(s, 'holylight')).toBe(true);
+    expect(s.deck).toHaveLength(12);
+    expect(s.deck).toContain('holylight');
+    expect(s.deck.filter((id) => id === 'fireball')).toHaveLength(1);
+    // 已经长出来的不再长第二张，以后抽到的是升级。
+    expect(sproutsOf(s, 'fireball')).toEqual([]);
+    expect(gainOf(s.deck, 'holylight').kind).toBe('upgrade');
+  });
+
+  it('底牌升级过，长成的特殊牌也是升级过的', () => {
+    const s = offer('sakuya', 'kagura');
+    s.deck[s.deck.indexOf('claw')] = 'roar+';
+    expect(takeReward(s, 'kagura')).toBe(true);
+    expect(s.deck).toContain('kagura+');
+    expect(s.deck.some((id) => id.startsWith('roar'))).toBe(false);
+  });
+
+  it('选路线之前，两条路线以后能长成的都算', () => {
+    const s = newSession(42, 'guilmon');
+    expect(sproutsOf(s, 'fireball')).toEqual(['holylight', 'magma']);
+    expect(sproutsOf(s, 'block')).toEqual([]);
   });
 });
 
@@ -122,8 +253,8 @@ describe('敌人牌', () => {
     sessionAct(s, { type: 'play', uid, target: 0 });
     expect(held()).toBe(0);
     win(s);
-    takeReward(s, null);
     chooseRoute(s, 'duke');
+    takeReward(s, null);
     expect(held()).toBe(1);
   });
 
@@ -135,9 +266,9 @@ describe('敌人牌', () => {
     winDrop(s, 'goblimon');
     expect(s.drops).toEqual(['club']);
     takeLoot(s, null);
-    expect(s).toMatchObject({ phase: 'reward', loot: 'vanish' });
-    takeReward(s, null);
+    expect(s).toMatchObject({ phase: 'route', loot: 'vanish' });
     chooseRoute(s, 'kuzuha');
+    takeReward(s, null);
     winDrop(s, 'bakemon');
     expect(s.drops).toEqual(['vanish+']);
     takeLoot(s, 'vanish+');
@@ -173,6 +304,7 @@ describe('进化路线', () => {
     expect(chooseRoute(s, 'duke')).toBe(false);
     expect(s.phase).toBe('route');
     expect(chooseRoute(s, 'megidra')).toBe(true);
+    takeReward(s, null);
     expect(s.battle).toMatchObject({ route: 'megidra', tier: 2 });
   });
 
@@ -185,7 +317,7 @@ describe('进化路线', () => {
     expect(growth([past, past], 'kuzuha')).toBe(2);
   });
 
-  it('第二战后选择，换入两张核心牌，之后不再改变', () => {
+  it('第二战后先选路线再抽奖励，换入两张核心牌，之后不再改变', () => {
     const s = advance('guilmon', 'duke', 'route');
     expect(s.index).toBe(1);
     expect(chooseRoute(s, 'sakuya')).toBe(false);
@@ -193,6 +325,8 @@ describe('进化路线', () => {
     expect(s.deck).toHaveLength(12);
     for (const id of ROUTES.duke.core) expect(s.deck).toContain(id);
     expect(s.deck.filter((id) => id === 'claw')).toHaveLength(1);
+    expect(s).toMatchObject({ phase: 'reward', index: 1, picks: 1, route: 'duke' });
+    takeReward(s, null);
     expect(s).toMatchObject({ phase: 'battle', index: 2, route: 'duke' });
     expect(s.battle).toMatchObject({ route: 'duke', tier: 2 });
     expect(chooseRoute(s, 'megidra')).toBe(false);
@@ -208,6 +342,73 @@ describe('进化路线', () => {
   });
 });
 
+describe('进化图', () => {
+  it('选路线之前亮着平时的样子和成熟期，条件一做满，那条路线也亮', () => {
+    const s = newSession(42, 'guilmon');
+    expect(openForms(s)).toEqual({ open: ['guilmon', 'growlmon'], now: 'growlmon' });
+    // 正在打的这一场也算。
+    s.battle!.stats.burnCards = ROUTES.megidra.goal.count;
+    expect(progress(s, 'megidra')).toBe(ROUTES.megidra.goal.count);
+    expect(progress(s, 'duke')).toBe(0);
+    expect(openForms(s)).toEqual({
+      open: ['guilmon', 'growlmon', 'blackwargrowlmon'],
+      now: 'growlmon',
+    });
+  });
+
+  it('前两场打完，亮着的就是能选的那几条', () => {
+    const s = advance('renamon', 'sakuya', 'route');
+    const [first] = s.records;
+    const open = (sealCards: number, delayCards: number) => {
+      s.records = [{ ...first, sealCards, delayCards }];
+      expect(openForms(s).now).toBeNull();
+      return openForms(s).open.slice(2);
+    };
+    const { sakuya, kuzuha } = ROUTES;
+    expect(open(sakuya.goal.count, kuzuha.goal.count)).toEqual(['taomon', 'doumon']);
+    // 都没做满时，最接近的那条开放。
+    expect(open(1, kuzuha.goal.count - 1)).toEqual(['doumon']);
+  });
+
+  it('眼下的形态就是进化后的样子，两场之间说的是下一场', () => {
+    for (const route of Object.keys(ROUTES) as RouteId[]) {
+      const partner = PARTNERS.guilmon.routes.includes(route) ? 'guilmon' : 'renamon';
+      const s = newSession(42, partner);
+      /** 上一个画面说的下一场的形态。 */
+      let told: string | null = null;
+      while (s.phase !== 'won') {
+        const { open, now } = openForms(s);
+        if (s.phase === 'battle') {
+          expect(now).toBe(evolvedForm(partner, s.battle!.route, s.battle!.tier));
+          if (told) expect(now).toBe(told);
+          win(s);
+          told = null;
+        } else {
+          told = now;
+          if (s.phase === 'reward') takeReward(s, null);
+          else if (s.phase === 'camp') campRest(s);
+          else {
+            expect(now).toBeNull();
+            s.records[0] = { ...s.records[0], [ROUTES[route].goal.stat]: 9 };
+            expect(chooseRoute(s, route)).toBe(true);
+          }
+        }
+        if (now) expect(open).toContain(now);
+      }
+      // 到最后，走过的四个形态全亮。
+      expect(openForms(s).open).toEqual([...PARTNERS[partner].forms, ...ROUTES[route].forms]);
+    }
+  });
+
+  it('等着挑敌人牌时，说的也是下一场', () => {
+    const s = advance('guilmon', 'duke', 'reward');
+    takeReward(s, null);
+    win(s, true);
+    expect(s).toMatchObject({ phase: 'loot', index: 1 });
+    expect(openForms(s).now).toBeNull();
+  });
+});
+
 describe('营地与结算', () => {
   it('首领前进入营地，休息回复更多，特训另外升级一张牌', () => {
     const rest = advance('renamon', 'kuzuha', 'camp');
@@ -217,7 +418,7 @@ describe('营地与结算', () => {
     expect(campHeal(rest, 'rest')).toBe(28);
     expect(campRest(rest)).toBe(true);
     expect(rest).toMatchObject({ phase: 'battle', hp: 48 });
-    expect(campTrain(train, 'claw')).toBe(false);
+    expect(campTrain(train, 'fireball')).toBe(false);
     expect(campTrain(train, 'charm')).toBe(true);
     expect(train).toMatchObject({ phase: 'battle', hp: 41 });
     expect(train.deck.filter((id) => id === 'charm+')).toHaveLength(1);

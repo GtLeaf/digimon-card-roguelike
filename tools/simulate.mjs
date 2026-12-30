@@ -1,7 +1,8 @@
 // 多种子对照模拟：自动打法走完整局，用来校准难度、检查卡牌强弱与卡组同质化。
-// 用法：npm run sim -- --suite routes|goals|loot|cards|rules|decks [--count 300] [--offset 0] [--label 20261226]
+// 用法：npm run sim -- --suite routes|goals|loot|cards|grow|rules|decks [--count 300] [--offset 0] [--label 20261226]
 //   routes 各路线 × 各档打法的通关率；goals 进化条件好不好做、能不能引导；loot 每张敌人牌的强弱；
-//   cards  每张牌对通关率的提升；rules 换牌、升级、进化时机的对照；decks 通关卡组的集中程度与路线重合度。
+//   cards  每张牌对通关率的提升；grow 特殊牌比它的底牌强多少；rules 换牌、升级、进化时机的对照；
+//   decks  通关卡组里的特殊牌张数、集中程度与路线重合度。
 // 不带 --suite 时全跑。带 --label 时把结果写入 docs/reports/pools-<label>.{md,json}。
 import { build } from 'esbuild';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -29,7 +30,7 @@ async function main() {
   const count = Number(arg('--count', '300'));
   const offset = Number(arg('--offset', '0'));
   const label = arg('--label', '');
-  const suites = arg('--suite', 'routes,goals,loot,cards,rules,decks').split(',');
+  const suites = arg('--suite', 'routes,goals,loot,cards,grow,rules,decks').split(',');
   if (!Number.isInteger(count) || count < 1 || !Number.isInteger(offset) || offset < 0)
     throw Error('Invalid arguments');
   if (label && !/^[a-z0-9-]+$/.test(label)) throw Error('Invalid label');
@@ -247,9 +248,11 @@ async function main() {
         for (const r of runs)
           for (const choice of r.choices)
             for (const id of choice.offers) {
-              const pool = sim.CARDS[id].pool;
-              const key = `${pool === 'common' ? 'common' : sim.ALL_ROUTES[i].route}:${id}`;
-              const entry = table.get(key) ?? { id, pool, taken: [], left: [] };
+              // 同一池能力牌在不同路线手里不一样强，分开量；选路线之前抽到的也算在后来的路线头上。
+              const group =
+                sim.CARDS[id].pool === 'common' ? '通用' : nameOf(sim.ALL_ROUTES[i].route);
+              const key = `${group}:${id}`;
+              const entry = table.get(key) ?? { id, group, taken: [], left: [] };
               // 跳过和拿别的牌都算「没拿」。
               (choice.taken === id ? entry.taken : entry.left).push(+r.won);
               table.set(key, entry);
@@ -258,7 +261,7 @@ async function main() {
       const cards = [...table.values()]
         .map((e) => ({
           id: e.id,
-          pool: e.pool,
+          group: e.group,
           name: sim.CARDS[e.id].name,
           taken: e.taken.length,
           lift: mean(e.taken) - mean(e.left),
@@ -267,21 +270,69 @@ async function main() {
               (mean(e.left) * (1 - mean(e.left))) / Math.max(1, e.left.length),
           ),
         }))
-        .sort((x, y) => (x.pool < y.pool ? -1 : x.pool > y.pool ? 1 : y.lift - x.lift));
+        .sort((x, y) => x.group.localeCompare(y.group) || y.lift - x.lift);
       lines.push(
         '## 每张牌对通关率的提升',
         '',
         `「${sim.BOTS.find((entry) => entry.id === bot).name}」打法、随机拿牌，每条路线 ${samples} 局。基准通关率：${sim.ALL_ROUTES.map(({ route }, i) => `${nameOf(route)} ${pct(winRate(results[i]))}`).join('，')}。`,
         '',
-        '| 卡池 | 卡牌 | 拿到次数 | 提升 | 标准误 |',
-        '| --- | --- | --- | --- | --- |',
-        ...cards.map(
-          (c) =>
-            `| ${c.pool === 'common' ? '通用' : nameOf(c.pool)} | ${c.name}（${c.id}） | ${c.taken} | ${c.lift >= 0 ? '＋' : '－'}${Math.abs(c.lift * 100).toFixed(1)} | ${(c.error * 100).toFixed(1)} |`,
-        ),
+        '| 路线 | 卡牌 | 能力 | 来历 | 拿到次数 | 提升 | 标准误 |',
+        '| --- | --- | --- | --- | --- | --- | --- |',
+        ...cards.map((c) => {
+          const { pool, base } = sim.CARDS[c.id];
+          return `| ${c.group} | ${c.name}（${c.id}） | ${sim.ABILITY_NAMES[pool] ?? ''} | ${base ? `${sim.CARDS[base].name}长成` : ''} | ${c.taken} | ${c.lift >= 0 ? '＋' : '－'}${Math.abs(c.lift * 100).toFixed(1)} | ${(c.error * 100).toFixed(1)} |`;
+        }),
         '',
       );
       report.cards = cards;
+    }
+
+    if (suites.includes('grow')) {
+      // 都不拿牌，只在特殊牌开放的那一场起换进一张：底牌、特殊牌各跑一遍，差值就是长成的好处。
+      const only = arg('--only', '').split(',').filter(Boolean);
+      const pairs = sim.ALL_ROUTES.flatMap((entry) =>
+        // 只看主要能力：另一种能力的牌要先有配得上的牌才会给，单独带一张量不出来。
+        sim
+          .poolCards(sim.ROUTES[entry.route].abilities[0])
+          .filter((id) => sim.CARDS[id].base && sim.usersOf(id).includes(sim.ROUTES[entry.route].forms[1]))
+          .filter((id) => !only.length || only.includes(id))
+          .map((id) => ({ entry, id, base: sim.CARDS[id].base })),
+      );
+      const bot = arg('--bot', 'planner');
+      const results = await run(
+        pairs.flatMap(({ entry, id, base }) =>
+          [base, id].map((card) => ({
+            ...entry,
+            bot,
+            builder: 'skip',
+            plant: {
+              id: card,
+              from: sim.GAUNTLET.findIndex((stage) => stage.tier >= sim.CARDS[id].stage),
+            },
+          })),
+        ),
+      );
+      const table = pairs.map(({ entry, id, base }, i) => ({
+        route: entry.route,
+        id,
+        base,
+        before: winRate(results[i * 2]),
+        after: winRate(results[i * 2 + 1]),
+      }));
+      lines.push(
+        '## 特殊牌与底牌',
+        '',
+        `「${sim.BOTS.find((entry) => entry.id === bot).name}」打法、从不拿牌，从特殊牌开放的那一场起多带一张底牌或特殊牌：`,
+        '',
+        '| 路线 | 底牌 → 特殊牌 | 带底牌 | 带特殊牌 | 差 |',
+        '| --- | --- | --- | --- | --- |',
+        ...table.map(
+          (row) =>
+            `| ${nameOf(row.route)} | ${sim.CARDS[row.base].name} → ${sim.CARDS[row.id].name}（${row.id}） | ${pct(row.before)} | ${pct(row.after)} | ${row.after >= row.before ? '＋' : '－'}${Math.abs((row.after - row.before) * 100).toFixed(1)} |`,
+        ),
+        '',
+      );
+      report.grow = table;
     }
 
     if (suites.includes('rules')) {
@@ -342,10 +393,10 @@ async function main() {
       lines.push(
         '## 通关卡组',
         '',
-        '通关卡组里出现最多的非起始、非核心牌：',
+        '平均每套有几张特殊牌，以及出现最多的非起始、非核心牌：',
         '',
-        '| 路线 | 通关局数 | 出现率前五 |',
-        '| --- | --- | --- |',
+        '| 路线 | 通关局数 | 特殊牌 | 出现率前五 |',
+        '| --- | --- | --- | --- |',
         ...sim.ALL_ROUTES.map(({ route }, i) => {
           const seen = new Map();
           for (const deck of wins[i])
@@ -353,7 +404,8 @@ async function main() {
               if (sim.CARDS[id].pool !== 'starter' && !sim.ROUTES[route].core.includes(id))
                 seen.set(id, (seen.get(id) ?? 0) + 1);
           const top = [...seen].sort((x, y) => y[1] - x[1]).slice(0, 5);
-          return `| ${nameOf(route)} | ${wins[i].length} | ${top.map(([id, n]) => `${sim.CARDS[id].name} ${pct(n / wins[i].length)}`).join('，')} |`;
+          const grown = mean(wins[i].map((deck) => deck.filter((id) => sim.CARDS[id].base).length));
+          return `| ${nameOf(route)} | ${wins[i].length} | ${num(grown)} | ${top.map(([id, n]) => `${sim.CARDS[id].name} ${pct(n / wins[i].length)}`).join('，')} |`;
         }),
         '',
         '任取两套通关卡组，12 张里平均相同的张数：',

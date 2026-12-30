@@ -1,5 +1,5 @@
 // 进化条件：选路线之前，两条路线各一枚小牌，做满就亮起来。
-// 途中一直看得到；战斗中只在有进展时冒出来一下，点着「进化」时也能看。
+// 途中一直看得到，点开是进化图；战斗中只在有进展时冒出来一下，点着「进化」时也能看。
 import { useEffect, useRef, useState } from 'react';
 import { FORM_NAMES, PARTNERS, ROUTES } from '../game/content';
 import type { Goal } from '../game/content';
@@ -8,8 +8,9 @@ import type { BattleStats, PartnerId, RouteId } from '../game/types';
 import { Head } from './Card';
 import { Icon } from './icons';
 import type { IconName } from './icons';
+import { playSound } from './sound';
 
-const GOAL_ICONS: Record<Goal['stat'], IconName> = {
+export const GOAL_ICONS: Record<Goal['stat'], IconName> = {
   precise: 'shield',
   burnCards: 'flame',
   sealCards: 'seal',
@@ -36,47 +37,59 @@ export function GoalMeter({ id, done, fresh }: { id: RouteId; done: number; fres
   );
 }
 
-const faceOf = (id: RouteId, done: number, fresh = false) => {
+/** 进化图上的条件：写成一句话，下沿分成几段，做到一次亮一段。没在途中就不给 done。 */
+export function GoalBar({ id, done }: { id: RouteId; done?: number }) {
+  const { stat, count, text } = ROUTES[id].goal;
+  return (
+    <span
+      className={`tl-need${done === count ? ' is-full' : ''}`}
+      role="img"
+      aria-label={done === undefined ? text(count) : `${text(count)}，${done}/${count}`}
+    >
+      <span>
+        <Icon name={GOAL_ICONS[stat]} />
+        {text(count)}
+      </span>
+      <span>
+        {Array.from({ length: count }, (_, i) => (
+          <i key={i} className={i < (done ?? 0) ? 'is-on' : ''} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function GoalChip({ id, done, fresh }: { id: RouteId; done: number; fresh?: boolean }) {
   const { goal, forms } = ROUTES[id];
-  return {
-    className: `tl-goal${done >= goal.count ? ' is-full' : ''}`,
-    'aria-label': `${FORM_NAMES[forms[0]]}：${goal.text(goal.count)}，${done}/${goal.count}`,
-    children: (
-      <>
-        <Head id={forms[0]} size={20} />
-        <GoalMeter id={id} done={done} fresh={fresh} />
-      </>
-    ),
-  };
-};
+  return (
+    <span
+      className={`tl-goal${done >= goal.count ? ' is-full' : ''}`}
+      role="img"
+      aria-label={`${FORM_NAMES[forms[0]]}：${goal.text(goal.count)}，${done}/${goal.count}`}
+    >
+      <Head id={forms[0]} size={20} />
+      <GoalMeter id={id} done={done} fresh={fresh} />
+    </span>
+  );
+}
 
 export function Goals({
   partner,
   records,
-  active,
-  onTap,
+  onOpen,
 }: {
   partner: PartnerId;
   /** 打完的几场。 */
   records: BattleStats[];
-  active: RouteId | null;
-  onTap: (id: RouteId) => void;
+  /** 打开进化图。 */
+  onOpen: () => void;
 }) {
   return (
-    <span className="tl-goals" role="group" aria-label="进化条件">
-      {PARTNERS[partner].routes.map((id) => {
-        const { className, ...face } = faceOf(id, growth(records, id));
-        return (
-          <button
-            key={id}
-            type="button"
-            className={`${className}${active === id ? ' is-active' : ''}`}
-            onClick={() => onTap(id)}
-            {...face}
-          />
-        );
-      })}
-    </span>
+    <button type="button" className="tl-goals" onClick={onOpen}>
+      {PARTNERS[partner].routes.map((id) => (
+        <GoalChip key={id} id={id} done={growth(records, id)} />
+      ))}
+    </button>
   );
 }
 
@@ -105,6 +118,8 @@ export function GoalPop({
     const grown = counts.split(',').map(Number);
     const fresh = routes.filter((_, i) => grown[i] > before[i]);
     if (!fresh.length) return;
+    if (routes.some((id, i) => grown[i] > before[i] && grown[i] === ROUTES[id].goal.count))
+      playSound('unlock', 1, 120);
     setRisen(fresh);
     const timer = setTimeout(() => setRisen([]), POP_MS);
     return () => clearTimeout(timer);
@@ -114,24 +129,8 @@ export function GoalPop({
   return (
     <span className="tl-goals is-pop" role="group" aria-label="进化条件">
       {shown.map((id) => (
-        <span key={id} role="img" {...faceOf(id, growth(records, id, now), risen.includes(id))} />
+        <GoalChip key={id} id={id} done={growth(records, id, now)} fresh={risen.includes(id)} />
       ))}
     </span>
-  );
-}
-
-/** 点开一枚小牌时写的说明。 */
-export function GoalText({ id, done }: { id: RouteId; done: number }) {
-  const { goal, forms } = ROUTES[id];
-  return (
-    <>
-      <span>{FORM_NAMES[forms[0]]}</span>
-      <span>
-        {goal.text(goal.count)}{' '}
-        <b className="tl-chip">
-          {done}/{goal.count}
-        </b>
-      </span>
-    </>
   );
 }

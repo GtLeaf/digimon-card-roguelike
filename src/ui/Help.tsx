@@ -9,7 +9,7 @@ import {
   RULES,
   STEP_RATE,
 } from '../game/battle';
-import { DECK_SIZE, PARTNERS, ROUTE_AFTER, ROUTES } from '../game/content';
+import { CARDS, DECK_SIZE, PARTNERS, ROUTE_AFTER, ROUTES } from '../game/content';
 import type { PartnerId } from '../game/types';
 import { Card, Head, Pips } from './Card';
 import { GoalMeter } from './Goals';
@@ -89,6 +89,7 @@ function Rule({ name, demo, children }: { name: string; demo: ReactNode; childre
 /** 只写通用规则和当前搭档会用到的机制。 */
 export function Help({ partner }: { partner: PartnerId }) {
   const [route] = PARTNERS[partner].routes;
+  const special = partner === 'guilmon' ? 'holylight' : 'paper';
   return (
     <ul className="tl-rules">
       <Rule
@@ -182,11 +183,19 @@ export function Help({ partner }: { partner: PartnerId }) {
       <Rule name="回合结束" demo={<Icon name="keep" size={24} />}>
         留 {KEEP_LIMIT} 张，再抽 {HAND_SIZE} 张，羁绊＋1
       </Rule>
-      <Rule
-        name="牌组"
-        demo={<Card id={partner === 'guilmon' ? 'claw+' : 'leaf+'} size="s" tabIndex={-1} />}
-      >
+      <Rule name="牌组" demo={<Card id="claw+" size="s" tabIndex={-1} />}>
         固定 {DECK_SIZE} 张：新牌换掉旧牌，重复的牌升级。羁绊最多带 {BOND_CARRY} 格到下一场
+      </Rule>
+      <Rule
+        name="特殊牌"
+        demo={
+          <>
+            <Card id={CARDS[special].base!} size="s" sprout tabIndex={-1} />
+            <Card id={special} size="s" tabIndex={-1} />
+          </>
+        }
+      >
+        带芽的牌能长成特殊牌。每进化一个阶段，奖励里就多一批牌
       </Rule>
     </ul>
   );

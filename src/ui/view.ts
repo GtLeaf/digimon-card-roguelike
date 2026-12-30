@@ -1,4 +1,4 @@
-// 界面用的只读推导：出牌预览、卡面摘要、文字说明。不修改战斗状态。
+// 界面用的只读推导：出牌预览、卡面摘要、文字说明、图鉴怎么摆、每个形态开放哪些牌。不修改战斗状态。
 import {
   applyAction,
   canEvolve,
@@ -17,7 +17,21 @@ import {
   sealsFrom,
   targetsAt,
 } from '../game/battle';
-import { cardDef, evolvedForm, FORM_NAMES, passiveValue, ROUTES } from '../game/content';
+import {
+  cardDef,
+  CARDS,
+  evolvedForm,
+  FORM_NAMES,
+  GAUNTLET,
+  growsInto,
+  PARTNER_IDS,
+  PARTNERS,
+  passiveValue,
+  poolCards,
+  ROUTES,
+  STAGE_NAMES,
+} from '../game/content';
+import type { FormDef } from '../game/content';
 import type {
   Action,
   Battle,
@@ -26,6 +40,8 @@ import type {
   Enemy,
   EnemyAction,
   EnemyActionDef,
+  PartnerId,
+  Pool,
 } from '../game/types';
 
 export type Selection = { kind: 'card'; uid: number } | { kind: 'evolve' };
@@ -173,7 +189,11 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
   [['delayDamage'], (e) => e.delayDamage && `目标每被推迟一格＋${e.delayDamage}`],
   [['impact'], (e) => (e.impact ?? 1) > 1 && `冲击 ${e.impact}`],
   [['shield'], (e) => e.shield && `${e.shield} 护盾`],
-  [['burnShield'], (e) => e.burnShield && `场上每层灼烧＋${e.burnShield} 护盾`],
+  [
+    ['burnShield'],
+    // 小于 1 时写成「每几层＋1」，不出现小数。
+    (e) => e.burnShield && `场上每 ${Math.round(1 / e.burnShield)} 层灼烧＋1 护盾`,
+  ],
   [['sealShield'], (e) => e.sealShield && `场上每枚符印＋${e.sealShield} 护盾`],
   [['delayShield'], (e) => e.delayShield && `本回合每推迟一格＋${e.delayShield} 护盾`],
   [['devour'], (e) => e.devour && `消耗灼烧，每层＋${e.devour} 护盾`],
@@ -380,4 +400,46 @@ export function coach(b: Battle): Tip {
   }
   if (strikes.length) return play(strikes[0].uid, threat ? '换一次伤害' : '它不会再攻击，进攻');
   return { at: 'end', text: '这回合够了，结束回合' };
+}
+
+/** 某个进化阶段用在第几场。 */
+export const fightsOf = (tier: number) =>
+  `第 ${GAUNTLET.flatMap((stage, i) => (stage.tier === tier ? [i + 1] : [])).join('、')} 场`;
+/** 变成这个形态时新开放的牌；成长期是开局的牌。选定路线以后只算主要的那种能力。 */
+export function cardsAt(partner: PartnerId, { tier, route }: FormDef) {
+  if (!tier) return [...new Set(PARTNERS[partner].deck)];
+  const pools = route ? ROUTES[route].abilities.slice(0, 1) : PARTNERS[partner].abilities;
+  return pools.flatMap(poolCards).filter((id) => CARDS[id].stage === tier);
+}
+
+/** 哪几位搭档开局就带着这张牌。 */
+export const ownersOf = (id: string) =>
+  PARTNER_IDS.filter((partner) => PARTNERS[partner].deck.includes(id));
+
+const KINDS = ['attack', 'guard', 'skill'];
+/**
+ * 图鉴的一页分几层：起始牌看是谁的，通用牌看能不能长成，能力牌看哪个阶段开放，敌人牌不分。
+ * 同一层里攻击、防御、技能各自挨着，颜色才不会花。
+ */
+export function shelvesOf(pool: Pool): [name: string, ids: string[]][] {
+  const kind = (id: string) => KINDS.indexOf(CARDS[id].kind);
+  const ids = poolCards(pool).sort((x, y) => kind(x) - kind(y));
+  const shelf = (name: string, has: (id: string) => boolean): [string, string[]] => [
+    name,
+    ids.filter(has),
+  ];
+  if (pool === 'loot') return [['', ids]];
+  if (pool === 'common')
+    return [
+      shelf('能长成特殊牌', (id) => growsInto(id).length > 0),
+      shelf('其他', (id) => !growsInto(id).length),
+    ];
+  if (pool === 'starter')
+    return [
+      shelf('都有', (id) => ownersOf(id).length > 1),
+      ...PARTNER_IDS.map((partner) =>
+        shelf(PARTNERS[partner].name, (id) => ownersOf(id).join() === partner),
+      ),
+    ];
+  return [1, 2, 3].map((stage) => shelf(STAGE_NAMES[stage], (id) => CARDS[id].stage === stage));
 }

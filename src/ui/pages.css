@@ -55,11 +55,16 @@
 }
 .tl-row {
   display: flex;
-  gap: 14px;
+  gap: 10px;
 }
 .tl-row .tl-button,
 .tl-bottom .tl-button {
   flex: 1;
+}
+/* 一行四颗，最窄的手机上也不换行。 */
+.tl-row .tl-button {
+  padding: 0 4px;
+  white-space: nowrap;
 }
 
 /* ---------- 标题 ---------- */
@@ -220,11 +225,14 @@
   margin: -12px 0 0 -12px;
   color: #fff;
 }
-/* 点了牌换成两行说明，高度不变，下面的牌也就不会挪动。 */
+/* 点了牌换成说明，最多三行；高度不变，下面的牌也就不会挪动。 */
 .tl-path {
   display: grid;
   align-content: center;
   min-height: 55px;
+}
+.tl-path .tl-note {
+  gap: 0;
 }
 .tl-route {
   display: flex;
@@ -233,7 +241,8 @@
   font-size: 14px;
   line-height: 18px;
 }
-.tl-route > p {
+.tl-route > p,
+.tl-perks {
   display: flex;
   flex-flow: row wrap;
   align-items: center;
@@ -241,7 +250,7 @@
   color: var(--evo);
 }
 /* 不进化也有的本事，换个颜色。 */
-.tl-route > p > span {
+.tl-perks > span {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -450,11 +459,12 @@
   }
 }
 .tl-sheet > header {
+  --pad: 9px;
   display: flex;
   flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px;
+  padding: var(--pad) 12px;
   background: var(--body);
   font-size: 16px;
 }
@@ -490,6 +500,435 @@
   bottom: 0;
   z-index: 3;
   flex: none;
+}
+/* 图鉴和进化图占满一整页，底色就是机身，和战斗里放手牌的地方一样。 */
+.tl-sheet.is-page {
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  background: var(--body);
+}
+.tl-sheet.is-page > header {
+  padding-top: calc(var(--pad) + env(safe-area-inset-top));
+  background: rgb(23 19 33 / 0.35);
+}
+.tl-sheet > header small {
+  margin-left: 10px;
+  color: rgb(255 255 255 / 0.66);
+  font-size: 14px;
+}
+.tl-sheet.is-page > .tl-sheet-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.tl-sheet.is-page > .tl-sheet-body > * {
+  margin-top: 0;
+}
+.tl-album {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.tl-tabs {
+  display: flex;
+  flex: none;
+  padding: 4px 8px 0;
+}
+.tl-tabs button {
+  flex: 1;
+  min-height: 44px;
+  color: rgb(255 255 255 / 0.66);
+  text-align: center;
+}
+.tl-tabs .is-selected {
+  box-shadow: inset 0 -3px 0 var(--go);
+  color: var(--go);
+}
+/* 一层一个小标题，每行三张。 */
+.tl-shelves {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px 14px calc(14px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.tl-shelves h3 {
+  margin-bottom: 7px;
+  color: rgb(255 255 255 / 0.66);
+  font-size: 12px;
+  line-height: 16px;
+}
+.tl-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+/* 最多的一页有四行。矮一点的手机上牌一起缩短，还是一屏放得下，不会只差几像素要滚动。 */
+.tl-tiles .tl-card {
+  height: clamp(80px, (100dvh - 216px) / 4, 113px);
+}
+/* 点开的一张。 */
+.tl-entry {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 14px calc(16px + env(safe-area-inset-bottom));
+  background: var(--body);
+  overflow-y: auto;
+}
+.tl-sheet .tl-entry .tl-note {
+  position: static;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  font-size: 16px;
+  line-height: 22px;
+}
+/* 窄屏上最长的几句要折成两行：在逗号后面断开，两行差不多长，图标跟着字走。 */
+.tl-entry .tl-note > span {
+  display: block;
+  text-wrap: balance;
+  white-space: normal;
+  word-break: keep-all;
+}
+.tl-entry .tl-note .tl-icon {
+  display: inline;
+}
+.tl-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: rgb(255 255 255 / 0.66);
+}
+.tl-source > :first-child {
+  margin-left: 5px;
+}
+.tl-kin {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--grow);
+}
+.tl-kin .tl-card {
+  --cw: 76px;
+  --ch: 85px;
+  --zoom: 1;
+  --name: 14px;
+  margin-left: 5px;
+}
+/* 翻到前后一张。 */
+.tl-turner {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+}
+.tl-turner .tl-button {
+  min-width: 72px;
+}
+.tl-turner .tl-button:nth-child(2):not(:last-child) {
+  flex: 1;
+}
+.tl-turner .tl-button:first-child .tl-icon {
+  transform: scaleX(-1);
+}
+
+/* ---------- 进化图 ---------- */
+/* 两位搭档的页签占着标题的位置，和顶栏一样高。 */
+.tl-sheet > header > .tl-tabs {
+  flex: 1;
+  align-self: stretch;
+  margin: calc(-1 * var(--pad)) 12px calc(-1 * var(--pad)) 0;
+  padding: 0;
+}
+.tl-sheet > header > .tl-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.tl-tabs button:not(.is-selected) .tl-head {
+  opacity: 0.6;
+}
+/* 六个形态一屏放得下，高出来的地方都给连线。里面的前后次序自成一层，盖不到点开的那一页上。 */
+.tl-tree {
+  --wire: rgb(255 255 255 / 0.32);
+  --gap: 9px;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.tl-tree h3 {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.tl-tree h3 small {
+  display: block;
+  color: rgb(255 255 255 / 0.66);
+  font-size: 12px;
+  line-height: 14px;
+}
+.tl-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+  font-size: 16px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.tl-node strong {
+  font-weight: 400;
+}
+/* 还不能用的只有影子，和选路线时一样。 */
+.tl-node.is-shadow .tl-figure > span {
+  filter: brightness(0) opacity(0.55);
+}
+.tl-node.is-now .tl-figure::before {
+  right: 2%;
+  bottom: -7px;
+  left: 2%;
+  height: 16px;
+  background: rgb(255 208 51 / 0.55);
+  box-shadow: 0 0 0 2px var(--go);
+}
+.tl-node.is-now strong {
+  color: var(--go);
+}
+/* 第一层：平时的样子花羁绊变成成熟期，两条路线从它脚下分开。 */
+.tl-root {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+}
+.tl-root > div {
+  display: flex;
+  align-items: flex-end;
+}
+.tl-root > div > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 44px;
+  color: var(--evo);
+}
+.tl-root > h3 {
+  margin-bottom: 26px;
+  text-align: right;
+}
+:is(.tl-root, .tl-form) .tl-bond {
+  gap: 2px;
+  width: auto;
+}
+:is(.tl-root, .tl-form) .tl-bond i {
+  flex: none;
+  width: 5px;
+  height: 10px;
+  margin: 0;
+}
+/* 条件挂在分叉的两头。 */
+.tl-fork {
+  position: relative;
+  display: grid;
+  flex: 0.3 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  margin-top: 6px;
+  padding-top: 10px;
+}
+.tl-fork::before {
+  position: absolute;
+  top: 0;
+  bottom: 18px;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  background: var(--wire);
+  content: '';
+}
+.tl-fork > span {
+  display: flex;
+  align-items: center;
+}
+.tl-fork > span::before,
+.tl-fork > span::after {
+  flex: 1;
+  height: 3px;
+  content: '';
+}
+.tl-fork > :first-child::after,
+.tl-fork > :last-child::before {
+  background: var(--wire);
+}
+.tl-need {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 33px;
+  padding: 4px 7px;
+  background: rgb(23 19 33 / 0.6);
+  font-size: 14px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.tl-need > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tl-need > :last-child {
+  gap: 2px;
+}
+.tl-need i {
+  flex: 1;
+  height: 4px;
+  background: rgb(255 255 255 / 0.22);
+}
+.tl-need .is-on {
+  background: var(--evo);
+}
+.tl-need.is-full {
+  background: #14606f;
+}
+.tl-tier {
+  position: relative;
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tl-tier > h3 {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 2;
+  text-align: center;
+  transform: translateX(-50%);
+}
+.tl-tier > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tl-tier > div::before {
+  flex: 1;
+  width: 3px;
+  min-height: 10px;
+  margin-bottom: 4px;
+  background: var(--wire);
+  content: '';
+}
+.tl-tier + .tl-tier > div::before {
+  margin-top: 6px;
+}
+/* 选定以后，走的这条变青，另一条暗下去。 */
+.tl-fork:has(.is-taken)::before,
+.tl-fork > .is-taken:first-child::after,
+.tl-fork > .is-taken:last-child::before,
+.tl-tier > .is-taken::before {
+  background: var(--evo);
+}
+.tl-fork > .is-passed,
+.tl-tier > .is-passed {
+  opacity: 0.45;
+}
+/* 点开的一个形态：上面是场景，和战斗里一样大。 */
+.tl-form {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px calc(16px + env(safe-area-inset-bottom));
+  background: var(--body);
+  font-size: 16px;
+  line-height: 22px;
+  overflow-y: auto;
+}
+.tl-form > .tl-view {
+  align-self: stretch;
+  justify-content: flex-end;
+  margin: 0 -14px 6px;
+  padding: 24px 0 22px;
+}
+.tl-form > .tl-view > span {
+  animation: tl-step 0.2s steps(4);
+}
+.tl-form .is-shadow .tl-figure > span {
+  filter: brightness(0) opacity(0.7);
+}
+.tl-form h2 {
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 28px;
+}
+.tl-form h2 small {
+  margin-left: 10px;
+  color: rgb(255 255 255 / 0.66);
+  font-size: 14px;
+}
+.tl-form > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+}
+.tl-form > .tl-perks {
+  gap: 0 10px;
+}
+.tl-form > .tl-perks > span {
+  font-size: 16px;
+  line-height: 22px;
+}
+.tl-form > .is-hint {
+  color: rgb(255 255 255 / 0.66);
+  font-size: 14px;
+  line-height: 18px;
+}
+.tl-form h3 {
+  margin-top: 6px;
+  color: rgb(255 255 255 / 0.66);
+  font-size: 12px;
+  line-height: 16px;
+}
+/* 五张以内排成一行，更多就每行三张。 */
+.tl-opens {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 66px));
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 8px;
+}
+.tl-opens .tl-card {
+  --ch: 80px;
+  --zoom: 1;
+  --name: 14px;
 }
 /* 开关：图标与名字在左，滑块在右；开着时是行动的黄色。 */
 .tl-switch {
@@ -585,6 +1024,10 @@
   --cw: 58px;
   margin: 6px 0;
 }
+.tl-demo > .tl-card:has(~ .tl-card),
+.tl-demo > .tl-card ~ .tl-card {
+  --cw: 54px;
+}
 
 .tl-notice {
   position: relative;
@@ -622,6 +1065,37 @@
     gap: 11px;
     padding-top: 11px;
   }
+  .tl-shelves {
+    gap: 12px;
+    padding-top: 10px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .tl-shelves h3 {
+    margin-bottom: 4px;
+  }
+  .tl-tiles {
+    row-gap: 9px;
+  }
+  .tl-entry {
+    gap: 12px;
+    padding-top: 16px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .tl-tree {
+    --gap: 7px;
+    padding-top: 6px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .tl-form {
+    gap: 5px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .tl-form > .tl-view {
+    padding: 12px 0 16px;
+  }
+  .tl-form h3 {
+    margin-top: 2px;
+  }
   .tl-page .tl-bottom {
     padding-bottom: calc(13px + env(safe-area-inset-bottom));
   }
@@ -633,15 +1107,56 @@
     font-size: 48px;
   }
   .tl-heading {
-    margin-top: calc(46px + env(safe-area-inset-top));
+    margin-top: calc(40px + env(safe-area-inset-top));
   }
   .tl-paths {
-    padding-top: 6px;
+    padding: 6px 8px 8px;
+  }
+  .tl-paths button {
+    gap: 9px;
+  }
+  .tl-records th {
+    padding-top: 8px;
+  }
+  .tl-records td {
+    padding: 2px 0;
   }
 }
 @media (max-height: 600px) {
   .tl-page > .tl-body {
     gap: 9px;
+  }
+  .tl-entry {
+    gap: 9px;
+    padding-top: 10px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .tl-sheet.is-page > header {
+    --pad: 5px;
+  }
+  .tl-tree {
+    --gap: 5px;
+    padding-top: 4px;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom));
+  }
+  .tl-fork {
+    margin-top: 3px;
+    padding-top: 6px;
+  }
+  .tl-tier > div::before {
+    min-height: 4px;
+  }
+  .tl-tier + .tl-tier > div::before {
+    margin-top: 3px;
+  }
+  .tl-tier > h3 {
+    top: 0;
+  }
+  .tl-form > .tl-view {
+    padding: 6px 0 12px;
+  }
+  .tl-records td {
+    padding: 1px 0;
   }
   .tl-page .tl-bottom {
     padding-bottom: calc(11px + env(safe-area-inset-bottom));
@@ -650,9 +1165,24 @@
     min-height: 40px;
   }
 }
+/* 五张牌排成一行，窄屏上靠近一点，四个字的名字才写得全。 */
+@media (max-width: 370px) {
+  .tl-opens {
+    column-gap: 4px;
+  }
+}
 /* 最窄的手机上，最长的一行说明也不换行。 */
 @media (max-width: 350px) {
-  .tl-note:not(.is-title) {
+  .tl-note:not(.is-title),
+  .tl-route > p,
+  .tl-route > .tl-perks > span {
     font-size: 12px;
+  }
+  .tl-opens .tl-card {
+    --name: 12px;
+  }
+  .tl-sheet .tl-entry .tl-note {
+    font-size: 14px;
+    line-height: 20px;
   }
 }

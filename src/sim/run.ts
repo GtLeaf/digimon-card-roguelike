@@ -5,10 +5,12 @@ import {
   campTrain,
   enterRoute,
   forfeit,
+  gainOf,
   newSession,
   openRoutes,
   ROUND_CAP,
   sessionAct,
+  sproutsOf,
   takeLoot,
   takeReward,
 } from '../game/session';
@@ -32,11 +34,16 @@ export interface Builder {
 
 /**
  * 懂行玩家的选牌顺序，来自「随机组牌」对照里每张牌对通关率的提升（npm run sim -- --suite cards）。
- * 数值调整后需要重新测量。
+ * 依次是通用牌和四种能力牌；带路线前缀的是这条路线拿另一种能力的牌。数值调整后需要重新测量。
  */
 // prettier-ignore
 export const CARD_VALUES: Record<string, number> = {
-  cannon: 3, mend: 3, wall: 2, ram: 0, brace: -2, flurry: -2, sweep: -3, step: -3, roar: -3, rush: -4, royal: 5, lance: 3, aegis: 1, riposte: 1, bulwark: 0, bash: 0, verdict: 0, holylight: -2, stance: -3, provoke: -3, slumber: 7, barrier: 5, snare: 3, pipefox: 2, mist: 1, izuna: -1, ambush: -1, mirage: -2, bind: -2, drain: -3, ember: 8, heatwave: 8, devour: 5, doomsday: 3, magma: 2, detonate: 0, fangs: -1, hellfire: -2, overheat: -3, amplify: -4, array: 7, spear: 6, twinseal: 5, paper: 4, foxfire: 0, purify: 0, diamond: -1, yinyang: -2, release: -3, kagura: -6,
+  wall: 1, flurry: 1, brace: 0, mend: 0, ram: 0, cannon: -1, sweep: -2, step: -4, roar: -5, rush: -6,
+  royal: 5, bulwark: 5, holylight: 1, aegis: 1, verdict: 1, lance: 0, bash: -2, riposte: -3, provoke: -3, stance: -3,
+  ember: 12, magma: 8, doomsday: 5, devour: 2, heatwave: 2, fangs: 1, hellfire: 1, detonate: 1, amplify: 0, overheat: -1,
+  spear: 6, paper: 6, diamond: 4, twinseal: 4, foxfire: 3, purify: 3, array: 3, kagura: 2, release: 0, yinyang: -1,
+  barrier: 7, slumber: 4, izuna: 3, bind: 2, snare: 0, mist: -1, mirage: -1, pipefox: -1, ambush: -2, drain: -2,
+  'sakuya:ember': 4, 'sakuya:fangs': 2, 'sakuya:devour': 1, 'sakuya:amplify': 0, 'sakuya:hellfire': -2, 'sakuya:detonate': -3, 'sakuya:heatwave': -5, 'sakuya:overheat': -11,
 };
 
 /**
@@ -58,12 +65,22 @@ function taste(seed: number, id: string) {
 
 const starters = (s: Session) =>
   s.deck.filter((id) => cardDef(id).pool === 'starter' && !isUpgraded(id));
-/** 换牌时先换谁：先换最基础的攻击牌，再换其他起始牌，最后才动自己选的牌。 */
-const REPLACE_ORDER = ['claw', 'leaf', 'rock', 'guard', 'fireball', 'charm', 'shade'];
+/** 换牌时按这个顺序换起始牌，数字是至少留下几张；还能长成特殊牌的另外留一张。自己选的牌不换。 */
+const REPLACE_ORDER: [id: string, keep: number][] = [
+  ['claw', 0],
+  ['rock', 0],
+  ['fireball', 0],
+  ['charm', 0],
+  ['shade', 0],
+  ['guard', 2],
+  ['block', 1],
+];
 const replaceable = (s: Session) =>
   REPLACE_ORDER.find(
-    (id) => starters(s).filter((card) => card === id).length > (id === 'guard' ? 2 : 0),
-  );
+    ([id, keep]) =>
+      starters(s).filter((card) => card === id).length >
+      Math.max(keep, sproutsOf(s, id).length ? 1 : 0),
+  )?.[0];
 
 export const BUILDERS: Builder[] = [
   { id: 'skip', name: '从不拿牌', reward: () => null, camp: () => null, loot: () => null },
@@ -89,10 +106,14 @@ export const BUILDERS: Builder[] = [
     id: 'smart',
     name: '按价值拿牌',
     reward: (s) => {
-      const value = (id: string) => (CARD_VALUES[id] ?? 0) + taste(s.seed, id);
+      // 以后能长成特殊牌的，多看重一点。
+      const value = (id: string) =>
+        (CARD_VALUES[`${s.route}:${id}`] ?? CARD_VALUES[id] ?? 0) +
+        (sproutsOf(s, id).length ? 3 : 0) +
+        taste(s.seed, id);
       const id = [...s.offers].sort((x, y) => value(y) - value(x))[0];
       const replace = replaceable(s);
-      if (value(id) < 0 || (!replace && !s.deck.includes(id))) return null;
+      if (value(id) < 0 || (!replace && gainOf(s.deck, id).kind === 'new')) return null;
       return { id, replace };
     },
     camp: () => null,
@@ -127,6 +148,8 @@ export interface RunConfig {
   lootFrom?: number;
   /** 选路线之前按「只想两张」的打法去做这条路线的进化条件。 */
   aim?: RouteId;
+  /** 从第几场（0 起）开始，把一张利爪换成这张牌，用来单独量它。 */
+  plant?: { id: string; from: number };
 }
 export interface RunResult {
   seed: number;
@@ -175,6 +198,9 @@ export function simulateRun(seed: number, config: RunConfig): RunResult {
       const id = config.loot === undefined ? builder.loot(s, rand) : null;
       if (!takeLoot(s, id)) throw Error('脚本选了没有掉落的敌人牌');
     } else if (s.phase === 'reward') {
+      const { plant } = config;
+      if (plant && s.index + 1 === plant.from && s.picks === GAUNTLET[s.index].picks)
+        s.deck[Math.max(0, s.deck.indexOf('claw'))] = plant.id;
       const pick = builder.reward(s, rand);
       choices.push({ index: s.index, offers: [...s.offers], taken: pick?.id ?? null });
       if (!takeReward(s, pick?.id ?? null, pick?.replace)) throw Error('脚本选了无效的奖励');

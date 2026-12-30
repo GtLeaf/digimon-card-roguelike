@@ -2,12 +2,15 @@
 import { Component, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { cloneBattle, isLoot } from './game/battle';
+import { isUpgraded, ROUTES } from './game/content';
 import {
   campRest,
   campTrain,
   chooseRoute,
+  gainOf,
   newSession,
   sessionAct,
+  sproutsOf,
   takeLoot,
   takeReward,
 } from './game/session';
@@ -16,13 +19,23 @@ import type { Action } from './game/types';
 import { BattleView } from './ui/BattleView';
 import { Card, CardText, DeckGrid, preloadCards } from './ui/Card';
 import { castOf, cueOf, strikeCue } from './ui/cues';
+import { Evolution } from './ui/Evolution';
+import { Gallery } from './ui/Gallery';
 import { Help } from './ui/Help';
 import { Icon } from './ui/icons';
 import { Note } from './ui/Note';
 import { OfflinePanel } from './ui/OfflinePanel';
-import { CampPage, LootPage, ResultPage, RewardPage, RoutePage, TitlePage } from './ui/pages';
+import {
+  CampPage,
+  growText,
+  LootPage,
+  ResultPage,
+  RewardPage,
+  RoutePage,
+  TitlePage,
+} from './ui/pages';
 import type { Frame, Replay } from './ui/replay';
-import { loadSave, storeSave } from './ui/save';
+import { loadSave, meet, storeSave } from './ui/save';
 import type { SaveData } from './ui/save';
 import { Sheet } from './ui/Sheet';
 import { playSound } from './ui/sound';
@@ -43,7 +56,7 @@ function Deck({ session: s }: { session: Session }) {
     <>
       <Note>
         {look ? (
-          <CardText id={look} />
+          <CardText id={look} grow={growText(s, look)} />
         ) : (
           <>
             <span>{s.deck.length} 张</span>
@@ -58,7 +71,7 @@ function Deck({ session: s }: { session: Session }) {
           </>
         )}
       </Note>
-      <DeckGrid deck={s.deck} selected={look} onPick={pick} />
+      <DeckGrid deck={s.deck} selected={look} sprouts={(id) => sproutsOf(s, id)} onPick={pick} />
       {s.loot && (
         <div className="tl-extra">
           <h3>敌人牌</h3>
@@ -71,7 +84,7 @@ function Deck({ session: s }: { session: Session }) {
   );
 }
 
-type SheetName = 'menu' | 'deck' | 'help' | 'settings';
+type SheetName = 'menu' | 'deck' | 'evolution' | 'cards' | 'help' | 'settings';
 
 function Game() {
   const [save, setSave] = useState<SaveData>(loadSave);
@@ -88,7 +101,12 @@ function Game() {
 
   const update = (next: Session) => {
     const cleared = next.phase === 'won' && session?.phase !== 'won';
-    setSave({ ...save, session: next, wins: save.wins + (cleared ? 1 : 0) });
+    setSave({
+      ...save,
+      session: next,
+      wins: save.wins + (cleared ? 1 : 0),
+      seen: meet(save.seen, next),
+    });
   };
   const mutate = (change: (s: Session) => void) => {
     if (!session) return;
@@ -122,7 +140,6 @@ function Game() {
     setReplay(null);
   }, []);
   const start = () => {
-    playSound('swipe');
     setSheet(null);
     finish();
     const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
@@ -143,7 +160,10 @@ function Game() {
     screen = (
       <TitlePage
         save={save}
-        onPartner={(partner) => setSave({ ...save, partner })}
+        onPartner={(partner) => {
+          if (partner !== save.partner) playSound('partner');
+          setSave({ ...save, partner });
+        }}
         onStart={start}
         onOpen={open}
       />
@@ -167,7 +187,7 @@ function Game() {
       <LootPage
         session={session}
         onTake={(id) => {
-          if (id) playSound('gain');
+          if (id) playSound(isUpgraded(id) ? 'upgrade' : 'gain');
           mutate((s) => void takeLoot(s, id));
         }}
         onOpen={open}
@@ -178,7 +198,7 @@ function Game() {
       <RewardPage
         session={session}
         onTake={(id, replace) => {
-          if (id) playSound('gain');
+          if (id) playSound(gainOf(session.deck, id).kind === 'new' ? 'gain' : 'upgrade');
           mutate((s) => void takeReward(s, id, replace));
         }}
         onOpen={open}
@@ -189,7 +209,7 @@ function Game() {
       <RoutePage
         session={session}
         onChoose={(id) => {
-          playSound('gain');
+          playSound('route');
           mutate((s) => void chooseRoute(s, id));
         }}
         onOpen={open}
@@ -204,7 +224,7 @@ function Game() {
           mutate((s) => void campRest(s));
         }}
         onTrain={(id) => {
-          playSound('gain');
+          playSound('upgrade');
           mutate((s) => void campTrain(s, id));
         }}
         onOpen={open}
@@ -221,6 +241,21 @@ function Game() {
         </p>
       )}
       {screen}
+      {sheet === 'evolution' && (
+        <Evolution
+          partner={partner}
+          session={session}
+          seen={save.seen}
+          onClose={() => open(null)}
+        />
+      )}
+      {sheet === 'cards' && (
+        <Gallery
+          seen={save.seen}
+          pool={session?.route ? ROUTES[session.route].abilities[0] : undefined}
+          onClose={() => open(null)}
+        />
+      )}
       {sheet === 'help' && (
         <Sheet title="玩法" onClose={() => open(null)}>
           <Help partner={partner} />
@@ -239,6 +274,12 @@ function Game() {
       )}
       {sheet === 'menu' && (
         <Sheet title="菜单" onClose={() => open(null)}>
+          <button type="button" className="tl-button" onClick={() => open('evolution')}>
+            <Icon name="spark" size={16} /> 进化
+          </button>
+          <button type="button" className="tl-button" onClick={() => open('cards')}>
+            <Icon name="book" size={16} /> 图鉴
+          </button>
           <button type="button" className="tl-button" onClick={() => open('help')}>
             <Icon name="help" size={16} /> 玩法
           </button>

@@ -1,7 +1,7 @@
 /*
  * 界面的配色与共用部件。类名统一以 tl- 开头。
- * 配色只有几条规则：机身随搭档换色；黄色是时间与行动；青色是进化；红、蓝、绿是攻击、防御、技能。
- * 底色一律是平的，不画花纹；部件平时不描边，选中、可用或进化时才有一圈颜色，显眼的只有要紧的那几样。
+ * 配色只有几条规则：机身随搭档换色；黄色是时间与行动；青色是进化，嫩绿是长成；红、蓝、绿是攻击、防御、技能。
+ * 底色一律是平的，不画花纹，只有特殊牌像闪卡一样带两道光；部件平时不描边，选中、可用或进化时才有一圈颜色，显眼的只有要紧的那几样。
  */
 .tl-app {
   --ink: #171321;
@@ -9,14 +9,12 @@
   --go: #ffd033;
   --go-dark: #c98613;
   --evo: #7be9f4;
+  --grow: #a4f08c;
   --attack: #d9452f;
   --guard: #2c7bd1;
   --skill: #22966b;
   --hp: #58d168;
   --foe: #ff5847;
-  /* 机身的颜色与上沿的亮边 */
-  --body: #7a1f2b;
-  --body-light: #a23a45;
   /* 屏宽的百分之一，宽屏时按 480px 的一列计算 */
   --u: min(1vw, 4.8px);
   position: relative;
@@ -31,7 +29,13 @@
   font-size: 14px;
   line-height: 1.35;
 }
-.tl-app[data-partner='renamon'] {
+/* 机身的颜色与上沿的亮边，随搭档。进化图里翻到另一位搭档时，那一页也跟着换。 */
+.tl-app,
+[data-partner='guilmon'] {
+  --body: #7a1f2b;
+  --body-light: #a23a45;
+}
+[data-partner='renamon'] {
   --body: #47338a;
   --body-light: #6a54b4;
 }
@@ -124,6 +128,9 @@
 }
 .tl-note .is-evolved {
   color: var(--evo);
+}
+.tl-note .is-grow {
+  color: var(--grow);
 }
 .tl-note.is-tip,
 .tl-note strong {
@@ -260,20 +267,17 @@
   color: #d5cfe3;
 }
 /* 小牌只有 20px 高，手指能按到的范围要大一圈。 */
-button.tl-goal {
+button.tl-goals {
   pointer-events: auto;
 }
-button.tl-goal::after {
+button.tl-goals::after {
   content: '';
   position: absolute;
-  inset: -14px -4px -10px;
+  inset: -14px -8px -10px;
 }
 .tl-goal.is-full {
   background: #14606f;
   color: #fff;
-}
-.tl-goal.is-active {
-  box-shadow: 0 0 0 2px var(--go);
 }
 .tl-meter {
   display: inline-flex;

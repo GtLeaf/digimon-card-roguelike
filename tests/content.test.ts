@@ -11,21 +11,30 @@ import {
 } from '../src/game/battle';
 import type { Action, Enemy } from '../src/game/types';
 import {
+  ABILITIES,
+  baseId,
   cardDef,
   CARDS,
+  cardsFor,
   DECK_SIZE,
   ENEMIES,
+  evolvedForm,
   FORM_NAMES,
+  formsOf,
   GAUNTLET,
+  growsInto,
   lootOf,
+  PARTNER_IDS,
   PARTNERS,
   poolCards,
   ROUTES,
+  usersOf,
 } from '../src/game/content';
 import { newSession, sessionAct } from '../src/game/session';
 import art from '../src/game/card-art.json';
 import sprites from '../src/game/sprites.json';
 import {
+  cardsAt,
   coach,
   defaultTick,
   describeEnemyAction,
@@ -34,6 +43,7 @@ import {
   evolvedText,
   keptCards,
   previewAction,
+  shelvesOf,
   summarize,
   toAction,
 } from '../src/ui/view';
@@ -50,17 +60,75 @@ const filesIn = (dir: string) =>
     .sort();
 
 describe('内容完整性', () => {
-  it('起始牌组 12 张且只有起始牌；每条路线的卡池各 10 张', () => {
-    for (const partner of Object.values(PARTNERS)) {
-      expect(partner.deck).toHaveLength(DECK_SIZE);
-      expect(partner.deck.every((id) => CARDS[id].pool === 'starter')).toBe(true);
-      for (const id of partner.routes) {
-        expect(poolCards(id)).toHaveLength(10);
-        for (const core of ROUTES[id].core) expect(CARDS[core].pool).toBe(id);
-        expect(partner.deck).toContain(ROUTES[id].replaces);
-      }
+  it('起始牌组 12 张且只有起始牌，利爪够换成两张核心牌；通用池与每种能力各 10 张', () => {
+    for (const { deck, routes } of Object.values(PARTNERS)) {
+      expect(deck).toHaveLength(DECK_SIZE);
+      expect(deck.every((id) => CARDS[id].pool === 'starter')).toBe(true);
+      expect(deck.filter((id) => id === 'claw').length).toBeGreaterThan(2);
+      // 核心牌是主要能力的牌，不靠别的牌长成。
+      for (const { core, abilities } of routes.map((id) => ROUTES[id]))
+        for (const id of core) {
+          expect(CARDS[id].pool).toBe(abilities[0]);
+          expect(CARDS[id].base).toBeUndefined();
+        }
     }
-    expect(poolCards('common')).toHaveLength(10);
+    for (const pool of ['common', ...ABILITIES] as const) expect(poolCards(pool)).toHaveLength(10);
+  });
+
+  it('能力牌都写明从哪个阶段开放，别的牌不写', () => {
+    for (const { id, pool, stage, base } of Object.values(CARDS)) {
+      const ability = ABILITIES.some((name) => name === pool);
+      expect([1, 2, 3].includes(stage!), id).toBe(ability);
+      if (base) expect(ability, id).toBe(true);
+    }
+  });
+
+  it('同一位搭档的两条路线没有相同的能力，会同一种能力的抽得到同一批牌', () => {
+    for (const { routes } of Object.values(PARTNERS)) {
+      const all = routes.flatMap((id) => ROUTES[id].abilities);
+      expect(new Set(all).size).toBe(all.length);
+    }
+    expect(usersOf('heatwave')).toEqual([
+      'growlmon',
+      'blackwargrowlmon',
+      'megidramon',
+      'kyubimon',
+      'taomon',
+      'sakuyamon',
+    ]);
+    expect(usersOf('devour')).toEqual(['megidramon', 'sakuyamon']);
+    // 火球只有基尔兽有，由它长成的牌也就只有这一边拿得到。
+    expect(usersOf('magma')).toEqual(['blackwargrowlmon', 'megidramon']);
+  });
+
+  it('每张特殊牌都长得出来，而且不早于它的底牌', () => {
+    const specials = Object.values(CARDS).filter((card) => card.base);
+    expect(specials.length).toBeGreaterThan(0);
+    for (const { id, base, stage } of specials) {
+      expect(usersOf(id), id).not.toEqual([]);
+      expect(growsInto(base!), id).toContain(id);
+      expect(CARDS[base!].stage ?? 1, id).toBeLessThanOrEqual(stage!);
+    }
+    // 升级过的底牌也算同一张。
+    expect(growsInto('rock+')).toEqual(growsInto('rock'));
+  });
+
+  it('每进化一个阶段都开放新牌，每条路线每个阶段都有够抽的能力牌', () => {
+    for (const { id: partner, routes } of Object.values(PARTNERS))
+      for (const route of routes) {
+        const pools = [
+          cardsFor(partner, null, 1),
+          cardsFor(partner, route, 2),
+          cardsFor(partner, route, 3),
+        ].map((ids) => ids.map(baseId).filter((id) => CARDS[id].stage && !CARDS[id].base));
+        // 一次给两张、同一场连抽两次不重复，所以至少要四张。
+        expect(pools[1].length, route).toBeGreaterThanOrEqual(4);
+        for (const i of [1, 2])
+          expect(
+            pools[i].some((id) => CARDS[id].stage === i + 1),
+            `${route} ${i + 1}`,
+          ).toBe(true);
+      }
   });
 
   it('敌人牌各来自一种敌人，每场只能用一次；只有首领不掉牌', () => {
@@ -144,6 +212,36 @@ describe('内容完整性', () => {
     expect([...art.head.ids].sort()).toEqual([...forms, ...Object.keys(ENEMIES)].sort());
   });
 
+  it('图鉴把每张牌都摆出来一次，没有空着的一层', () => {
+    const shelves = (['starter', 'common', ...ABILITIES, 'loot'] as const).flatMap(shelvesOf);
+    expect(shelves.flatMap(([, ids]) => ids).sort()).toEqual(Object.keys(CARDS).sort());
+    for (const [name, ids] of shelves) expect(ids.length, name).toBeGreaterThan(0);
+  });
+
+  it('进化图上每位搭档六个形态，写的新牌正是到这一步才拿得到的', () => {
+    const shown = new Set<string>();
+    for (const partner of PARTNER_IDS) {
+      const forms = formsOf(partner);
+      expect(forms).toHaveLength(6);
+      for (const form of forms) {
+        const { id, tier, route } = form;
+        expect(evolvedForm(partner, route, tier)).toBe(id);
+        const cards = cardsAt(partner, form);
+        expect(cards.length, id).toBeGreaterThan(0);
+        for (const card of cards) {
+          expect(cardsFor(partner, route, tier), card).toContain(card);
+          if (tier > 0) {
+            const before = cardsFor(partner, tier > 2 ? route : null, tier - 1);
+            expect(before, card).not.toContain(card);
+            shown.add(card);
+          }
+        }
+      }
+    }
+    // 每张能力牌都找得到开放它的形态。
+    expect([...shown].sort()).toEqual(ABILITIES.flatMap(poolCards).sort());
+  });
+
   it('界面上的字都收进了像素字体', () => {
     // 与 tools/build_font.py 同样的规则：源码里除注释以外的全部字符。
     const text = readdirSync('src', { recursive: true, withFileTypes: true })
@@ -205,7 +303,8 @@ describe('卡面文字', () => {
     expect(effectText(CARDS.fireball)).toBe('9 伤害，3 灼烧');
     expect(evolvedText('fireball')).toBe('全体 12 伤害，5 灼烧');
     expect(evolvedText('cannon')).toBe('耗时 2，34 伤害');
-    expect(evolvedText('overheat')).toBe('不失去生命，7 灼烧');
+    expect(evolvedText('overheat')).toBe('不失去生命，8 灼烧');
+    expect(effectText(CARDS.ember)).toBe('6 护盾，场上每 2 层灼烧＋1 护盾');
     expect(effectText(CARDS.mend, CARDS.mend.exhaust)).toBe('回复 3 生命，每场一次');
   });
 
@@ -258,7 +357,7 @@ describe('战斗预览', () => {
 
   it('留牌以玩家指定的为准，空位自动补满', () => {
     const b = start();
-    b.hand = ['guard', 'guard', 'charm', 'leaf', 'block'].map((id, uid) => ({ uid, id }));
+    b.hand = ['guard', 'guard', 'charm', 'claw', 'block'].map((id, uid) => ({ uid, id }));
     const auto = keptCards(b, []);
     expect(auto).toHaveLength(2);
     // 指定留下 3 号，另一个空位仍用自动选择补上。

@@ -8,19 +8,22 @@ const bank: Record<string, { frames: number; duration: number; pixel: number; bo
   sprites;
 const infoOf = (id: string) => bank[id] ?? bank.guilmon;
 
+/** 一个画面像素正好占整数个屏幕像素，放大后才均匀；屏幕密度不够高时允许半个，免得一档差太多。 */
+export function crisp(scale: number) {
+  const dense = window.devicePixelRatio || 1;
+  const step = dense < 3 ? dense * 2 : dense;
+  return Math.max(1, Math.floor(scale * step + 0.01)) / step;
+}
 /**
  * 原画的一个像素画成几个 CSS 像素。所有画面共用，只看手机多大，不看画面里剩多少空位：
  * 同一只数码兽走到哪里都一样大，体型的差别全部来自原画，进化后也就一定比原来大。
- * zoom 只给标题上的两只用：那是特写，在此之上再放大。
+ * 例外只有两处：标题上的两只是特写，用 zoom 再放大；进化图要把六个形态排进一屏，另用一个小一些的比例。
  */
 function scaleOf(zoom: number) {
-  const dense = window.devicePixelRatio || 1;
-  // 一个画面像素正好占整数个屏幕像素，放大后才均匀；屏幕密度不够高时允许半个，免得一档差太多。
-  const step = dense < 3 ? dense * 2 : dense;
   // 最宽的红莲骑士兽和首领要能并排站下，最高的首领头顶不能碰到血条。
   const width = Math.min(window.innerWidth, 480) / 234;
   const height = Math.max(window.innerHeight, 480) / 420;
-  return Math.max(1, Math.floor(Math.min(width, height) * zoom * step + 0.01)) / step;
+  return crisp(Math.min(width, height) * zoom);
 }
 const onResize = (notify: () => void) => {
   window.addEventListener('resize', notify);
@@ -65,17 +68,21 @@ function Sprite({ id, scale, flip }: { id: string; scale: number; flip: boolean 
 export function Figure({
   id,
   zoom = 1,
+  scale: given,
   flip = false,
   body,
   children,
 }: {
   id: string;
   zoom?: number;
+  /** 不用共用的比例，只有进化图给。 */
+  scale?: number;
   flip?: boolean;
   body?: Ref<HTMLSpanElement>;
   children?: ReactNode;
 }) {
-  const scale = useScale(zoom);
+  const common = useScale(zoom);
+  const scale = given ?? common;
   const { width, height } = spriteSize(id, scale);
   return (
     <span className="tl-figure" style={{ width, height, '--w': `${width}px` } as CSSProperties}>

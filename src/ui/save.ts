@@ -1,6 +1,6 @@
-// 本地存档：进行中的一局、上次选的搭档与历史战绩。
+// 本地存档：进行中的一局、上次选的搭档、历史战绩与见过的牌。
 // 旧版（v0.3 及以前）的存档键是 digimon-journey-v1，规则完全不同，这里不读取也不删除。
-import { baseId, CARDS, PARTNERS } from '../game/content';
+import { baseId, CARDS, PARTNERS, poolCards } from '../game/content';
 import type { Session } from '../game/session';
 import type { PartnerId } from '../game/types';
 
@@ -16,7 +16,14 @@ export interface SaveData {
   runs: number;
   /** 通关次数。 */
   wins: number;
+  /** 见过的牌，图鉴里能翻看；起始牌一开始就算见过。 */
+  seen: string[];
 }
+
+/** 进过牌组、奖励里给过、敌人掉过的，都算见过。 */
+export const meet = (seen: string[], s: Session) => [
+  ...new Set([...seen, ...[...s.deck, ...s.offers, ...s.drops, s.loot ?? s.deck[0]].map(baseId)]),
+];
 
 const count = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : 0;
@@ -58,17 +65,28 @@ function complete(s: Session): Session {
 }
 
 export function loadSave(): SaveData {
-  const empty: SaveData = { session: null, partner: 'guilmon', runs: 0, wins: 0 };
+  const empty: SaveData = {
+    session: null,
+    partner: 'guilmon',
+    runs: 0,
+    wins: 0,
+    seen: poolCards('starter'),
+  };
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    // v0.9.0 妖狐兽的起始攻击牌「狐叶楔」并进了利爪。
+    const raw = localStorage.getItem(SAVE_KEY)?.replace(/"leaf(\+?)"/g, '"claw$1"');
     if (!raw) return empty;
     const data = JSON.parse(raw) as Partial<SaveData> & { version?: number };
+    const session =
+      data.version === SAVE_VERSION && validSession(data.session) ? complete(data.session) : null;
+    const known = Array.isArray(data.seen) ? data.seen.filter(validCard) : [];
+    const seen = [...new Set([...empty.seen, ...known])];
     return {
-      session:
-        data.version === SAVE_VERSION && validSession(data.session) ? complete(data.session) : null,
+      session,
       partner: validPartner(data.partner) ? data.partner : empty.partner,
       runs: count(data.runs),
       wins: count(data.wins),
+      seen: session ? meet(seen, session) : seen,
     };
   } catch {
     return empty;

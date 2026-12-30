@@ -2,8 +2,10 @@
 
 export type PartnerId = 'guilmon' | 'renamon';
 export type RouteId = 'duke' | 'megidra' | 'sakuya' | 'kuzuha';
-/** 卡池：起始牌只在开局牌组里，通用池两位搭档共用，敌人牌靠掉落得到，其余按进化路线区分。 */
-export type Pool = 'starter' | 'common' | 'loot' | RouteId;
+/** 能力：会同一种能力的数码兽，抽的是同一池牌。 */
+export type Ability = 'counter' | 'burn' | 'seal' | 'delay';
+/** 卡池：起始牌只在开局牌组里，通用池谁都能抽，敌人牌靠掉落得到，其余按能力区分。 */
+export type Pool = 'starter' | 'common' | 'loot' | Ability;
 
 /** 卡牌效果。伤害类字段作用于目标，其余作用于自己或整条时间轴。 */
 export interface Effect {
@@ -87,6 +89,10 @@ export interface CardDef extends Effect {
   /** 耗时：既是费用也是出手顺序。 */
   time: number;
   kind: 'attack' | 'guard' | 'skill';
+  /** 能力牌从哪个阶段起开放：1 成熟期，2 完全体，3 究极体。 */
+  stage?: number;
+  /** 特殊牌由哪张牌长成。牌组里有那张才抽得到，拿到时直接把它换掉。 */
+  base?: string;
   exhaust?: boolean;
   /** 敌人牌：掉落它的敌人。 */
   from?: string;

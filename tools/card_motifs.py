@@ -345,14 +345,6 @@ def _() -> Art:
     return a
 
 
-@motif('leaf')
-def _() -> Art:
-    a = Art()
-    for x, y, long in ((35, 9, 17), (13, 13, 18), (36, 31, 18), (21, 27, 27), (8, 38, 13)):
-        a.glow(blade(x, y, long, long * 0.42, 45), ('#e8a21c', YELLOW, WHITE), 1.6)
-    return a
-
-
 @motif('charm')
 def _() -> Art:
     a = Art()

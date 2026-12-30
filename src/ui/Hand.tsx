@@ -68,7 +68,7 @@ export function Hand({
               selected={selected === uid}
               dim={kept ? !stays : b.cursor + time > ROUND_TICKS}
               tag={kept ? (stays ? '留下' : undefined) : hints.get(uid)}
-              ready={ready && selected === uid && !offset}
+              foot={ready && selected === uid && !offset ? '打出' : undefined}
               {...bind(uid)}
             />
           </span>

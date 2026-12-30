@@ -9,7 +9,7 @@ import {
   startBattle,
 } from '../src/game/battle';
 import type { BattleSetup } from '../src/game/battle';
-import { ENEMIES } from '../src/game/content';
+import { CARDS, ENEMIES } from '../src/game/content';
 import type { EnemyActionDef, EnemyDef } from '../src/game/types';
 
 const foe = (actions: EnemyActionDef[], over: Partial<EnemyDef> = {}): EnemyDef => ({
@@ -183,7 +183,7 @@ describe('进化', () => {
     const evolved = setup([foe([hit(1, 5)])], ['guard'], { route: 'duke', tier: 2 });
     evolve(evolved);
     play(evolved, 0);
-    expect(evolved.enemies[0].hp).toBe(97);
+    expect(evolved.enemies[0].hp).toBe(96);
   });
 });
 
@@ -198,7 +198,7 @@ describe('红莲骑士兽：防守反击', () => {
     const b = early(2, 'duke');
     // 进化面的防御 9，精准再加 4。
     expect(b).toMatchObject({ block: 13, stats: { precise: 1 } });
-    expect(b.enemies[0].hp).toBe(97);
+    expect(b.enemies[0].hp).toBe(96);
     expect(early(3, 'duke').stats.precise).toBe(0);
     expect(early(2, 'megidra').stats.precise).toBe(0);
     // 两格都有攻击时，只算正好的那一格。
@@ -206,14 +206,14 @@ describe('红莲骑士兽：防守反击', () => {
     evolve(both);
     play(both, 0);
     expect(both.stats.precise).toBe(1);
-    expect(both.enemies.map((e) => e.hp)).toEqual([97, 100]);
+    expect(both.enemies.map((e) => e.hp)).toEqual([96, 100]);
   });
 
   it('圣盾精准时，下一次攻击翻倍一次；不精准则没有', () => {
     const b = setup([foe([hit(1, 5)])], ['aegis', 'claw', 'claw']);
     play(b, 0);
-    // 护盾 6，精准加 4，挡下 5。
-    expect(b).toMatchObject({ counter: true, block: 5 });
+    // 护盾 7，精准加 4，挡下 5。
+    expect(b).toMatchObject({ counter: true, block: 6 });
     play(b, 1);
     expect(b.enemies[0].hp).toBe(88);
     play(b, 2);
@@ -229,14 +229,15 @@ describe('红莲骑士兽：防守反击', () => {
     expect(b.enemies[0].hp).toBe(92);
     expect(b.parried).toBe(7);
     play(b, 1);
-    expect(b.enemies[0].hp).toBe(75);
+    // 圣枪 14 + 7。
+    expect(b.enemies[0].hp).toBe(71);
   });
 
   it('不动之盾让护盾留到下回合', () => {
     const b = setup([foe([])], ['bulwark']);
     play(b, 0);
     end(b);
-    expect(b.block).toBe(6);
+    expect(b.block).toBe(CARDS.bulwark.shield);
     end(b);
     expect(b.block).toBe(0);
   });
@@ -270,6 +271,14 @@ describe('灭世魔龙兽：灼烧引爆', () => {
     play(evolved, 0);
     expect(evolved.enemies[0]).toMatchObject({ hp: 70, burn: 5 });
   });
+
+  it('余烬护甲按场上全部灼烧加护盾，每 2 层加 1，不足 2 层不算', () => {
+    const b = setup([foe([]), foe([])], ['ember']);
+    b.enemies[0].burn = 4;
+    b.enemies[1].burn = 3;
+    play(b, 0);
+    expect(b.block).toBe(6 + 3);
+  });
 });
 
 describe('沙古牙兽：符印连锁', () => {
@@ -301,9 +310,9 @@ describe('沙古牙兽：符印连锁', () => {
       { round: 2, at: 1 },
     ]);
     end(b);
-    expect(b.enemies[0].hp).toBe(96);
+    expect(b.enemies[0].hp).toBe(95);
     end(b);
-    expect(b.enemies[0].hp).toBe(84);
+    expect(b.enemies[0].hp).toBe(82);
     expect(b.seals).toEqual([]);
   });
 
@@ -312,8 +321,8 @@ describe('沙古牙兽：符印连锁', () => {
     expect(play(b, 0)).toBe(false);
     play(b, 0, 0, 5);
     play(b, 1);
-    // 解印 4，两枚符印各 4 × 1.5，不算踩中。
-    expect(b.enemies[0].hp).toBe(84);
+    // 解印 4，两枚符印各 5 × 1.5 四舍五入成 8，不算踩中。
+    expect(b.enemies[0].hp).toBe(80);
     expect(b.seals).toEqual([]);
   });
 });
@@ -327,8 +336,8 @@ describe('葛叶兽：推迟行动', () => {
       { at: 7, state: 'cancelled' },
     ]);
     end(b);
-    // 剩下的一次 9 伤害，缚咒的 3 护盾挡掉一部分。
-    expect(b.hp).toBe(74);
+    // 剩下的一次 9 伤害，缚咒的 2 护盾挡掉一部分。
+    expect(b.hp).toBe(73);
   });
 
   it('每个敌人每回合最多推迟 3 格', () => {
@@ -348,11 +357,11 @@ describe('葛叶兽：推迟行动', () => {
     });
     evolve(b);
     play(b, 0);
-    // 缚咒 6，推迟 2 格各 5。
-    expect(b.enemies[0].hp).toBe(84);
+    // 缚咒 6，推迟 2 格各 3。
+    expect(b.enemies[0].hp).toBe(88);
     play(b, 1);
-    // 伏击 9 + 2 × 7。
-    expect(b.enemies[0].hp).toBe(61);
+    // 伏击 8 + 2 × 6。
+    expect(b.enemies[0].hp).toBe(68);
   });
 
   it('挑衅让行动提前，但不会早于指针的下一格', () => {
@@ -479,7 +488,7 @@ describe('敌人特性', () => {
     expect(legalActions(b)).toEqual([{ type: 'end' }]);
     expect(play(b, 1)).toBe(false);
     end(b);
-    expect(b.enemies[0].hp).toBe(89);
+    expect(b.enemies[0].hp).toBe(90);
   });
 
   it('死亡时强化存活的同伴', () => {

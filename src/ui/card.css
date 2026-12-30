@@ -35,6 +35,30 @@
   --main: 16px;
   --lift: 0 2px 0 rgb(0 0 0 / 0.25);
 }
+/* 图鉴里摆着的牌：只有图案和名字，图案放大，名字以外的高度都给它。 */
+.tl-card.is-tile {
+  --cw: 100%;
+  --ch: 113px;
+  --zoom: 1.5;
+  --drop: 0px;
+  --name: 16px;
+  --lift: 0 2px 0 rgb(0 0 0 / 0.25);
+}
+/* 图鉴里点开的一张：图案放大三倍，几项数字排在同一行。 */
+.tl-card.is-xl {
+  --cw: 208px;
+  --ch: 254px;
+  --art: 158px;
+  --zoom: 3;
+  --name: 24px;
+  --main: 36px;
+  animation: tl-open 0.14s steps(4);
+}
+@keyframes tl-open {
+  from {
+    transform: scale(0.72);
+  }
+}
 .tl-card-face {
   display: flex;
   flex-direction: column;
@@ -65,7 +89,7 @@
 .tl-card-art > .is-motif {
   bottom: 50%;
   left: 50%;
-  transform: translate(-50%, calc(50% + 2px)) scale(var(--zoom));
+  transform: translate(-50%, calc(50% + var(--drop, 2px))) scale(var(--zoom));
 }
 /* 敌人牌：敌人在右上，招式缩到左下打出去。 */
 .is-loot .tl-card-art > .is-figure {
@@ -89,6 +113,17 @@
 .tl-card.is-skill .tl-card-art {
   background: var(--skill);
 }
+/* 特殊牌像闪卡，图案后面有两道斜光。 */
+.tl-card.is-special .tl-card-art {
+  background-image: linear-gradient(
+    118deg,
+    transparent 24%,
+    rgb(255 255 255 / 0.3) 24% 42%,
+    transparent 42% 50%,
+    rgb(255 255 255 / 0.3) 50% 56%,
+    transparent 56%
+  );
+}
 /* 进化面：卡纸和外框变青。 */
 .tl-card.is-evolved {
   --edge: var(--evo);
@@ -99,13 +134,21 @@
   top: 3px;
   left: 3px;
 }
-.tl-card-art .tl-icon-star {
+.tl-card-art :is(.tl-icon-star, .tl-icon-sprout) {
   position: absolute;
-  top: 2px;
   right: 2px;
   color: var(--go);
   filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink))
     drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink));
+}
+.tl-card-art .tl-icon-star {
+  top: 2px;
+}
+/* 能长成特殊牌的，左下角有棵芽。 */
+.tl-card-art .tl-icon-sprout {
+  bottom: 2px;
+  left: 3px;
+  color: var(--grow);
 }
 .tl-card strong {
   display: block;
@@ -153,6 +196,22 @@
 .tl-card.is-loot {
   background: #2c253b;
   color: #fff;
+}
+/* 图鉴里还没见过的牌只露出影子，摆着的时候连名字也不写。 */
+.tl-card.is-unmet {
+  --lift: 0 0 0 transparent;
+  background: rgb(23 19 33 / 0.3);
+  color: rgb(255 255 255 / 0.66);
+}
+.tl-card.is-unmet .tl-card-art {
+  background: none;
+  opacity: 0.32;
+}
+.is-unmet .tl-card-art > i {
+  filter: brightness(0);
+}
+.is-tile.is-unmet strong {
+  visibility: hidden;
 }
 .is-loot .tl-part.is-damage,
 .is-loot .tl-part.is-cost {
@@ -224,6 +283,57 @@
   width: 12px;
   height: 12px;
 }
+.is-tile .tl-card-art {
+  flex: 1;
+}
+.is-tile strong {
+  margin: 5px 0 6px;
+  text-align: center;
+}
+.is-xl .tl-card-face {
+  flex-flow: wrap;
+  align-content: flex-start;
+  padding: 5px;
+}
+.is-xl .tl-card-art {
+  width: 100%;
+}
+.is-xl strong {
+  width: 100%;
+  margin: 8px 6px 0;
+  line-height: 28px;
+}
+.is-xl :is(.tl-card-main, .tl-card-more) {
+  flex: none;
+  align-items: center;
+  height: 44px;
+  margin-left: 6px;
+}
+.is-xl .tl-card-more {
+  gap: 10px;
+  margin-left: 14px;
+}
+.is-xl :is(.tl-card-main small, .tl-card-more, .tl-card-more small) {
+  font-size: 16px;
+}
+.is-xl .tl-part .tl-icon {
+  width: 16px;
+  height: 16px;
+}
+.is-xl .tl-card-main .tl-icon,
+.is-xl .tl-icon-star,
+.is-xl .tl-pips .tl-icon {
+  width: 24px;
+  height: 24px;
+}
+.is-xl .tl-pips {
+  gap: 6px;
+  padding: 3px;
+}
+.is-xl .tl-pips i {
+  width: 14px;
+  height: 14px;
+}
 .tl-card.is-dim {
   filter: brightness(0.62) saturate(0.55);
 }
@@ -247,8 +357,11 @@
   left: 4px;
   box-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
 }
-/* 再点一次就打出：写在选中的牌的下沿。 */
-.tl-card-tag.is-play {
+.tl-card-tag.is-grow {
+  background: var(--grow);
+}
+/* 再点一次会怎样，写在牌的下沿。 */
+.tl-card-tag.is-foot {
   top: auto;
   bottom: -9px;
   left: 50%;
@@ -309,6 +422,9 @@
   .is-crowded .tl-card-main.is-wide b {
     font-size: 12px;
   }
+  .tl-card.is-tile {
+    --name: 14px;
+  }
 }
 @media (min-height: 800px) {
   .tl-app {
@@ -328,6 +444,18 @@
   .tl-card.is-l {
     --ch: 134px;
     --art: 62px;
+    --zoom: 1;
+  }
+  .tl-card.is-xl {
+    --cw: 184px;
+    --ch: 208px;
+    --art: 112px;
+    --zoom: 2;
+  }
+}
+/* 图案放大一倍半时要有 70px 高才不切边，再矮就用原大。 */
+@media (max-height: 627px) {
+  .tl-card.is-tile {
     --zoom: 1;
   }
 }
@@ -353,5 +481,19 @@
   .tl-card.is-s {
     --ch: 72px;
     --art: 34px;
+  }
+  .tl-card.is-xl {
+    --cw: 164px;
+    --ch: 172px;
+    --art: 96px;
+    --name: 20px;
+    --main: 28px;
+  }
+  .is-xl strong {
+    margin-top: 5px;
+    line-height: 24px;
+  }
+  .is-xl :is(.tl-card-main, .tl-card-more) {
+    height: 34px;
   }
 }

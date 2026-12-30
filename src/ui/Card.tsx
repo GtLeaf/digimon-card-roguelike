@@ -1,4 +1,4 @@
-// 卡牌：竖版卡面（手牌、奖励、牌组共用，靠 size 区分大小）与两面效果的文字说明。
+// 卡牌：竖版卡面（手牌、奖励、牌组、图鉴共用，靠 size 区分大小）与两面效果的文字说明。
 // 自己的牌只画招式，搭档就站在场景里，不用每张再画一遍；敌人牌另外画出它是谁的。
 import type { ComponentProps } from 'react';
 import art from '../game/card-art.json';
@@ -118,15 +118,22 @@ export interface CardProps extends Omit<ComponentProps<'button'>, 'id'> {
   /** 实际耗时，默认为牌面耗时。 */
   time?: number;
   parts?: Part[];
-  size?: 's' | 'm' | 'l';
+  /** 最后两种只用在图鉴：tile 只有图案和名字，xl 是点开的一张。 */
+  size?: 's' | 'm' | 'l' | 'tile' | 'xl';
   selected?: boolean;
   /** 现在打不出或不会留下的牌变暗。 */
   dim?: boolean;
   /** 卡面上沿的短标签。 */
   tag?: string;
-  /** 选中后能打出：下沿写明再点一次会怎样。 */
-  ready?: boolean;
+  /** 标签说的是长成特殊牌，换个颜色。 */
+  growing?: boolean;
+  /** 卡面下沿写再点一次会怎样。 */
+  foot?: string;
   count?: number;
+  /** 以后能长成特殊牌，角上有棵芽。 */
+  sprout?: boolean;
+  /** 图鉴里还没见过的牌：只露出影子。 */
+  unmet?: boolean;
 }
 
 /** 竖版卡面。evolved 切换时翻一下；没有 onClick 时只是展示。 */
@@ -140,31 +147,38 @@ export function Card({
   selected = false,
   dim = false,
   tag,
-  ready = false,
+  growing = false,
+  foot,
   count = 1,
+  sprout = false,
+  unmet = false,
   className = '',
   ...rest
 }: CardProps) {
   const def = cardDef(id);
   const { main, rest: more } = splitParts(def.kind, parts);
+  const bare = unmet || size === 'tile';
   return (
     <button
       type="button"
-      className={`tl-card is-${size} is-${def.kind}${def.from ? ' is-loot' : ''}${evolved ? ' is-evolved' : ''}${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''} ${className}`}
+      className={`tl-card is-${size} is-${def.kind}${def.from ? ' is-loot' : def.base ? ' is-special' : ''}${unmet ? ' is-unmet' : ''}${evolved ? ' is-evolved' : ''}${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''} ${className}`}
       aria-pressed={selected}
       {...rest}
     >
       <span key={evolved ? 'evolved' : 'base'} className="tl-card-face">
         <span className="tl-card-art">
           <CardArt id={id} />
-          <Pips time={time} />
-          {isUpgraded(id) && <Icon name="star" label="已升级" />}
+          {!bare && <Pips time={time} />}
+          {!bare && isUpgraded(id) && <Icon name="star" label="已升级" />}
+          {!bare && sprout && <Icon name="sprout" label="能长成特殊牌" />}
         </span>
         <strong>{def.name.replace('＋', '')}</strong>
-        <span className={`tl-card-main${widthClass(main)}`}>
-          <PartLabel part={main} size={16} />
-        </span>
-        {more.length > 0 && (
+        {!bare && (
+          <span className={`tl-card-main${widthClass(main)}`}>
+            <PartLabel part={main} size={16} />
+          </span>
+        )}
+        {!bare && more.length > 0 && (
           <span className="tl-card-more">
             {more.map((part, i) => (
               <PartLabel key={i} part={part} />
@@ -173,21 +187,32 @@ export function Card({
         )}
       </span>
       {count > 1 && <em className="tl-card-count">×{count}</em>}
-      {tag && <em className="tl-card-tag">{tag}</em>}
-      {ready && <em className="tl-card-tag is-play">打出</em>}
+      {tag && <em className={`tl-card-tag${growing ? ' is-grow' : ''}`}>{tag}</em>}
+      {foot && <em className="tl-card-tag is-foot">{foot}</em>}
     </button>
   );
 }
 
-/** 一张牌两面的文字说明，各占一行。牌名和耗时卡面上已经有了。 */
-export function CardText({ id }: { id: string }) {
+/** 几张牌的名字连成一句。 */
+export const cardNames = (ids: string[]) => ids.map((id) => cardDef(id).name).join('、');
+
+/** 折行时数字和它说的东西不分开，只在逗号后面断。 */
+const unbroken = (text: string) => text.replace(/ /g, '\u00a0');
+
+/** 一张牌两面的文字说明，各占一行。牌名和耗时卡面上已经有了。grow 是它从哪来、能长成什么。 */
+export function CardText({ id, grow }: { id: string; grow?: string }) {
   const def = cardDef(id);
   return (
     <>
-      <span>{effectText(def, def.exhaust)}</span>
+      <span>{unbroken(effectText(def, def.exhaust))}</span>
       <span className="is-evolved">
-        <Icon name="spark" label="进化后" /> {evolvedText(id)}
+        <Icon name="spark" label="进化后" /> {unbroken(evolvedText(id))}
       </span>
+      {grow && (
+        <span className="is-grow">
+          <Icon name="sprout" /> {grow}
+        </span>
+      )}
     </>
   );
 }
@@ -199,6 +224,7 @@ export function DeckGrid({
   tag,
   onPick,
   show = (id) => id,
+  sprouts,
 }: {
   deck: string[];
   selected?: string | null;
@@ -206,6 +232,8 @@ export function DeckGrid({
   tag?: string;
   onPick: (id: string) => void;
   show?: (id: string) => string;
+  /** 这张牌还能长成哪些特殊牌。 */
+  sprouts: (id: string) => string[];
 }) {
   const counts = new Map<string, number>();
   for (const id of deck) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -219,6 +247,7 @@ export function DeckGrid({
           count={count}
           selected={id === selected}
           tag={id === selected ? tag : undefined}
+          sprout={sprouts(id).length > 0}
           onClick={() => onPick(id)}
         />
       ))}

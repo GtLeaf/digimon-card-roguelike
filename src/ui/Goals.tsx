@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FORM_NAMES, nextRoutes, ROUTES } from '../game/content';
 import { growth } from '../game/session';
+import type { CSSProperties } from 'react';
 import type { BattleStats, Goal, PartnerId, RouteId } from '../game/types';
 import { Head } from './Card';
 import { Icon } from './icons';
@@ -50,7 +51,7 @@ export function GoalMeter({ id, done, fresh }: { id: RouteId; done: number; fres
   );
 }
 
-/** 进化图上的条件：写成一句话，下沿分成几段，做到一次亮一段。没在途中就不给 done。 */
+/** 进化图上的条件：写成一句话，下沿分成几段，做到一次亮一段；次数多的画成一整条。没在途中就不给 done。 */
 export function GoalBar({ id, done }: { id: RouteId; done?: number }) {
   const { stat, count, text } = ROUTES[id].goal!;
   return (
@@ -64,9 +65,13 @@ export function GoalBar({ id, done }: { id: RouteId; done?: number }) {
         {text(count)}
       </span>
       <span>
-        {Array.from({ length: count }, (_, i) => (
-          <i key={i} className={i < (done ?? 0) ? 'is-on' : ''} />
-        ))}
+        {count > MAX_DOTS ? (
+          <i style={{ '--done': `${((done ?? 0) / count) * 100}%` } as CSSProperties} />
+        ) : (
+          Array.from({ length: count }, (_, i) => (
+            <i key={i} className={i < (done ?? 0) ? 'is-on' : ''} />
+          ))
+        )}
       </span>
     </span>
   );

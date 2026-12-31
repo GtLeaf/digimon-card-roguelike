@@ -11,7 +11,7 @@ import {
   RULES,
   STEP_RATE,
 } from '../game/battle';
-import { DECK_SIZE, PARTNERS, ROUTES, routesFrom } from '../game/content';
+import { PARTNERS, ROUTES, routesFrom } from '../game/content';
 import type { Ability, PartnerId } from '../game/types';
 import { Card, Head, Pips } from './Card';
 import { GoalMeter } from './Goals';
@@ -100,7 +100,7 @@ export function Help({ partner }: { partner: PartnerId }) {
   const routes = routesFrom(PARTNERS[partner].routes);
   const route = routes.find((id) => ROUTES[id].goal)!;
   const skills = SHOWN[partner];
-  const turns = [...new Set(routes.map((id) => ROUTES[id].after + 1))].sort();
+  const early = routes.some((id) => ROUTES[id].after === 'fight');
   return (
     <ul className="tl-rules">
       <Rule
@@ -132,7 +132,7 @@ export function Help({ partner }: { partner: PartnerId }) {
         打空韧性：打断它的下一个行动，本回合伤害 ×1.5
       </Rule>
       <Rule name="敌人牌" demo={<Card id="club" size="s" tabIndex={-1} />}>
-        在破绽时击败就会掉落。只带一张，每场用一次
+        在破绽时击败，它的牌就摆进奖励里
       </Rule>
       <Rule
         name="进化"
@@ -156,7 +156,7 @@ export function Help({ partner }: { partner: PartnerId }) {
           </span>
         }
       >
-        打完第 {turns.join('、')} 场时选。点满条件的都能选；都没满时开放最接近的
+        {early && '打完第一场、'}打败第一章的首领时选。点满条件的都能选；都没满时开放最接近的
       </Rule>
       {skills.includes('charge') && (
         <Rule
@@ -212,7 +212,7 @@ export function Help({ partner }: { partner: PartnerId }) {
         留 {KEEP_LIMIT} 张，再抽 {HAND_SIZE} 张，羁绊＋1
       </Rule>
       <Rule name="牌组" demo={<Card id="claw+" size="s" tabIndex={-1} />}>
-        固定 {DECK_SIZE} 张：新牌换掉旧牌，重复的牌升级。羁绊最多带 {BOND_CARRY} 格到下一场
+        新牌加进来，重复的牌升级，营地能移除一张。羁绊最多带 {BOND_CARRY} 格到下一场
       </Rule>
     </ul>
   );

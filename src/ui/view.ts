@@ -10,7 +10,6 @@ import {
   evolveCost,
   finishRound,
   hasEvolution,
-  isLoot,
   KEEP_LIMIT,
   needsTarget,
   patternAt,
@@ -27,7 +26,6 @@ import {
   evolvedForm,
   FORM_NAMES,
   formsOf,
-  GAUNTLET,
   nextRoutes,
   PARTNER_IDS,
   PARTNERS,
@@ -37,6 +35,7 @@ import {
   STAGE_NAMES,
 } from '../game/content';
 import type { FormDef } from '../game/content';
+import { CHAPTER_LABELS, CHAPTER_STOPS, FORKS_AT, LAST_STOP } from '../game/journey';
 import type {
   Action,
   Battle,
@@ -94,8 +93,7 @@ export function describeSelection(b: Battle, selection: Selection): Choice | nul
   const { name, exhaust } = cardDef(card.id);
   return {
     title: name,
-    // 敌人牌都是每场一次，不必每张再写。
-    text: effectText(effect, exhaust && !isLoot(card)),
+    text: effectText(effect, exhaust),
     effect,
     time,
     landing,
@@ -142,15 +140,12 @@ export function defaultTick(b: Battle, effect: Effect, landing: number) {
   return [1, 2, 3, 4, 5, 6].sort((x, y) => score(y) - score(x))[0];
 }
 
-/** 自己的手牌；敌人牌另外放，不在里面。 */
-export const ownHand = (b: Battle) => b.hand.filter((card) => !isLoot(card));
-
 /**
  * 回合结束时留下的牌：玩家指定的优先，空位按默认规则补满。
  * pins 里 true 为指定留下，false 为指定不留，后指定的覆盖先指定的。
  */
 export function keptCards(b: Battle, pins: [uid: number, keep: boolean][]) {
-  const hand = ownHand(b);
+  const { hand } = b;
   const inHand = (uid: number) => hand.some((card) => card.uid === uid);
   const pinned = pins.filter(([uid, keep]) => keep && inHand(uid)).map(([uid]) => uid);
   const chosen = pinned.slice(-KEEP_LIMIT);
@@ -436,17 +431,18 @@ export function coach(b: Battle): Tip {
   return { at: 'end', text: '这回合够了，结束回合' };
 }
 
-/** 这个形态用在第几场：从选它的那一场之后，到下一次再选为止。 */
-export function fightsOf(partner: PartnerId, { id, route }: FormDef) {
-  const from = route ? ROUTES[route].after + 1 : 0;
+/** 这个形态用在第几章：从选它以后，到下一次再选为止。 */
+export function chaptersOf(partner: PartnerId, { id, route }: FormDef) {
+  const from = route ? FORKS_AT[ROUTES[route].after] + 1 : 0;
   const until = Math.min(
-    GAUNTLET.length - 1,
-    ...nextRoutes(partner, route).map((next) => ROUTES[next].after),
+    LAST_STOP,
+    ...nextRoutes(partner, route).map((next) => FORKS_AT[ROUTES[next].after]),
   );
-  const fights = GAUNTLET.flatMap((stage, i) =>
-    i >= from && i <= until && evolvedForm(partner, route, stage.tier) === id ? [i + 1] : [],
-  );
-  return `第 ${fights.length > 2 ? `${fights[0]}～${fights.at(-1)}` : fights.join('、')} 场`;
+  const used = CHAPTER_LABELS.filter((_, i) => {
+    const [start, end] = [i * CHAPTER_STOPS, (i + 1) * CHAPTER_STOPS - 1];
+    return end >= from && start <= until && evolvedForm(partner, route, i + 1) === id;
+  });
+  return used.length > 1 ? `${used[0]}起` : used[0];
 }
 /** 变成这个形态时新开放、而且拿得到的牌；成长期是开局的牌。选定最后的路线以后只算主要的那种能力。 */
 export function cardsAt(partner: PartnerId, { tier, until, route }: FormDef) {

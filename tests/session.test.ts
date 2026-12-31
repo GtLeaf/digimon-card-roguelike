@@ -4,29 +4,47 @@ import {
   cardDef,
   CARDS,
   evolvedForm,
-  GAUNTLET,
+  ENEMIES,
   PARTNER_IDS,
   PARTNERS,
   ROUTE_IDS,
   ROUTES,
 } from '../src/game/content';
+import { EVENTS, eventOf, NEST } from '../src/game/events';
+import {
+  CHAPTER_STOPS,
+  CHAPTERS,
+  chapterAt,
+  drawMap,
+  LAST_STOP,
+  scaled,
+  tierAt,
+} from '../src/game/journey';
+import type { StopKind } from '../src/game/journey';
 import {
   campHeal,
+  campRemove,
   campRest,
   campTrain,
+  canChoose,
   choices,
+  chooseEvent,
   chooseRoute,
   enterRoute,
   gainOf,
   growth,
+  leaveEvent,
   newSession,
   openForms,
   openRoutes,
   progress,
+  restHeal,
   sessionAct,
   sproutsOf,
-  takeLoot,
+  stopOf,
   takeReward,
+  travel,
+  waysOn,
 } from '../src/game/session';
 import type { Session } from '../src/game/session';
 import type { RouteId } from '../src/game/types';
@@ -62,16 +80,36 @@ function win(s: Session, broken = false) {
   battle.hand = [{ uid: 999, id: 'claw' }];
   expect(sessionAct(s, { type: 'play', uid: 999, target: 0 })).toBe(true);
 }
-/** 一路获胜并跳过奖励，直到指定的阶段。 */
+/** 上路时先挑哪一种；默认走营地和战斗，绕开事件。 */
+const ORDER: StopKind[] = ['camp', 'fight', 'elite', 'boss', 'event'];
+/** 不用选路线的一步：打赢、跳过奖励、休息、上路，遇到事件就走开。 */
+function step(s: Session, order = ORDER) {
+  if (s.phase === 'battle') win(s);
+  else if (s.phase === 'reward') takeReward(s, null);
+  else if (s.phase === 'camp') campRest(s);
+  else if (s.phase === 'map') {
+    const rank = (col: number) => order.indexOf(s.map[s.index + 1][col].kind);
+    travel(s, [...waysOn(s)].sort((a, b) => rank(a) - rank(b))[0]);
+  } else if (s.phase === 'event') {
+    if (!chooseEvent(s, 1)) chooseEvent(s, 0);
+    if (s.event) leaveEvent(s);
+  } else throw Error(`停在了 ${s.phase}`);
+}
+/** 一直走到这一步；一步不走就已经是的，原地不动。 */
+function pass(s: Session, until: Session['phase'], look?: () => void) {
+  while (s.phase !== until) {
+    look?.();
+    step(s);
+  }
+  return s;
+}
+/** 一路获胜并跳过奖励，直到指定的阶段；路上该选的路线照着选。 */
 function advance(route: RouteId, phase: Session['phase']) {
   const path = pathTo(route);
   const s = newSession(42, partnerOf(route));
   while (s.phase !== phase || (phase === 'route' && s.path.length < path.length - 1)) {
-    if (s.phase === 'battle') win(s);
-    else if (s.phase === 'reward') takeReward(s, null);
-    else if (s.phase === 'route') enterRoute(s, path[s.path.length]);
-    else if (s.phase === 'camp') campRest(s);
-    else throw Error(`到不了 ${phase}`);
+    if (s.phase === 'route') enterRoute(s, path[s.path.length]);
+    else step(s);
   }
   return s;
 }
@@ -93,19 +131,19 @@ describe('奖励', () => {
       }
   });
 
-  it('新牌必须换掉一张旧牌，牌组保持 12 张', () => {
+  it('新牌加进牌组，旧牌一张不少；也可以什么都不要', () => {
     const s = newSession(42, 'guilmon');
     win(s);
     const [id] = s.offers;
-    expect(takeReward(s, 'not-offered', 'claw')).toBe(false);
-    expect(takeReward(s, id)).toBe(false);
-    expect(takeReward(s, id, 'charm')).toBe(false);
+    const before = [...s.deck];
+    const skipped = structuredClone(s);
+    expect(takeReward(s, 'not-offered')).toBe(false);
     expect(s.phase).toBe('reward');
-    expect(takeReward(s, id, 'claw')).toBe(true);
-    expect(s.deck).toHaveLength(12);
-    expect(s.deck).toContain(id);
-    expect(s.deck.filter((card) => card === 'claw')).toHaveLength(2);
-    expect(s).toMatchObject({ phase: 'battle', index: 1 });
+    expect(takeReward(s, id)).toBe(true);
+    expect([...s.deck].sort()).toEqual([...before, id].sort());
+    expect(s).toMatchObject({ phase: 'map', index: 0 });
+    expect(takeReward(skipped, null)).toBe(true);
+    expect(skipped).toMatchObject({ phase: 'map', deck: before });
   });
 
   it('抽到已有的牌就升级它，升级后不再出现', () => {
@@ -130,21 +168,15 @@ describe('奖励', () => {
     return Array.from({ length: 40 }, (_, seed) => {
       const s = newSession(seed, partnerOf(route));
       for (const step of pathTo(route)) {
-        while (s.phase !== 'route') {
-          if (s.phase === 'battle') win(s);
-          else takeReward(s, null);
-        }
+        pass(s, 'route');
         s.records[0] = { ...s.records[0], ...FULL };
         expect(chooseRoute(s, step)).toBe(true);
       }
       change?.(s);
       const seen: { stage: number; ids: string[] }[] = [];
-      while (s.phase === 'reward' || s.phase === 'battle') {
-        if (s.phase === 'battle') win(s);
-        else {
-          seen.push({ stage: GAUNTLET[s.index + 1].tier, ids: s.offers });
-          takeReward(s, null);
-        }
+      while (s.phase !== 'won' && s.phase !== 'route') {
+        if (s.phase === 'reward') seen.push({ stage: tierAt(s.index + 1), ids: s.offers });
+        step(s);
       }
       return seen;
     }).flat();
@@ -177,23 +209,14 @@ describe('奖励', () => {
 
   it('上一段带过来的能力只混在第三张里，它的特殊牌也一样', () => {
     const seen = new Set<string>();
-    /** 打完或跳过，一直走到这一步为止；途中看一眼每次给的牌。 */
-    const pass = (s: Session, until: Session['phase'], look?: () => void) => {
-      while (s.phase !== until) {
-        if (s.phase === 'battle') win(s);
-        else {
-          look?.();
-          takeReward(s, null);
-        }
-      }
-    };
     for (let seed = 0; seed < 60; seed++) {
       const s = newSession(seed, 'impmon');
       pass(s, 'route');
       enterRoute(s, 'devil');
       pass(s, 'route');
       enterRoute(s, 'matador');
-      pass(s, 'camp', () => {
+      pass(s, 'won', () => {
+        if (s.phase !== 'reward') return;
         expect(pools(s).slice(0, 2)).toEqual(['charge', 'charge']);
         if (pools(s)[2] === 'burn') seen.add(s.offers[2]);
       });
@@ -204,10 +227,8 @@ describe('奖励', () => {
 
   it('同一场连抽两次不重复', () => {
     const s = advance('sakuya', 'route');
-    chooseRoute(s, 'sakuya');
-    takeReward(s, null);
-    win(s);
-    expect(s.picks).toBe(2);
+    enterRoute(s, 'sakuya');
+    expect(s).toMatchObject({ picks: 2, total: 2 });
     const first = [...s.offers];
     takeReward(s, null);
     expect(s).toMatchObject({ phase: 'reward', picks: 1 });
@@ -241,11 +262,8 @@ describe('特殊牌', () => {
     expect(sproutsOf(s, 'charm')).toEqual([]);
     for (let seed = 0; seed < 40; seed++) {
       const other = newSession(seed, 'guilmon');
-      win(other);
-      takeReward(other, null);
-      win(other);
-      other.records[0].precise = 9;
-      chooseRoute(other, 'duke');
+      pass(other, 'route');
+      enterRoute(other, 'duke');
       // 完全体阶段只有火球长得成，破势还没拿到。
       expect(other.offers.filter((id) => CARDS[id].base)).toEqual(['holylight']);
     }
@@ -289,61 +307,55 @@ describe('敌人牌', () => {
     win(s, true);
   };
 
-  it('掉落后先决定带不带，再选奖励；带上的牌每场开始都在手里', () => {
+  it('掉下的牌摆在奖励的第三张，拿了就在牌组里，再掉一次就升级', () => {
     const s = newSession(42, 'guilmon');
     winDrop(s, 'kuramon');
-    expect(s).toMatchObject({ phase: 'loot', loot: null, drops: ['nibble'], offers: [] });
-    expect(takeReward(s, null)).toBe(false);
-    expect(takeLoot(s, 'club')).toBe(false);
-    expect(takeLoot(s, 'nibble')).toBe(true);
-    expect(s).toMatchObject({ phase: 'reward', loot: 'nibble', drops: [] });
-    expect(s.deck).toHaveLength(12);
-    takeReward(s, null);
-    const held = () => s.battle!.hand.filter((card) => card.id === 'nibble').length;
-    expect(held()).toBe(1);
-    // 用掉的只是这一场的份，下一场还有。
-    const { uid } = s.battle!.hand.find((card) => card.id === 'nibble')!;
-    s.battle!.enemies[0].hp = 99;
-    sessionAct(s, { type: 'play', uid, target: 0 });
-    expect(held()).toBe(0);
-    win(s);
-    chooseRoute(s, 'duke');
-    takeReward(s, null);
-    expect(held()).toBe(1);
+    expect(s.phase).toBe('reward');
+    expect(s.offers).toHaveLength(3);
+    expect(s.offers[2]).toBe('nibble');
+    expect(s.offers.slice(0, 2).every((id) => CARDS[id].stage === 1)).toBe(true);
+    expect(takeReward(s, 'nibble')).toBe(true);
+    expect(s.deck).toHaveLength(13);
+    pass(s, 'battle');
+    const { hand, draw } = s.battle!;
+    expect([...hand, ...draw].filter((card) => card.id === 'nibble')).toHaveLength(1);
+    winDrop(s, 'kuramon');
+    expect(gainOf(s.deck, 'nibble').kind).toBe('upgrade');
+    takeReward(s, 'nibble');
+    expect(s.deck).toContain('nibble+');
+    // 升到顶就不再给。
+    pass(s, 'battle');
+    winDrop(s, 'kuramon');
+    expect(s.drops).toEqual([]);
+    expect(s.offers).not.toContain('nibble');
   });
 
-  it('不要就保留原来那张；再掉同一张就升级，升到顶不再给', () => {
+  it('一场掉两张时，能抽两次就一次给一张；没抽到的不留到下一场', () => {
     const s = newSession(42, 'renamon');
-    winDrop(s, 'bakemon');
-    takeLoot(s, 'vanish');
-    takeReward(s, null);
-    winDrop(s, 'goblimon');
+    const { enemies } = s.battle!;
+    s.battle!.drops = ['goblimon'];
+    enemies[0].def = { ...enemies[0].def, id: 'bakemon' };
+    win(s, true);
+    // 最后打败的先给。
+    expect(s.offers[2]).toBe('vanish');
     expect(s.drops).toEqual(['club']);
-    takeLoot(s, null);
-    expect(s).toMatchObject({ phase: 'route', loot: 'vanish' });
-    chooseRoute(s, 'kuzuha');
+    s.picks = 2;
     takeReward(s, null);
-    winDrop(s, 'bakemon');
-    expect(s.drops).toEqual(['vanish+']);
-    takeLoot(s, 'vanish+');
-    while (s.phase === 'reward') takeReward(s, null);
-    winDrop(s, 'bakemon');
-    expect(s).toMatchObject({ phase: 'reward', loot: 'vanish+' });
+    expect(s.offers[2]).toBe('club');
+    takeReward(s, null);
+    expect(s).toMatchObject({ phase: 'map', drops: [] });
   });
 
-  it('没有打出破绽就不掉，通关后也不再问', () => {
+  it('没有打出破绽就不掉', () => {
     const s = newSession(42, 'guilmon');
     win(s);
     expect(s).toMatchObject({ phase: 'reward', drops: [] });
-    const last = advance('duke', 'camp');
-    campRest(last);
-    winDrop(last, 'ogremon');
-    expect(last.phase).toBe('won');
+    expect(s.offers.some((id) => CARDS[id].pool === 'loot')).toBe(false);
   });
 });
 
 describe('进化路线', () => {
-  it('前两场的打法决定开放哪条：做满的都开放，都没做满时开放最接近的', () => {
+  it('第一章的打法决定开放哪条：做满的都开放，都没做满时开放最接近的', () => {
     const s = advance('duke', 'route');
     const [first] = s.records;
     const open = (precise: number, burnCards: number) => {
@@ -358,40 +370,43 @@ describe('进化路线', () => {
     expect(chooseRoute(s, 'duke')).toBe(false);
     expect(s.phase).toBe('route');
     expect(chooseRoute(s, 'megidra')).toBe(true);
-    takeReward(s, null);
+    pass(s, 'battle');
     expect(s.battle).toMatchObject({ route: 'megidra', tier: 2 });
   });
 
-  it('两场的次数加在一起，正在打的这一场也算，满了就不再往上数', () => {
+  it('每一场的次数加在一起，正在打的这一场也算，满了就不再往上数', () => {
     const { stats } = newSession(42, 'renamon').battle!;
     const past = { ...stats, sealCards: 4, delayCards: 1 };
     expect(growth([past], 'sakuya')).toBe(4);
     expect(growth([past], 'sakuya', { ...stats, sealCards: 1 })).toBe(5);
-    expect(growth([past, past], 'sakuya')).toBe(goalOf('sakuya').count);
+    expect(growth(Array(9).fill(past), 'sakuya')).toBe(goalOf('sakuya').count);
     expect(growth([past, past], 'kuzuha')).toBe(2);
   });
 
-  it('第二战后先选路线再抽奖励，换入两张核心牌，之后不再改变', () => {
+  it('打败第一章的首领后先选路线再抽奖励，换入两张核心牌，之后不再改变', () => {
     const s = advance('duke', 'route');
-    expect(s.index).toBe(1);
+    expect(s.index).toBe(CHAPTER_STOPS - 1);
+    expect(stopOf(s).kind).toBe('boss');
     expect(chooseRoute(s, 'sakuya')).toBe(false);
+    s.records[0] = { ...s.records[0], ...FULL };
     expect(chooseRoute(s, 'duke')).toBe(true);
     expect(s.deck).toHaveLength(12);
     for (const id of ROUTES.duke.core!) expect(s.deck).toContain(id);
     expect(s.deck.filter((id) => id === 'claw')).toHaveLength(1);
-    expect(s).toMatchObject({ phase: 'reward', index: 1, picks: 1, route: 'duke' });
-    takeReward(s, null);
-    expect(s).toMatchObject({ phase: 'battle', index: 2, route: 'duke' });
+    expect(s).toMatchObject({ phase: 'reward', index: 4, picks: 2, route: 'duke' });
+    pass(s, 'battle');
+    expect(s).toMatchObject({ phase: 'battle', index: 5, route: 'duke' });
     expect(s.battle).toMatchObject({ route: 'duke', tier: 2 });
     expect(chooseRoute(s, 'megidra')).toBe(false);
   });
 
-  it('起始攻击牌已经换光时，核心牌改为顶替其他起始牌', () => {
+  it('利爪已经移除光时，核心牌直接加进牌组', () => {
     const s = advance('duke', 'route');
-    s.deck = s.deck.map((id) => (id === 'claw' ? 'flurry' : id));
-    chooseRoute(s, 'duke');
-    expect(s.deck).toHaveLength(12);
-    expect(s.deck.filter((id) => id === 'flurry')).toHaveLength(3);
+    s.deck = s.deck.filter((id) => id !== 'claw');
+    const before = [...s.deck];
+    enterRoute(s, 'duke');
+    expect(s.deck).toHaveLength(before.length + 2);
+    expect(s.deck).toEqual(expect.arrayContaining(before));
     for (const id of ROUTES.duke.core!) expect(s.deck).toContain(id);
   });
 });
@@ -410,7 +425,7 @@ describe('进化图', () => {
     });
   });
 
-  it('前两场打完，亮着的就是能选的那几条', () => {
+  it('第一章打完，亮着的就是能选的那几条', () => {
     const s = advance('sakuya', 'route');
     const [first] = s.records;
     const open = (sealCards: number, delayCards: number) => {
@@ -440,13 +455,11 @@ describe('进化图', () => {
           told = null;
         } else {
           told = now;
-          if (s.phase === 'reward') takeReward(s, null);
-          else if (s.phase === 'camp') campRest(s);
-          else {
+          if (s.phase === 'route') {
             expect(now).toBeNull();
             s.records[0] = { ...s.records[0], ...FULL };
             expect(chooseRoute(s, path[s.path.length])).toBe(true);
-          }
+          } else step(s);
         }
         if (now) expect(open).toContain(now);
       }
@@ -456,14 +469,6 @@ describe('进化图', () => {
         ...path.flatMap((id) => ROUTES[id].forms),
       ]);
     }
-  });
-
-  it('等着挑敌人牌时，说的也是下一场', () => {
-    const s = advance('duke', 'reward');
-    takeReward(s, null);
-    win(s, true);
-    expect(s).toMatchObject({ phase: 'loot', index: 1 });
-    expect(openForms(s).now).toBeNull();
   });
 });
 
@@ -476,7 +481,7 @@ describe('小妖兽的进化网', () => {
     return s;
   };
 
-  it('第一战后选第一次，两条都没有条件；第二战后再选一次，看两场的打法', () => {
+  it('第一战后选第一次，两条都没有条件；打败首领后再选一次，看第一章的打法', () => {
     const s = first();
     expect(s).toMatchObject({ phase: 'route', index: 0 });
     expect(openRoutes(s)).toEqual(['sorcery', 'devil']);
@@ -486,13 +491,13 @@ describe('小妖兽的进化网', () => {
     // 第一次选只决定抽什么，不动牌组。
     expect(s).toMatchObject({ phase: 'reward', index: 0, path: ['devil'] });
     expect([...s.deck].sort()).toEqual(deck);
-    takeReward(s, null);
+    pass(s, 'battle');
     expect(s.battle).toMatchObject({ route: 'devil', tier: 1 });
-    win(s);
-    expect(s).toMatchObject({ phase: 'route', index: 1 });
+    pass(s, 'route');
+    expect(s).toMatchObject({ phase: 'route', index: 4 });
     expect(choices(s)).toEqual(['matador', 'vamdemon']);
     const open = (spent: number, burnCards: number) => {
-      s.records[1] = { ...s.records[1], spent, burnCards };
+      s.records = [{ ...s.records[0], spent, burnCards }];
       return openRoutes(s);
     };
     const [matador, vamdemon] = [goalOf('matador').count, goalOf('vamdemon').count];
@@ -512,10 +517,10 @@ describe('小妖兽的进化网', () => {
     const s = first(count);
     expect(openRoutes(s)).toEqual(['sorcery', 'devil', 'blaster']);
     expect(chooseRoute(s, 'blaster')).toBe(true);
-    takeReward(s, null);
+    pass(s, 'battle');
     expect(s.battle).toMatchObject({ route: 'blaster', tier: 1 });
-    win(s);
-    expect(s).toMatchObject({ phase: 'reward', index: 1 });
+    while (s.index < CHAPTER_STOPS) step(s);
+    expect(s.path).toEqual(['blaster']);
   });
 
   it('从恶魔兽走到斗牛士兽，照旧抽得到灼烧牌；从术士兽来就没有', () => {
@@ -524,8 +529,7 @@ describe('小妖兽的进化网', () => {
         Array.from({ length: 30 }, (_, seed) => {
           const s = first(0, seed);
           enterRoute(s, from);
-          takeReward(s, null);
-          win(s);
+          pass(s, 'route');
           enterRoute(s, 'matador');
           return s.offers.map((id) => CARDS[id].pool);
         }).flat(),
@@ -534,37 +538,258 @@ describe('小妖兽的进化网', () => {
     expect([...pools('sorcery')].sort()).toEqual(['charge', 'common']);
   });
 
-  it('变成过恶魔兽，精英战就不会再遇上恶魔兽；首领不变', () => {
+  it('变成过恶魔兽，后面就不会再遇上恶魔兽；别的敌人不变', () => {
     let changed = 0;
     for (let seed = 0; seed < 20; seed++) {
       const [s, other] = [first(0, seed), first(0, seed)];
-      if (s.plan[4].includes('devimon')) changed++;
       chooseRoute(s, 'devil');
       chooseRoute(other, 'sorcery');
-      expect(s.plan[4]).toEqual(['ogremon']);
-      expect(s.plan[5]).toEqual(['beelzebumon']);
-      expect(s.plan.slice(0, 4)).toEqual(other.plan.slice(0, 4));
+      other.map.flat().forEach((stop, i) => {
+        const now = s.map.flat()[i];
+        expect(now.foes).not.toContain('devimon');
+        if (stop.foes.includes('devimon')) changed++;
+        else expect(now).toEqual(stop);
+      });
     }
     expect(changed).toBeGreaterThan(0);
   });
 });
 
+describe('地图', () => {
+  const maps = Array.from({ length: 60 }, (_, seed) => newSession(seed, 'guilmon').map);
+
+  it('三章各四站加一个首领，每章第一站是战斗，之后每站两处可选', () => {
+    for (const map of maps) {
+      expect(map).toHaveLength(LAST_STOP + 1);
+      map.forEach((row, i) => {
+        const kinds = row.map(({ kind }) => kind).sort();
+        expect(kinds).toEqual(
+          [['fight'], ['event', 'fight'], ['elite', 'fight'], ['camp', 'event'], ['boss']][
+            i % CHAPTER_STOPS
+          ],
+        );
+        for (const { kind, foes } of row) {
+          expect(foes.length > 0).toBe(kind !== 'camp');
+          for (const id of foes) expect(ENEMIES).toHaveProperty(id);
+        }
+      });
+      expect(map[LAST_STOP][0].foes).toEqual(['beelzebumon']);
+    }
+  });
+
+  it('每一处都走得到，也都有路可走；同一章里不会连着遇上同一组', () => {
+    for (const map of maps) {
+      map.slice(0, -1).forEach((row, i) => {
+        const reach = new Set(row.flatMap(({ links }) => links));
+        expect([...reach].sort()).toEqual(map[i + 1].map((_, col) => col));
+        for (const { links } of row) expect(links.length).toBeGreaterThan(0);
+      });
+      for (let i = 0; i < map.length; i += CHAPTER_STOPS) {
+        const rows = map.slice(i, i + CHAPTER_STOPS).flat();
+        for (const kind of ['fight', 'elite'] as const) {
+          const groups = rows
+            .slice(1)
+            .filter((stop) => stop.kind === kind)
+            .map(({ foes }) => foes.join());
+          expect(new Set(groups).size).toBe(groups.length);
+        }
+        // 每章恰好有一处会遇上库拉蒙。
+        expect(rows.filter(({ nest }) => nest)).toHaveLength(1);
+      }
+    }
+  });
+
+  it('地图由种子决定，和搭档、打法无关', () => {
+    expect(newSession(7, 'renamon').map).toEqual(newSession(7, 'guilmon').map);
+    expect(new Set(maps.map((map) => JSON.stringify(map))).size).toBeGreaterThan(50);
+    expect(drawMap(() => 0)).toHaveLength(LAST_STOP + 1);
+  });
+
+  it('只能走连着的路，一次一站；不在地图上时哪也去不了', () => {
+    const s = newSession(42, 'guilmon');
+    expect(waysOn(s)).toEqual([]);
+    expect(travel(s, 0)).toBe(false);
+    pass(s, 'map');
+    s.map[0][0].links = [1];
+    expect(travel(s, 0)).toBe(false);
+    expect(travel(s, 1)).toBe(true);
+    expect(s).toMatchObject({ index: 1, col: 1 });
+  });
+
+  it('敌人按所在的章和种类调整强弱，编号不变', () => {
+    const { fight } = CHAPTERS[2].scale;
+    const def = scaled(ENEMIES.goblimon, fight);
+    expect(def).toMatchObject({ id: 'goblimon', hp: Math.round(ENEMIES.goblimon.hp * fight.hp) });
+    const hits = (enemy: typeof def) => enemy.pattern.flat().map((action) => action.damage ?? 0);
+    expect(Math.max(...hits(def))).toBeGreaterThan(Math.max(...hits(ENEMIES.goblimon)));
+  });
+
+  it('打败一章的首领回复一半生命，上路时才补上，不会超过上限', () => {
+    const s = newSession(42, 'renamon');
+    pass(s, 'route');
+    s.hp = 10;
+    enterRoute(s, 'sakuya');
+    expect(restHeal(s)).toBe(35);
+    pass(s, 'map');
+    expect(s.hp).toBe(45);
+    // 平常的一站不回复。
+    pass(s, 'reward');
+    expect(restHeal(s)).toBe(0);
+  });
+});
+
+describe('事件', () => {
+  /** 停在一处事件上，换成指定的那个。 */
+  const at = (id: string, more = {}) => {
+    const s = newSession(42, 'guilmon');
+    while (s.phase !== 'event') step(s, ['event', 'camp', 'fight', 'elite', 'boss']);
+    s.hp = 40;
+    s.event = { id, said: null, ...more };
+    return s;
+  };
+
+  it('走进事件会遇到一件没遇过的事，同一局不重复', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const s = newSession(seed, 'guilmon');
+      while (s.phase !== 'won') {
+        if (s.phase === 'route') enterRoute(s, choices(s)[0]);
+        else step(s, ['event', 'camp', 'fight', 'elite', 'boss']);
+      }
+      expect(s.met.length).toBeGreaterThanOrEqual(3);
+      expect(new Set(s.met).size).toBe(s.met.length);
+    }
+  });
+
+  it('每次都帮了库拉蒙，它才一章一章长大；错过一次就不再出现', () => {
+    /** 帮不帮由 help 决定，返回一路遇到的事件。 */
+    const walk = (seed: number, help: (chapter: number) => boolean) => {
+      const s = newSession(seed, 'guilmon');
+      while (s.phase !== 'won') {
+        if (s.phase === 'route') enterRoute(s, choices(s)[0]);
+        else if (s.phase === 'map') {
+          const nest = waysOn(s).find((col) => s.map[s.index + 1][col].nest);
+          if (nest === undefined) step(s);
+          else travel(s, nest);
+        } else if (
+          s.phase === 'event' &&
+          NEST.some(({ id }) => id === s.event!.id) &&
+          help(chapterAt(s.index))
+        ) {
+          s.hp = s.maxHp;
+          expect(chooseEvent(s, 0)).toBe(true);
+          leaveEvent(s);
+        } else step(s);
+      }
+      return s;
+    };
+    const line = NEST.map(({ id }) => id);
+    const grown = (s: Session) => s.met.filter((id) => line.includes(id));
+    // 第二排的那一处不一定连得上，挑一个三处都走得到的种子。
+    const seed = Array.from({ length: 40 }, (_, i) => i).find(
+      (i) => grown(walk(i, () => true)).length === 3,
+    )!;
+    expect(grown(walk(seed, () => true))).toEqual(line);
+    expect(walk(seed, () => true).helped).toBe(3);
+    expect(grown(walk(seed, (chapter) => chapter === 0))).toEqual(line.slice(0, 2));
+    expect(grown(walk(seed, () => false))).toEqual(line.slice(0, 1));
+  });
+
+  it('按钮上写的生命照扣，会倒下的不能选', () => {
+    const s = at('gears');
+    const [help] = eventOf('gears').options;
+    expect(chooseEvent(s, 0)).toBe(true);
+    expect(s).toMatchObject({ hp: 30, maxHp: 80, phase: 'event', event: { said: 0 } });
+    expect(chooseEvent(s, 1)).toBe(false);
+    expect(leaveEvent(s)).toBe(true);
+    expect(s).toMatchObject({ phase: 'map', event: null });
+    const weak = at('gears');
+    weak.hp = 10;
+    expect(canChoose(weak, help)).toBe(false);
+    expect(chooseEvent(weak, 0)).toBe(false);
+    expect(chooseEvent(weak, 1)).toBe(true);
+    expect(weak).toMatchObject({ phase: 'map', hp: 10, maxHp: 70 });
+  });
+
+  it('升级要指定牌组里还没升级的一张', () => {
+    const s = at('terminal');
+    expect(chooseEvent(s, 0)).toBe(false);
+    expect(chooseEvent(s, 0, 'charm')).toBe(false);
+    expect(s.hp).toBe(40);
+    expect(chooseEvent(s, 0, 'claw')).toBe(true);
+    expect(s).toMatchObject({ phase: 'map', hp: 34 });
+    expect(s.deck.filter((id) => id === 'claw+')).toHaveLength(1);
+  });
+
+  it('回收站拿走指定的一张', () => {
+    const s = at('bin');
+    expect(chooseEvent(s, 0)).toBe(false);
+    expect(chooseEvent(s, 0, 'roar')).toBe(false);
+    expect(s).toMatchObject({ phase: 'event', hp: 40 });
+    expect(chooseEvent(s, 0, 'claw')).toBe(true);
+    expect(s).toMatchObject({ phase: 'map', hp: 34 });
+    expect(s.deck).toHaveLength(11);
+    expect(s.deck.filter((id) => id === 'claw')).toHaveLength(2);
+  });
+
+  it('交换拿到升级过的一张，张数不变', () => {
+    const s = at('trader', { gift: 'heatwave+' });
+    expect(chooseEvent(s, 0, 'charm')).toBe(false);
+    expect(chooseEvent(s, 0, 'claw')).toBe(true);
+    expect(s.deck).toHaveLength(12);
+    expect(s.deck).toContain('heatwave+');
+    expect(s.phase).toBe('map');
+  });
+
+  it('叫醒的家伙按精英算，打赢多抽一次；帮忙得到的牌当场就抽', () => {
+    const s = at('nap');
+    expect(chooseEvent(s, 0)).toBe(true);
+    expect(s.phase).toBe('battle');
+    expect(s.battle!.enemies.map((enemy) => enemy.def.id)).toEqual(stopOf(s).foes);
+    win(s);
+    expect(s).toMatchObject({ phase: 'reward', picks: 3 });
+    expect(s.records.at(-1)).toMatchObject({ kind: 'elite', won: true });
+    const lost = at('lost');
+    chooseEvent(lost, 0);
+    leaveEvent(lost);
+    expect(lost).toMatchObject({ phase: 'reward', picks: 1, hp: 34 });
+    expect(lost.offers).toHaveLength(3);
+  });
+
+  it('每个事件都有一条不用付代价的路', () => {
+    for (const { options } of [...NEST, ...EVENTS])
+      expect(options.some(({ hp = 0, fight }) => hp >= 0 && !fight)).toBe(true);
+  });
+});
+
 describe('营地与结算', () => {
-  it('首领前进入营地，休息回复更多，特训另外升级一张牌', () => {
+  it('营地里休息回复更多，特训另外升级一张牌', () => {
     const rest = advance('kuzuha', 'camp');
-    expect(rest.index).toBe(GAUNTLET.length - 1);
     const train = structuredClone(rest);
     rest.hp = train.hp = 20;
     expect(campHeal(rest, 'rest')).toBe(28);
     expect(campRest(rest)).toBe(true);
-    expect(rest).toMatchObject({ phase: 'battle', hp: 48 });
+    expect(rest).toMatchObject({ phase: 'map', hp: 48 });
     expect(campTrain(train, 'fireball')).toBe(false);
     expect(campTrain(train, 'charm')).toBe(true);
-    expect(train).toMatchObject({ phase: 'battle', hp: 41 });
+    expect(train).toMatchObject({ phase: 'map', hp: 41 });
     expect(train.deck.filter((id) => id === 'charm+')).toHaveLength(1);
-    win(rest);
-    expect(rest.phase).toBe('won');
-    expect(rest.records).toHaveLength(GAUNTLET.length);
+  });
+
+  it('移除拿走一张牌，回复和特训一样多', () => {
+    const s = advance('kuzuha', 'camp');
+    s.hp = 20;
+    expect(campRemove(s, 'fireball')).toBe(false);
+    expect(campRemove(s, 'claw')).toBe(true);
+    expect(s).toMatchObject({ phase: 'map', hp: 41 });
+    expect(s.deck).toHaveLength(11);
+    expect(campRemove(s, 'claw')).toBe(false);
+  });
+
+  it('打败最后的首领就通关，没有奖励', () => {
+    const s = advance('kuzuha', 'won');
+    expect(s).toMatchObject({ index: LAST_STOP, picks: 0 });
+    expect(s.records.filter(({ kind }) => kind === 'boss')).toHaveLength(3);
+    expect(s.records.every(({ won }) => won)).toBe(true);
   });
 
   it('生命归零进入失败结算', () => {
@@ -598,12 +823,12 @@ describe('整局模拟', () => {
     expect(simulateRun(42, config)).toEqual(simulateRun(42, config));
   });
 
-  it('不同打法面对相同的阵容，结束时牌组仍是 12 张', () => {
+  it('不同打法面对相同的阵容，拿过的牌都留在牌组里', () => {
     const a = simulateRun(7961, config);
     const b = simulateRun(7961, { ...config, bot: 'casual', builder: 'random' });
     expect(a.battles[0].enemies).toEqual(b.battles[0].enemies);
     for (const run of [a, b]) {
-      expect(run.deck).toHaveLength(12);
+      expect(run.deck.length).toBeGreaterThan(12);
       expect(run.deck.every((id) => cardDef(id))).toBe(true);
     }
     expect(PARTNERS.renamon.deck).toHaveLength(12);

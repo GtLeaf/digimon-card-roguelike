@@ -53,6 +53,9 @@
       "bastion",
       "windup",
       "web",
+      "spore",
+      "chime",
+      "glare",
       "deathclaw",
       "overlord",
       "prank",
@@ -79,7 +82,10 @@
       "hagurumon",
       "dokugumon",
       "devimon",
-      "ogremon"
+      "ogremon",
+      "mushmon",
+      "clockmon",
+      "devidramon"
     ]
   },
   "portrait": {
@@ -138,7 +144,15 @@
       "dokugumon",
       "devimon",
       "ogremon",
-      "beelzebumon"
+      "beelzebumon",
+      "mushmon",
+      "clockmon",
+      "devidramon",
+      "leomon",
+      "skullgreymon",
+      "andromon",
+      "machinedramon",
+      "chaosdukemon"
     ]
   }
 }

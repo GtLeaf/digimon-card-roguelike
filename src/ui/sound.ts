@@ -159,8 +159,7 @@ export function startSound() {
     window.addEventListener(touch, ready, { passive: true });
   window.addEventListener('click', ({ target }) => {
     const button = target instanceof Element && target.closest('button');
-    if (!button || button.closest('.tl-hand,.tl-loot') || performance.now() - lastPlayed < 30)
-      return;
+    if (!button || button.closest('.tl-hand') || performance.now() - lastPlayed < 30) return;
     playSound(button.matches('.tl-card') ? 'pick' : 'tap');
   });
   document.addEventListener('visibilitychange', () => {

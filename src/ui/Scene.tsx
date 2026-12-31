@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { CHARGE_CAP, DELAY_LIMIT } from '../game/battle';
 import { FORM_NAMES, lootOf, usesCharge } from '../game/content';
+import { chapterAt, CHAPTERS, LAST_STOP } from '../game/journey';
 import type { Battle, BattleEvent, Enemy } from '../game/types';
 import { Burst } from './Burst';
 import { landsOn } from './cues';
@@ -13,20 +14,20 @@ import { calm } from './replay';
 import type { Frame } from './replay';
 import { Figure, spriteSize, useScale } from './Sprite';
 
-/** 每一场的背景：街道、荒野、裂谷，最后是被侵蚀的数码世界。 */
+/** 每一章的背景：街道、荒野、裂谷；最后的首领在被侵蚀的数码世界。 */
 const PLACES = [
   'chapter-01-dusk-street-v1.webp',
-  'chapter-01-dusk-street-v1.webp',
-  'chapter-02-data-wilderness-v1.webp',
   'chapter-02-data-wilderness-v1.webp',
   'chapter-04-dark-rift-v1.webp',
   'chapter-05-final-corruption-v1.webp',
 ];
 /** 写在 CSS 变量里的相对路径会按样式表的位置解析，所以先换成绝对地址。 */
-export const backdrop = (stage: number) =>
-  ({
-    '--place': `url("${new URL(`${import.meta.env.BASE_URL}backgrounds/${PLACES[stage]}`, document.baseURI).href}")`,
-  }) as CSSProperties;
+export const backdrop = (index: number) => {
+  const place = PLACES[index === LAST_STOP ? CHAPTERS.length : chapterAt(index)];
+  return {
+    '--place': `url("${new URL(`${import.meta.env.BASE_URL}backgrounds/${place}`, document.baseURI).href}")`,
+  } as CSSProperties;
+};
 
 /** 生命条；after 为选中的牌打出后剩下的生命。底下的一条只跟真实生命走，将要失去的一段盖在上面闪：
     要是预览时就缩短，打出的一刻会先涨回去再掉一次。 */
@@ -374,13 +375,51 @@ export function Foes({ ids, children }: { ids: string[]; children: ReactNode }) 
   );
 }
 
-/** 搭档和它的血条：站在画面左边，血条占最下面一行。战斗与途中共用。 */
-export function Ally({
-  form,
+/** 名字、血条和生命数，占一行。 */
+export function Vitals({
+  name,
   hp,
   after = hp,
   max,
   block = 0,
+  children,
+}: {
+  name: string;
+  hp: number;
+  /** 选中的事发生后剩下的生命。 */
+  after?: number;
+  max: number;
+  block?: number;
+  /** 名字后面的状态。 */
+  children?: ReactNode;
+}) {
+  const change = after - hp;
+  return (
+    <span className="tl-plate">
+      <strong>{name}</strong>
+      {children}
+      <Bar value={hp} after={after} max={max} block={block} />
+      <span className="tl-hp">
+        {change !== 0 && (
+          <em className={change > 0 ? 'is-gain' : ''}>
+            {change > 0 ? '＋' : '－'}
+            {Math.abs(change)}
+          </em>
+        )}
+        {hp}
+        <small>/{max}</small>
+      </span>
+    </span>
+  );
+}
+
+/** 搭档和它的血条：站在画面左边，血条占最下面一行。战斗与途中共用。 */
+export function Ally({
+  form,
+  hp,
+  after,
+  max,
+  block,
   body,
   down = false,
   figure,
@@ -403,7 +442,6 @@ export function Ally({
   /** 名字后面的状态。 */
   children?: ReactNode;
 }) {
-  const change = after - hp;
   return (
     <div className={`tl-ally${down ? ' is-down' : ''}`} aria-label="搭档">
       <Figure id={form} body={body} flip>
@@ -411,21 +449,9 @@ export function Ally({
       </Figure>
       {goals}
       {charge}
-      <span className="tl-plate">
-        <strong>{FORM_NAMES[form]}</strong>
+      <Vitals name={FORM_NAMES[form]} hp={hp} after={after} max={max} block={block}>
         {children}
-        <Bar value={hp} after={after} max={max} block={block} />
-        <span className="tl-hp">
-          {change !== 0 && (
-            <em className={change > 0 ? 'is-gain' : ''}>
-              {change > 0 ? '＋' : '－'}
-              {Math.abs(change)}
-            </em>
-          )}
-          {hp}
-          <small>/{max}</small>
-        </span>
-      </span>
+      </Vitals>
     </div>
   );
 }

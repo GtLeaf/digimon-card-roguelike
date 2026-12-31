@@ -10,7 +10,6 @@ import {
   CARDS,
   FORM_NAMES,
   formsOf,
-  GAUNTLET,
   PARTNER_IDS,
   PARTNERS,
   passiveText,
@@ -18,6 +17,7 @@ import {
   routesFrom,
   STAGE_NAMES,
 } from '../game/content';
+import { CHAPTER_LABELS, tierFrom } from '../game/journey';
 import type { FormDef } from '../game/content';
 import { openForms, progress, skillsOf } from '../game/session';
 import type { Session } from '../game/session';
@@ -29,7 +29,7 @@ import { Icon } from './icons';
 import { backdrop } from './Scene';
 import { Sheet, Turner } from './Sheet';
 import { crisp, Figure, spriteSize } from './Sprite';
-import { cardsAt, fightsOf } from './view';
+import { cardsAt, chaptersOf } from './view';
 
 /** 路线还能接着选的，画成网。 */
 const branches = (partner: PartnerId) => PARTNERS[partner].routes.some((id) => ROUTES[id].next);
@@ -137,7 +137,7 @@ export function Evolution({
     <h3>
       {STAGE_NAMES[tier]}
       <small>
-        {fightsOf(
+        {chaptersOf(
           partner,
           forms.find((form) => form.tier === tier)!,
         )}
@@ -255,13 +255,9 @@ function Form({
   const { id, tier, until, route } = form;
   const cards = known ? cardsAt(partner, form) : [];
   const pools = [...new Set(cards.map((card) => CARDS[card].pool))];
-  const first = Math.max(
-    route ? ROUTES[route].after + 1 : 0,
-    GAUNTLET.findIndex((stage) => stage.tier === tier),
-  );
   return (
     <section className="tl-form">
-      <div className="tl-view" style={backdrop(first)}>
+      <div className="tl-view" style={backdrop(tierFrom(tier))}>
         <span key={id} className={ready ? '' : 'is-shadow'}>
           <Figure id={id} flip />
         </span>
@@ -270,7 +266,7 @@ function Form({
         {known ? FORM_NAMES[id] : '？？？'}
         <small>
           {STAGE_NAMES[route && ROUTES[route].secret ? until : tier]}{' '}
-          {tier > 0 && fightsOf(partner, form)}
+          {tier > 0 && chaptersOf(partner, form)}
         </small>
       </h2>
       <How form={form} run={run} />
@@ -330,14 +326,13 @@ function How({ form: { id, tier, route }, run }: { form: FormDef; run: Session |
       </p>
     );
   const { goal, after, forms } = ROUTES[route];
-  if (id !== forms[0])
-    return <p>打到第 {GAUNTLET.findIndex((stage) => stage.tier === tier) + 1} 场就开放</p>;
-  if (!goal) return <p>打完第 {after + 1} 场就能选</p>;
+  if (id !== forms[0]) return <p>到了{CHAPTER_LABELS[tier - 1]}就开放</p>;
+  if (!goal) return <p>{after === 'fight' ? '打完第一场就能选' : '打败第一章的首领就能选'}</p>;
   return (
     <>
       <GoalBar id={route} done={run ? progress(run, route) : undefined} />
       <p className="is-hint">
-        {after ? `前 ${after + 1} ` : '第 1 '}场里，
+        {after === 'fight' ? '第一场' : '第一章'}里，
         {HINTS[goal.stat] ?? (
           <>
             带 <Icon name={GOAL_ICONS[goal.stat]} /> 的牌都算

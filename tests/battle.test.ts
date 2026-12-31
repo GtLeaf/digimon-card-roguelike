@@ -264,12 +264,12 @@ describe('灭世魔龙兽：灼烧引爆', () => {
     const b = setup([foe([])], ['detonate']);
     b.enemies[0].burn = 5;
     play(b, 0);
-    expect(b.enemies[0]).toMatchObject({ hp: 72, burn: 0 });
+    expect(b.enemies[0]).toMatchObject({ hp: 55, burn: 0 });
     const evolved = setup([foe([])], ['detonate']);
     evolved.enemies[0].burn = 5;
     evolve(evolved);
     play(evolved, 0);
-    expect(evolved.enemies[0]).toMatchObject({ hp: 70, burn: 5 });
+    expect(evolved.enemies[0]).toMatchObject({ hp: 62, burn: 5 });
   });
 
   it('余烬护甲按场上全部灼烧加护盾，每 3 层加 1，不足 3 层不算', () => {
@@ -336,8 +336,8 @@ describe('葛叶兽：推迟行动', () => {
       { at: 7, state: 'cancelled' },
     ]);
     end(b);
-    // 剩下的一次 9 伤害，缚咒的 2 护盾挡掉一部分。
-    expect(b.hp).toBe(73);
+    // 剩下的一次 9 伤害，缚咒的 3 护盾挡掉一些。
+    expect(b.hp).toBe(74);
   });
 
   it('每个敌人每回合最多推迟 3 格', () => {
@@ -357,11 +357,11 @@ describe('葛叶兽：推迟行动', () => {
     });
     evolve(b);
     play(b, 0);
-    // 缚咒 6，推迟 2 格各 3。
-    expect(b.enemies[0].hp).toBe(88);
+    // 缚咒 7，推迟 2 格各 2。
+    expect(b.enemies[0].hp).toBe(89);
     play(b, 1);
-    // 伏击 8 + 2 × 6。
-    expect(b.enemies[0].hp).toBe(68);
+    // 伏击 7 + 2 × 5。
+    expect(b.enemies[0].hp).toBe(72);
   });
 
   it('挑衅让行动提前，但不会早于指针的下一格', () => {
@@ -400,33 +400,30 @@ describe('敌人牌', () => {
     return b;
   };
 
-  it('开场就在手里，不占留牌名额；没用就一直留着，用过这一场不再有', () => {
+  it('放进牌组后和别的牌一样抽、留、弃；隐身和霸王拳每场只能用一次', () => {
     const b = startBattle({
       seed: 1,
-      deck: Array.from({ length: 12 }, () => 'claw'),
+      deck: Array.from({ length: 5 }, () => 'nibble'),
       enemies: [foe([])],
       hp: 80,
       maxHp: 80,
-      loot: 'nibble',
     });
-    const loot = () => b.hand.filter((card) => card.id === 'nibble');
-    expect(b.hand).toHaveLength(6);
-    expect(loot()).toHaveLength(1);
-    const keep = b.hand.filter((card) => card.id === 'claw').slice(0, 2);
-    expect(
-      end(
-        b,
-        keep.map((card) => card.uid),
-      ),
-    ).toBe(true);
-    // 留 2 张、抽 5 张，敌人牌另算。
-    expect(b.hand).toHaveLength(8);
-    expect(loot()).toHaveLength(1);
-    expect(applyAction(b, { type: 'play', uid: loot()[0].uid, target: 0 })).toBe(true);
-    expect(b.enemies[0].hp).toBe(85);
-    for (let round = 0; round < 6; round++) end(b);
-    expect(loot()).toHaveLength(0);
-    expect(b.exhausted.map((card) => card.id)).toEqual(['nibble']);
+    expect(b.hand.map((card) => card.id)).toEqual(Array(5).fill('nibble'));
+    applyAction(b, { type: 'play', uid: b.hand[0].uid, target: 0 });
+    expect(b.enemies[0].hp).toBe(88);
+    expect(b.discard.map((card) => card.id)).toEqual(['nibble']);
+    // 留 2 张，其余的弃掉重洗，又都抽回来。
+    end(
+      b,
+      b.hand.slice(0, 2).map((card) => card.uid),
+    );
+    expect(b.hand).toHaveLength(5);
+    expect(b.exhausted).toEqual([]);
+    for (const id of ['vanish', 'overlord']) {
+      const once = withLoot(id);
+      play(once, 0);
+      expect(once.exhausted.map((card) => card.id)).toEqual([id]);
+    }
   });
 
   it('只有在破绽时击败，才会掉下它的牌', () => {
@@ -598,12 +595,12 @@ describe('小妖兽的进化', () => {
     expect(currentForm(last)).toBe('phantomon');
   });
 
-  it('幻影兽每推迟一格得 1 噬能，斗牛士兽进化时直接得到', () => {
+  it('幻影兽每推迟一格得 2 噬能，斗牛士兽进化时直接得到', () => {
     const b = on('phantom', 2, ['shade'], [foe([hit(3, 5)])]);
     evolve(b);
     play(b, 0);
     // 进化面推迟两格。
-    expect(b.charge).toBe(2);
+    expect(b.charge).toBe(4);
     for (const [tier, charge] of [
       [2, 3],
       [3, 5],

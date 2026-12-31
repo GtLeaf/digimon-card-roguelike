@@ -74,8 +74,6 @@ export interface BattleSetup {
   route?: RouteId | null;
   tier?: number;
   bond?: number;
-  /** 随身带的敌人牌，开场就在手上。 */
-  loot?: string | null;
 }
 
 export function startBattle(setup: BattleSetup): Battle {
@@ -147,7 +145,6 @@ export function startBattle(setup: BattleSetup): Battle {
     b,
     setup.deck.map((id) => ({ uid: ++b.seq, id })),
   );
-  if (setup.loot) b.hand.push({ uid: ++b.seq, id: setup.loot });
   beginRound(b);
   return b;
 }
@@ -517,7 +514,7 @@ function spendCharge(b: Battle, most: number) {
 export const spendsForHits = (effect: Effect) =>
   !!(effect.spend && effect.damage && !effect.spendDamage && !effect.spendHeal);
 
-/** 敌人牌直接进手里；没有牌的敌人只被取消行动。 */
+/** 敌人牌直接进手里，这一场里和自己的牌一样用；没有牌的敌人只被取消行动。 */
 function stealFrom(b: Battle, e: Enemy) {
   cancelNext(b, e, '偷走');
   const loot = lootOf(e.def.id);
@@ -753,18 +750,14 @@ export function defaultKeep(b: Battle) {
     const guard = !!def.shield && def.kind === 'guard';
     return (guard === heavy ? 100 : 0) + (heavy ? (def.shield ?? 0) : def.time * 10);
   };
-  return b.hand
-    .filter((card) => !isLoot(card))
+  return [...b.hand]
     .sort((x, y) => value(y.id) - value(x.id))
     .slice(0, KEEP_LIMIT)
     .map((card) => card.uid);
 }
 
-/** 敌人牌另占一个位置：不会弃掉，也不占留牌的名额，用掉为止。 */
-export const isLoot = (card: Card) => cardDef(card.id).pool === 'loot';
-
 function nextRound(b: Battle, keep: number[]) {
-  const stays = (card: Card) => isLoot(card) || keep.includes(card.uid);
+  const stays = (card: Card) => keep.includes(card.uid);
   b.discard.push(...b.hand.filter((card) => !stays(card)));
   b.hand = b.hand.filter(stays);
   beginRound(b);

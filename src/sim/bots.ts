@@ -8,7 +8,6 @@ import {
   cloneBattle,
   defaultKeep,
   finishRound,
-  isLoot,
   KEEP_LIMIT,
   legalActions,
   patternAt,
@@ -112,8 +111,6 @@ export interface PlannerOptions {
 export const BOND_WEIGHT = 5;
 /** 每点噬能的估值：大约是它能换来的一段伤害。 */
 const CHARGE_WEIGHT = 4;
-/** 敌人牌每场只能用一次，收益低于这个值就先留着。 */
-const LOOT_WEIGHT = 8;
 /** 为了进化条件多做一次，愿意放弃多少收益。 */
 const AIM_WEIGHT = 9;
 
@@ -142,7 +139,6 @@ function evaluate(root: Battle, b: Battle, { bondWeight = BOND_WEIGHT, aim }: Pl
   }
   if (b.counter) score += 8;
   if (b.holdBlock) score += b.block * 0.8;
-  if (b.hand.some(isLoot)) score += LOOT_WEIGHT;
   score += b.charge * CHARGE_WEIGHT;
   const goal = aim && ROUTES[aim].goal;
   if (goal) {
@@ -254,9 +250,7 @@ const SERVES: Record<Goal['stat'], (def: CardDef) => boolean> = {
 /** 有意往某条路线打时，回合结束优先留下用得上的牌。 */
 function keepFor(b: Battle, aim: RouteId) {
   const { goal } = ROUTES[aim];
-  const wanted = b.hand.filter(
-    (card) => goal && !isLoot(card) && SERVES[goal.stat](cardDef(card.id)),
-  );
+  const wanted = b.hand.filter((card) => goal && SERVES[goal.stat](cardDef(card.id)));
   return [...new Set([...wanted.map((card) => card.uid), ...defaultKeep(b)])].slice(0, KEEP_LIMIT);
 }
 

@@ -940,6 +940,49 @@ def _() -> Art:
     return a
 
 
+@motif('spore')
+def _() -> Art:
+    a = Art()
+    a.solid(poly([(16, 26), (31, 26), (34, 43), (13, 43)]), ('#a98f6a', '#ecd9b4', '#fff6e0'), 2)
+    cap = disc(23.5, 21, 21, 17) & (YY < 27)
+    a.solid(cap, ('#4c3a86', '#8a6fc4', '#bba6ea'), 3)
+    for x, y, r in ((12, 18, 3.6), (24, 11, 4.4), (35, 19, 3.4)):
+        a.solid(disc(x, y, r), GOLD, 1)
+    for x in (19, 28):
+        a.fill(disc(x, 33, 1.7, 2.6), INK)
+    for x, y, r in ((5, 35, 3.4), (42, 33, 2.8), (40, 43, 2.4)):
+        a.solid(disc(x, y, r), ('#5a2a94', '#a45be0', '#ecd0ff'), 1)
+    return a
+
+
+@motif('chime')
+def _() -> Art:
+    a = Art()
+    for x in (9, 38):
+        a.solid(disc(x, 8, 6.5), GOLD, 2)
+    a.solid(disc(23.5, 26, 20), GOLD, 3)
+    a.solid(disc(23.5, 26, 14.5), PAPER, 1)
+    for i in range(12):
+        x, y = turned([(23.5, 14.5)], i * 30, (23.5, 26))[0]
+        a.fill(disc(x, y, 1.7 if i % 3 == 0 else 1), INK)
+    a.fill(line((23.5, 26), (23.5, 17), 2.6), INK)
+    a.fill(line((23.5, 26), (31, 29), 2.6), CRIMSON)
+    return a
+
+
+@motif('glare')
+def _() -> Art:
+    a = Art()
+    eye = disc(23, 36, 26, 25) & disc(23, 10, 26, 25)
+    a.solid(eye, ('#2a1430', '#5b2247', '#8d3450'), 2)
+    a.solid(disc(23, 23, 10.5), (CRIMSON, RED, ORANGE), 3)
+    a.fill(disc(23, 23, 2.6, 9), INK)
+    a.fill(disc(19, 18, 2.2), WHITE)
+    for x, y, tip in ((9, 11, (2, 3)), (23, 7, (23, -1)), (37, 11, (44, 3))):
+        a.solid(poly([(x - 4, y + 1), (x + 4, y + 1), tip]), (CRIMSON, RED, ORANGE), 1)
+    return a
+
+
 @motif('deathclaw')
 def _() -> Art:
     a = Art()

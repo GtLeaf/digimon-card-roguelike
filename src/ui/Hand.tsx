@@ -1,9 +1,8 @@
-// 手牌与敌人牌：点一下预览、再点一下打出；也可以按住往上拖，拖到敌人身上或时间轴的某一格松手。
+// 手牌：点一下预览、再点一下打出；也可以按住往上拖，拖到敌人身上或时间轴的某一格松手。
 import type { CSSProperties } from 'react';
 import { cardFace, ROUND_TICKS } from '../game/battle';
-import { cardDef, isUpgraded } from '../game/content';
 import type { Battle, Card as HandCard } from '../game/types';
-import { Card, LootArt, Pips } from './Card';
+import { Card } from './Card';
 import { Icon } from './icons';
 import { useDrag } from './useDrag';
 import type { DragHandlers } from './useDrag';
@@ -77,54 +76,5 @@ export function Hand({
       })}
       {!cards.length && <p>手牌已打完</p>}
     </section>
-  );
-}
-
-/** 带着的敌人牌：不占手牌，另放在进化和结束回合之间，每场用一次。 */
-export function LootSlot({
-  battle: b,
-  card: { uid, id },
-  evolved,
-  selected,
-  ready,
-  disabled,
-  ...drag
-}: DragHandlers & {
-  battle: Battle;
-  card: HandCard;
-  evolved: boolean;
-  selected: boolean;
-  /** 选中后现在能打出。 */
-  ready: boolean;
-  /** 已经用掉，或现在不能出牌。 */
-  disabled: boolean;
-}) {
-  const { offsetOf, bind } = useDrag(drag, disabled);
-  const def = cardDef(id);
-  const time = Math.max(0, cardFace(id, evolved).time - b.haste);
-  const used = !b.hand.some((card) => card.uid === uid);
-  const offset = offsetOf(uid);
-  return (
-    <span
-      data-uid={uid}
-      className={`tl-loot${selected ? ' is-selected' : ''}${offset ? ' is-dragging' : ''}`}
-      style={shifted(offset)}
-    >
-      <button
-        type="button"
-        className={`tl-card is-${def.kind} is-loot${selected ? ' is-selected' : ''}${used || b.cursor + time > ROUND_TICKS ? ' is-dim' : ''}`}
-        aria-label={`敌人牌 ${def.name}${used ? '，已用过' : ''}`}
-        aria-pressed={selected}
-        disabled={disabled}
-        {...bind(uid)}
-      >
-        <span className="tl-card-art">
-          <LootArt id={id} />
-          {!used && <Pips time={time} />}
-          {isUpgraded(id) && <Icon name="star" label="已升级" />}
-        </span>
-      </button>
-      {selected && ready && !used && !offset && <em className="tl-card-tag">打出</em>}
-    </span>
   );
 }

@@ -4,12 +4,19 @@ import {
   ABILITY_NAMES,
   CARDS,
   ENEMIES,
-  GAUNTLET,
   PARTNERS,
   poolCards,
   ROUTES,
   usersOf,
 } from '../game/content';
+import {
+  CHAPTER_LABELS,
+  CHAPTER_STOPS,
+  CHAPTERS,
+  FORKS_AT,
+  LAST_STOP,
+  tierFrom,
+} from '../game/journey';
 import { BOTS } from './bots';
 import { ALL_ROUTES, BUILDERS, CARD_VALUES, FORKS, simulateRun } from './run';
 import type { RunConfig, RunResult } from './run';
@@ -22,8 +29,13 @@ export {
   BUILDERS,
   CARDS,
   ENEMIES,
+  CHAPTER_LABELS,
+  CHAPTER_STOPS,
+  CHAPTERS,
   FORKS,
-  GAUNTLET,
+  FORKS_AT,
+  LAST_STOP,
+  tierFrom,
   PARTNERS,
   poolCards,
   ROUTES,

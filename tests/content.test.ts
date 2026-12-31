@@ -21,7 +21,6 @@ import {
   evolvedForm,
   FORM_NAMES,
   formsOf,
-  GAUNTLET,
   growsInto,
   lootOf,
   PARTNER_IDS,
@@ -32,6 +31,8 @@ import {
   routesFrom,
   usersOf,
 } from '../src/game/content';
+import { EVENTS, NEST } from '../src/game/events';
+import { CHAPTERS } from '../src/game/journey';
 import { newSession, sessionAct } from '../src/game/session';
 import art from '../src/game/card-art.json';
 import sprites from '../src/game/sprites.json';
@@ -149,12 +150,22 @@ describe('内容完整性', () => {
       }
   });
 
-  it('敌人牌各来自一种敌人，每场只能用一次；只有首领不掉牌', () => {
+  it('敌人牌各来自一种敌人，只有隐身和霸王拳每场用一次；后面几章的首领和精英没有牌', () => {
     const cards = Object.values(CARDS);
     const loot = cards.filter((card) => card.pool === 'loot');
-    expect(loot.every((card) => card.exhaust)).toBe(true);
-    const bosses = GAUNTLET.at(-1)!.encounters.flat();
-    const others = Object.keys(ENEMIES).filter((id) => !bosses.includes(id));
+    expect(loot.filter((card) => card.exhaust).map((card) => card.id)).toEqual([
+      'vanish',
+      'overlord',
+    ]);
+    const cardless = [
+      'leomon',
+      'skullgreymon',
+      'andromon',
+      'machinedramon',
+      'chaosdukemon',
+      'beelzebumon',
+    ];
+    const others = Object.keys(ENEMIES).filter((id) => !cardless.includes(id));
     expect(loot.map((card) => card.from).sort()).toEqual(others.sort());
     for (const card of loot) expect(lootOf(card.from!)).toBe(card.id);
     // 自己的牌上只画自己。
@@ -197,8 +208,10 @@ describe('内容完整性', () => {
       ...Object.values(ROUTES).flatMap((route) => route.forms),
     ];
     expect(Object.keys(FORM_NAMES).sort()).toEqual([...forms].sort());
-    // 小妖兽的恶魔兽和别西卜兽也是敌人，立绘只有一份。
-    const used = [...new Set([...forms, ...Object.keys(ENEMIES)])];
+    const figures = [...NEST, ...EVENTS].map(({ figure }) => figure);
+    // 事件里的东西由界面画，不算；几处共用同一只的，立绘只有一份。
+    const met = figures.filter((id) => id && !['computer', 'spring', 'bin'].includes(id));
+    const used = [...new Set([...forms, ...Object.keys(ENEMIES), ...met])];
     for (const id of used) expect(sprites).toHaveProperty(id);
     expect(filesIn('public/sprites')).toEqual(used.map((id) => `${id}-sheet.png`).sort());
   });
@@ -219,13 +232,9 @@ describe('内容完整性', () => {
     // 汉字算一个字宽，数字与字母算半个；360px 减去两边的空，正好放下 23 个 14px 的字。
     const widthOf = (text: string) =>
       [...text].reduce((total, char) => total + (char > '\u00ff' ? 1 : 0.5), 0);
-    const lines = Object.values(CARDS).flatMap(({ id, pool }) =>
-      (pool === 'loot' ? [id] : [id, `${id}+`]).flatMap((face) =>
-        [false, true].map((evolved) =>
-          pool === 'loot'
-            ? `${cardDef(face).name} ${effectText(cardFace(face, evolved))}`
-            : effectText(cardFace(face, evolved), cardDef(face).exhaust),
-        ),
+    const lines = Object.keys(CARDS).flatMap((id) =>
+      [id, `${id}+`].flatMap((face) =>
+        [false, true].map((evolved) => effectText(cardFace(face, evolved), cardDef(face).exhaust)),
       ),
     );
     for (const def of Object.values(ENEMIES)) {
@@ -335,9 +344,11 @@ describe('内容完整性', () => {
     expect(unused).toEqual(['THIRD_PARTY_NOTICES.txt']);
   });
 
-  it('关卡里的敌人都存在，行动都在时间轴内', () => {
-    for (const stage of GAUNTLET)
-      for (const id of stage.encounters.flat()) expect(ENEMIES).toHaveProperty(id);
+  it('三章里的敌人都存在、都用得上，行动都在时间轴内', () => {
+    const met = CHAPTERS.flatMap(({ opening, fights, elites, bosses }) =>
+      [opening, fights, elites, bosses].flat(2),
+    );
+    expect([...new Set(met)].sort()).toEqual(Object.keys(ENEMIES).sort());
     for (const enemy of Object.values(ENEMIES))
       for (const action of enemy.pattern.flat()) {
         expect(action.at).toBeGreaterThanOrEqual(action.chargeFrom ?? 1);
@@ -389,8 +400,8 @@ describe('卡面文字', () => {
     const b = battle!;
     b.enemies = b.enemies.slice(0, 1);
     b.enemies[0].burn = 5;
-    expect(summarize(CARDS.detonate)[0].text).toBe('3＋');
-    expect(summarize(CARDS.detonate, b)[0].text).toBe('28');
+    expect(summarize(CARDS.detonate)[0].text).toBe('5＋');
+    expect(summarize(CARDS.detonate, b)[0].text).toBe('45');
     b.counter = true;
     expect(summarize(CARDS.claw, b)[0].text).toBe('12');
   });

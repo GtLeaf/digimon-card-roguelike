@@ -1,15 +1,12 @@
-// 战斗之外的页面：标题、敌人牌、奖励、进化路线、营地、结算。
+// 战斗之外的页面：标题、奖励、进化路线、营地、结算。
 // 和战斗用同一套布局：上面是场景，下面是搭档配色的机身。数码兽也站在战斗时的位置，一样大。
 import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import {
   baseId,
-  cardDef,
   cardsFor,
-  ENEMIES,
   evolvedForm,
   FORM_NAMES,
-  GAUNTLET,
   nextRoutes,
   PARTNER_IDS,
   PARTNERS,
@@ -18,23 +15,25 @@ import {
   ROUTES,
   upgradable,
 } from '../game/content';
-import { campHeal, choices, gainOf, growth, openRoutes } from '../game/session';
+import { campHeal, choices, gainOf, growth, openRoutes, restHeal } from '../game/session';
 import type { Gain, Session } from '../game/session';
+import { CAMP, chapterAt, CHAPTERS } from '../game/journey';
 import type { PartnerId, RouteId } from '../game/types';
 import { Campfire } from './Campfire';
-import { Card, cardNames, CardText, DeckGrid, Head, Wearer } from './Card';
+import { Card, cardNames, CardText, Head, Wearer } from './Card';
 import { Perks } from './Evolution';
 import { GoalMeter, Goals } from './Goals';
 import { Icon } from './icons';
+import type { IconName } from './icons';
 import { Note } from './Note';
 import { OfflineStatus, UpdateNotice } from './OfflinePanel';
 import type { SaveData } from './save';
-import { Ally, backdrop, Foes } from './Scene';
-import { Sheet } from './Sheet';
+import { PickSheet } from './PickSheet';
+import { Ally, backdrop } from './Scene';
 import { playSound } from './sound';
 import { Figure, spriteSize, useScale } from './Sprite';
 import { TopBar } from './TopBar';
-import { cardsAt, fightsOf } from './view';
+import { cardsAt, chaptersOf } from './view';
 
 type OpenSheet = (sheet: 'menu' | 'deck' | 'evolution') => void;
 
@@ -58,17 +57,15 @@ const View = ({
   </header>
 );
 
-/** 两场战斗之间：搭档和下一场的敌人都站在战斗时的位置。 */
-function Ahead({
+/** 一站的事做完以后：只有搭档站在战斗时的位置，下一站去哪里还没定。 */
+function Rest({
   session: s,
-  index,
   gain = 0,
   onOpen,
   className,
   children,
 }: {
   session: Session;
-  index: number;
   /** 将要回复的生命。 */
   gain?: number;
   onOpen: OpenSheet;
@@ -78,24 +75,14 @@ function Ahead({
 }) {
   const scale = useScale();
   const form = formOf(s);
-  const foes = s.plan[index];
-  const names = foes.map((id) => ENEMIES[id].name).join('、');
-  const tall = Math.max(...[form, ...foes].map((id) => spriteSize(id, scale).height));
   return (
-    <View stage={index} className={className} style={{ minHeight: tall + 100 }}>
-      <TopBar index={index} onOpen={onOpen}>
-        <span className="tl-round" aria-label={`下一场：${names}`}>
-          下一场
-        </span>
-      </TopBar>
+    <View
+      stage={s.index}
+      className={className}
+      style={{ minHeight: spriteSize(form, scale).height + 100 }}
+    >
+      <TopBar onOpen={onOpen} />
       {children}
-      <Foes ids={foes}>
-        {foes.map((id, i) => (
-          <span key={i} className="tl-foe">
-            <Figure id={id} />
-          </span>
-        ))}
-      </Foes>
       <Ally
         form={form}
         hp={s.hp}
@@ -112,44 +99,6 @@ function Ahead({
         }
       />
     </View>
-  );
-}
-
-/** 从牌组里挑一张：要换牌或升级时才升起来，平时不占地方。 */
-function PickSheet({
-  title,
-  deck,
-  tag,
-  action,
-  show,
-  onPick,
-  onClose,
-}: {
-  title: string;
-  /** 能挑的牌。 */
-  deck: string[];
-  tag?: string;
-  /** 按钮上的字。 */
-  action: string;
-  /** 每张换成另一张来显示，例如升级后的样子。 */
-  show?: (id: string) => string;
-  onPick: (id: string) => void;
-  onClose: () => void;
-}) {
-  const [picked, setPicked] = useState<string | null>(null);
-  return (
-    <Sheet title={title} onClose={onClose}>
-      <Note>{picked && <CardText id={show ? show(picked) : picked} />}</Note>
-      <DeckGrid deck={deck} selected={picked} tag={tag} show={show} onPick={setPicked} />
-      <button
-        type="button"
-        className="tl-button is-main"
-        disabled={!picked}
-        onClick={() => picked && onPick(picked)}
-      >
-        {action}
-      </button>
-    </Sheet>
   );
 }
 
@@ -221,71 +170,9 @@ export function TitlePage({
   );
 }
 
-/** 敌人牌：只能带一张，现在带着的摆在旁边好比较。 */
-export function LootPage({
-  session: s,
-  onTake,
-  onOpen,
-}: {
-  session: Session;
-  /** null 表示都不要。 */
-  onTake: (id: string | null) => void;
-  onOpen: OpenSheet;
-}) {
-  const [picked, setPicked] = useState<string | null>(s.drops.length > 1 ? null : s.drops[0]);
-  const [look, setLook] = useState<string | null>(picked);
-  const upgrade = (id: string) => !!s.loot && baseId(id) === s.loot;
-  return (
-    <div className="tl-page">
-      <Ahead session={s} index={s.index + 1} onOpen={onOpen} />
-      <section className="tl-body">
-        {look ? (
-          <Note>
-            <CardText id={look} />
-          </Note>
-        ) : (
-          <Note tone="title">
-            带走一张敌人牌 <small>每场用一次</small>
-          </Note>
-        )}
-        <div className="tl-offers" role="group" aria-label="敌人牌">
-          {s.loot && <Card id={s.loot} size="l" dim tag="现有" onClick={() => setLook(s.loot)} />}
-          {s.drops.map((id) => (
-            <Card
-              key={id}
-              id={id}
-              size="l"
-              selected={id === picked}
-              dim={picked !== null && id !== picked}
-              tag={upgrade(id) ? '升级' : '掉落'}
-              onClick={() => {
-                setPicked(id);
-                setLook(id);
-              }}
-            />
-          ))}
-        </div>
-        <footer className="tl-bottom">
-          <button type="button" className="tl-button" onClick={() => onTake(null)}>
-            不要
-          </button>
-          <button
-            type="button"
-            className="tl-button is-main"
-            disabled={!picked}
-            onClick={() => onTake(picked)}
-          >
-            {picked && upgrade(picked) ? '升级' : s.loot ? '换上' : '带上'}
-          </button>
-        </footer>
-      </section>
-    </div>
-  );
-}
-
 /** 特殊牌会顶掉牌组里的底牌，按钮上写明是哪一张。 */
 const verbOf = ({ kind, from }: Gain) =>
-  kind === 'upgrade' ? '升级' : kind === 'grow' ? `换掉${cardNames([baseId(from!)])}` : '换入';
+  kind === 'upgrade' ? '升级' : kind === 'grow' ? `换掉${cardNames([baseId(from!)])}` : '加入';
 
 export function RewardPage({
   session: s,
@@ -293,23 +180,19 @@ export function RewardPage({
   onOpen,
 }: {
   session: Session;
-  /** id 为 null 表示跳过；新牌要用 replace 指定换掉哪一张。 */
-  onTake: (id: string | null, replace?: string) => void;
+  /** id 为 null 表示跳过。 */
+  onTake: (id: string | null) => void;
   onOpen: OpenSheet;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
-  /** 正在挑换掉哪一张。 */
-  const [swapping, setSwapping] = useState(false);
-  const total = GAUNTLET[s.index].picks;
   const gain = picked ? gainOf(s.deck, picked) : null;
-  const take = (id: string | null, old?: string) => {
+  const take = (id: string | null) => {
     setPicked(null);
-    setSwapping(false);
-    onTake(id, old);
+    onTake(id);
   };
   return (
     <div className="tl-page">
-      <Ahead session={s} index={s.index + 1} onOpen={onOpen} />
+      <Rest session={s} gain={restHeal(s)} onOpen={onOpen} />
       <section className="tl-body">
         {gain ? (
           <Note>
@@ -318,7 +201,7 @@ export function RewardPage({
         ) : (
           <Note tone="title">
             选一张牌
-            {total > 1 && <small>{`${total - s.picks + 1}/${total}`}</small>}
+            {s.total > 1 && <small>{`${s.total - s.picks + 1}/${s.total}`}</small>}
           </Note>
         )}
         <div className="tl-offers" role="group" aria-label="奖励">
@@ -342,22 +225,12 @@ export function RewardPage({
             type="button"
             className="tl-button is-main"
             disabled={!gain}
-            onClick={() => (gain!.from ? take(picked) : setSwapping(true))}
+            onClick={() => take(picked)}
           >
-            {gain ? verbOf(gain) : '换入'}
+            {gain ? verbOf(gain) : '加入'}
           </button>
         </footer>
       </section>
-      {swapping && picked && (
-        <PickSheet
-          title={`「${cardDef(picked).name}」换掉哪一张`}
-          deck={s.deck}
-          tag="换掉"
-          action="换掉"
-          onPick={(old) => take(picked, old)}
-          onClose={() => setSwapping(false)}
-        />
-      )}
     </div>
   );
 }
@@ -391,7 +264,7 @@ export function RoutePage({
   return (
     <div className="tl-page">
       <View stage={s.index + 1}>
-        <TopBar index={s.index + 1} onOpen={onOpen} />
+        <TopBar onOpen={onOpen} />
         <h1 className="tl-heading">选一条进化路线</h1>
         <div className="tl-paths" role="group" aria-label="进化路线">
           {routes.map((id) => (
@@ -433,7 +306,7 @@ export function RoutePage({
                     {!unknown(picked) && <Head id={form.id} size={32} />}
                     <span>
                       {i ? FORM_NAMES[form.id] : nameOf(picked)}
-                      <small>{fightsOf(s.partner, form)}</small>
+                      <small>{chaptersOf(s.partner, form)}</small>
                     </span>
                   </span>
                 ))}
@@ -491,53 +364,62 @@ export function CampPage({
   session: s,
   onRest,
   onTrain,
+  onRemove,
   onOpen,
 }: {
   session: Session;
   onRest: () => void;
   onTrain: (id: string) => void;
+  onRemove: (id: string) => void;
   onOpen: OpenSheet;
 }) {
-  const [training, setTraining] = useState(false);
+  const [choice, setChoice] = useState<keyof typeof CAMP>('rest');
+  const options: [id: keyof typeof CAMP, icon: IconName, name: string, more?: ReactNode][] = [
+    ['rest', 'tent', '休息'],
+    [
+      'train',
+      'train',
+      '特训',
+      <span>
+        <Icon name="star" label="升级一张牌" />
+        ＋1
+      </span>,
+    ],
+    [
+      'remove',
+      'deck',
+      '移除',
+      <span>
+        <Icon name="deck" label="拿掉一张牌" />
+        －1
+      </span>,
+    ],
+  ];
   return (
     <div className="tl-page">
-      <Ahead
-        session={s}
-        index={s.index}
-        gain={campHeal(s, training ? 'train' : 'rest')}
-        onOpen={onOpen}
-        className="is-night"
-      >
+      <Rest session={s} gain={campHeal(s, choice)} onOpen={onOpen} className="is-night">
         <Campfire size={72} />
-      </Ahead>
+      </Rest>
       <section className="tl-body">
-        <div className="tl-options" role="group" aria-label="营地">
-          <button
-            type="button"
-            className={`tl-option${training ? '' : ' is-selected'}`}
-            aria-pressed={!training}
-            onClick={() => setTraining(false)}
-          >
-            <Icon name="tent" size={24} />
-            <strong>休息</strong>
-            <small>
-              <Icon name="heart" label="生命" />＋{campHeal(s, 'rest')}
-            </small>
-          </button>
-          <button
-            type="button"
-            className={`tl-option${training ? ' is-selected' : ''}`}
-            aria-pressed={training}
-            onClick={() => setTraining(true)}
-          >
-            <Icon name="train" size={24} />
-            <strong>特训</strong>
-            <small>
-              <Icon name="heart" label="生命" />＋{campHeal(s, 'train')}
-              <Icon name="star" label="升级一张牌" />
-              ＋1
-            </small>
-          </button>
+        <div className="tl-options is-three" role="group" aria-label="营地">
+          {options.map(([id, icon, name, more]) => (
+            <button
+              key={id}
+              type="button"
+              className={`tl-option${choice === id ? ' is-selected' : ''}`}
+              aria-pressed={choice === id}
+              onClick={() => setChoice(id)}
+            >
+              <Icon name={icon} size={24} />
+              <strong>{name}</strong>
+              <small>
+                <span>
+                  <Icon name="heart" label="生命" />＋{campHeal(s, id)}
+                </span>
+                {more}
+              </small>
+            </button>
+          ))}
         </div>
         <footer className="tl-bottom">
           <button type="button" className="tl-button is-main" onClick={onRest}>
@@ -545,14 +427,24 @@ export function CampPage({
           </button>
         </footer>
       </section>
-      {training && (
+      {choice === 'train' && (
         <PickSheet
           title="升级哪一张"
           deck={s.deck.filter(upgradable)}
           show={(id) => `${id}+`}
           action="升级"
           onPick={onTrain}
-          onClose={() => setTraining(false)}
+          onClose={() => setChoice('rest')}
+        />
+      )}
+      {choice === 'remove' && (
+        <PickSheet
+          title="移除哪一张"
+          deck={s.deck}
+          tag="移除"
+          action="移除"
+          onPick={onRemove}
+          onClose={() => setChoice('rest')}
         />
       )}
     </div>
@@ -578,7 +470,7 @@ export function ResultPage({
       <View stage={s.index} className={won ? 'is-won' : 'is-lost'}>
         <UpdateNotice />
         <h1 className={`tl-outcome ${won ? 'is-won' : 'is-lost'}`}>
-          {won ? '通关' : `止步${s.records.at(-1)?.label ?? '途中'}`}
+          {won ? '通关' : `止步${CHAPTERS[chapterAt(s.index)].name}`}
         </h1>
         <div className="tl-stand">
           <Figure id={form} flip />
@@ -595,24 +487,29 @@ export function ResultPage({
               <th>对手</th>
               <th>失血</th>
               <th>回合</th>
-              <th>精准</th>
-              <th>破绽</th>
             </tr>
           </thead>
           <tbody>
-            {s.records.map((record, index) => (
-              <tr key={index} className={record.won ? '' : 'is-lost'}>
-                <td aria-label={record.label}>
-                  {record.enemies.map((id, i) => (
-                    <Head key={i} id={id} size={24} />
-                  ))}
-                </td>
-                <td>{record.hpLost}</td>
-                <td>{record.rounds}</td>
-                <td>{record.precise}</td>
-                <td>{record.breaks}</td>
-              </tr>
-            ))}
+            {CHAPTERS.map(({ name }, chapter) => {
+              const fights = s.records.filter(({ index }) => chapterAt(index) === chapter);
+              const sum = (of: (record: (typeof fights)[number]) => number) =>
+                fights.reduce((total, record) => total + of(record), 0);
+              return (
+                fights.length > 0 && (
+                  <tr key={name} className={fights.every(({ won }) => won) ? '' : 'is-lost'}>
+                    <td aria-label={name}>
+                      {fights
+                        .flatMap(({ enemies }) => enemies)
+                        .map((id, i) => (
+                          <Head key={i} id={id} size={24} />
+                        ))}
+                    </td>
+                    <td>{sum(({ hpLost }) => hpLost)}</td>
+                    <td>{sum(({ rounds }) => rounds)}</td>
+                  </tr>
+                )
+              );
+            })}
           </tbody>
         </table>
         <footer className="tl-bottom">

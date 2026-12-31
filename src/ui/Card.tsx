@@ -35,14 +35,20 @@ const SHEET = new URL(`${import.meta.env.BASE_URL}cards.webp`, document.baseURI)
 function Cut({ kind, id, scale }: { kind: keyof typeof art; id: string; scale?: number }) {
   const { w, h, top, cols, ids } = art[kind];
   const index = ids.indexOf(id);
+  const fit = kind === 'motif' && id === 'roar';
+  const x = -(index % cols) * w;
+  const y = -top - Math.floor(index / cols) * h;
   return (
     <i
-      className={`is-${kind}`}
+      className={`is-${kind}${fit ? ' is-fitted' : ''}`}
       style={{
-        width: w,
-        height: h,
+        width: fit ? 'var(--motif-size)' : w,
+        height: fit ? 'var(--motif-size)' : h,
         backgroundImage: `url("${SHEET}")`,
-        backgroundPosition: `${-(index % cols) * w}px ${-top - Math.floor(index / cols) * h}px`,
+        backgroundSize: fit ? `${cols * 100}% auto` : undefined,
+        backgroundPosition: fit
+          ? `calc(var(--motif-size) * ${x / w}) calc(var(--motif-size) * ${y / h})`
+          : `${x}px ${y}px`,
         ...(scale && { transform: `translateX(-50%) scale(${scale})` }),
       }}
     />
@@ -81,8 +87,6 @@ function CardArt({ id }: { id: string }) {
     </>
   );
 }
-/** 敌人牌在战斗中只露出敌人的脸，招式点开再看。 */
-export const LootArt = ({ id }: { id: string }) => <Cut kind="figure" id={cardDef(id).from!} />;
 
 /** 耗时：几格就画几块，和时间轴上占的格子是同一个样子；不耗时的牌画闪电。 */
 export function Pips({ time, label = `耗时 ${time}` }: { time: number; label?: string }) {

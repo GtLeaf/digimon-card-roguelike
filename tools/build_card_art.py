@@ -66,6 +66,14 @@ FORMS: dict[str, tuple[str, tuple[int, int] | None, tuple[int, int]]] = {
     'devimon': ('Devimon', (-1, 13), (0, -20)),
     'ogremon': ('Ogremon', (29, 19), (6, -14)),
     'beelzebumon': ('Beelzebumon', None, (0, -3)),
+    'mushmon': ('Mushmon', (-4, 0), (0, -17)),
+    'clockmon': ('Clockmon', (30, 0), (0, -6)),
+    'devidramon': ('Devidramon', (4, 14), (12, -19)),
+    'leomon': ('Leomon', None, (0, -4)),
+    'skullgreymon': ('SkullGreymon', None, (8, -14)),
+    'andromon': ('Andromon', None, (0, -4)),
+    'machinedramon': ('Machinedramon', None, (4, -8)),
+    'chaosdukemon': ('ChaosDukemon', None, (8, -16)),
 }
 #: 特殊牌从完全体起才有，画的是拿到它时的形态。
 EVOLVED = [

@@ -44,6 +44,7 @@
   pointer-events: auto;
 }
 .tl-tool {
+  position: relative;
   display: grid;
   place-items: center;
   width: 38px;
@@ -51,13 +52,16 @@
   background: rgb(23 19 33 / 0.55);
   color: #fff;
 }
-.tl-round {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+/* 牌组有几张。 */
+.tl-tool small {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  color: var(--go);
+  font-size: 12px;
+  line-height: 12px;
 }
-.tl-round,
+.tl-place,
 .tl-plate,
 .tl-pop,
 .tl-banner,
@@ -72,39 +76,6 @@
     1px -1px var(--ink),
     -1px -1px var(--ink);
 }
-/* 进度：一站一格，精英与首领有自己的标记。 */
-.tl-journey {
-  display: flex;
-  flex: 1;
-  gap: 8px;
-}
-.tl-journey i {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  background: #57506a;
-  color: #d9d3e6;
-}
-.tl-journey i + i::before {
-  position: absolute;
-  top: 5px;
-  right: 16px;
-  width: 4px;
-  height: 4px;
-  background: #57506a;
-  content: '';
-}
-.tl-journey .is-done {
-  background: #2f7d4c;
-  color: #fff;
-}
-.tl-journey .is-now {
-  background: var(--go);
-  color: var(--ink);
-}
-
 /* 敌人站在右边，脚踩在这一块的下沿；矮屏上往下站，头顶不碰到血条。血条都提到最上面一行。 */
 .tl-foes {
   --x: 72%;
@@ -1001,42 +972,6 @@
   to {
     filter: brightness(1.18);
   }
-}
-/* 敌人牌：另占一格，夹在进化与结束回合之间。 */
-.tl-loot {
-  position: relative;
-  flex: none;
-  width: 60px;
-  transition: transform 0.1s steps(3);
-}
-/* 又偷到一张时，两张并排，各窄一点。 */
-.tl-loot:has(+ .tl-loot),
-.tl-loot + .tl-loot {
-  width: 46px;
-}
-.tl-loot + .tl-loot {
-  margin-left: -8px;
-}
-.tl-loot .tl-card {
-  --cw: 100%;
-  --ch: 100%;
-  --art: 100%;
-  padding: 2px;
-  touch-action: none;
-}
-.tl-loot .tl-card-art > .is-figure {
-  right: calc(50% - 24px);
-}
-.tl-loot.is-selected {
-  z-index: 5;
-  transform: translateY(-6px);
-}
-.tl-loot.is-dragging {
-  z-index: 9;
-  transition: none;
-}
-.tl-loot .tl-card.is-dim {
-  filter: brightness(0.5) saturate(0.3);
 }
 .tl-end {
   background: linear-gradient(#e8e6ee calc(100% - 4px), #b9b4c9 calc(100% - 4px));

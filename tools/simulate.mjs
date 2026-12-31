@@ -1,7 +1,7 @@
 // 多种子对照模拟：自动打法走完整局，用来校准难度、检查卡牌强弱与卡组同质化。
-// 用法：npm run sim -- --suite routes|goals|loot|cards|grow|rules|decks [--count 300] [--offset 0] [--partner impmon] [--label 20261226]
-//   routes 各路线 × 各档打法的通关率；goals 进化条件好不好做、能不能引导；loot 每张敌人牌的强弱；
-//   cards  每张牌对通关率的提升；grow 特殊牌比它的底牌强多少；rules 换牌、升级、进化时机的对照；
+// 用法：npm run sim -- --suite routes|goals|cards|grow|rules|decks [--count 300] [--offset 0] [--partner impmon] [--label 20261226]
+//   routes 各路线 × 各档打法的通关率；goals 进化条件好不好做、能不能引导；
+//   cards  每张牌（包括敌人牌）对通关率的提升；grow 特殊牌比它的底牌强多少；rules 换牌、升级、进化时机的对照；
 //   decks  通关卡组里的特殊牌张数、集中程度与路线重合度。
 // 不带 --suite 时全跑。带 --label 时把结果写入 docs/reports/pools-<label>.{md,json}。
 import { build } from 'esbuild';
@@ -30,7 +30,7 @@ async function main() {
   const count = Number(arg('--count', '300'));
   const offset = Number(arg('--offset', '0'));
   const label = arg('--label', '');
-  const suites = arg('--suite', 'routes,goals,loot,cards,grow,rules,decks').split(',');
+  const suites = arg('--suite', 'routes,goals,cards,grow,rules,decks').split(',');
   if (!Number.isInteger(count) || count < 1 || !Number.isInteger(offset) || offset < 0)
     throw Error('Invalid arguments');
   if (label && !/^[a-z0-9-]+$/.test(label)) throw Error('Invalid label');
@@ -104,6 +104,11 @@ async function main() {
     ];
     const report = { count, offset, rules };
 
+    const kinds = { fight: '战斗', elite: '精英', boss: '首领' };
+    const places = sim.CHAPTER_LABELS.flatMap((label, chapter) =>
+      Object.entries(kinds).map(([kind, name]) => ({ chapter, kind, name: `${label}${name}` })),
+    );
+
     if (suites.includes('routes')) {
       const bots = arg('--bots', 'casual,pair,lapse,planner').split(',');
       const builder = arg('--builder', 'smart');
@@ -124,26 +129,30 @@ async function main() {
             `| ${name} | ${bots.map((_, j) => pct(winRate(results[i * bots.length + j]))).join(' | ')} |`,
         ),
         '',
-        `「${names.at(-1)}」在各场战斗的过关率、失血与回合数（只统计获胜场次）：`,
+        `「${names.at(-1)}」在每章各种战斗的过关率、失血与回合数（只统计获胜场次）：`,
         '',
-        `| 路线 | ${sim.GAUNTLET.map((stage) => stage.label).join(' | ')} |`,
-        `| --- |${sim.GAUNTLET.map(() => ' --- |').join('')}`,
+        `| 路线 | ${places.map(({ name }) => name).join(' | ')} |`,
+        `| --- |${places.map(() => ' --- |').join('')}`,
         ...routes.map(({ name }, i) => {
           const runs = results[i * bots.length + bots.length - 1];
-          const cells = sim.GAUNTLET.map((_, stage) => {
-            const reached = runs.flatMap((r) => r.battles[stage] ?? []);
+          const cells = places.map(({ chapter, kind }) => {
+            const reached = runs.flatMap((r) =>
+              r.battles.filter((b) => b.kind === kind && Math.floor(b.index / sim.CHAPTER_STOPS) === chapter),
+            );
             const won = reached.filter((battle) => battle.won);
             return `${pct(won.length / Math.max(1, reached.length))}，－${num(mean(won.map((b) => b.hpLost)))}，${num(mean(won.map((b) => b.rounds)))} 回合`;
           });
           return `| ${name} | ${cells.join(' | ')} |`;
         }),
         '',
-        '每场战斗平均触发的机制（同上，第三战起）：',
+        '每场战斗平均触发的机制（同上，第二章起）：',
         '',
         '| 路线 | 精准防御 | 破绽 | 取消行动 | 推迟格数 | 触发符印 | 灼烧伤害占比 | 用掉噬能 | 进化 |',
         '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
         ...routes.map(({ name }, i) => {
-          const battles = results[i * bots.length + bots.length - 1].flatMap((r) => r.battles.slice(2));
+          const battles = results[i * bots.length + bots.length - 1].flatMap((r) =>
+            r.battles.filter((b) => b.index >= sim.CHAPTER_STOPS),
+          );
           const avg = (key) => num(mean(battles.map((b) => b[key])));
           const burned = mean(battles.map((b) => b.burned)) / mean(battles.map((b) => b.damageDealt));
           return `| ${name} | ${avg('precise')} | ${avg('breaks')} | ${avg('cancelled')} | ${avg('delayed')} | ${avg('seals')} | ${pct(burned)} | ${avg('spent')} | ${avg('evolutions')} |`;
@@ -154,11 +163,12 @@ async function main() {
         ...config,
         winRate: winRate(results[i]),
         cleared: mean(results[i].map((r) => r.cleared)),
+        rounds: mean(results[i].filter((r) => r.won).map((r) => r.battles.reduce((n, b) => n + b.rounds, 0))),
       }));
     }
 
     if (suites.includes('goals')) {
-      // 只看走到岔口之前的那几场，之后用哪条路线、怎么拿牌都不影响结果。
+      // 只看走到岔口之前的那几站，之后用哪条路线、怎么拿牌都不影响结果。
       const pairs = sim.FORKS.filter(({ partner }) => !only || partner === only).flatMap((fork) => [null, ...fork.routes].map((aim) => ({ ...fork, aim })));
       const whole = (fork) =>
         sim.ALL_ROUTES.find(
@@ -185,8 +195,8 @@ async function main() {
         '| 岔口 | 打法 | 各路线 | 不止一条 | 之前失血 |',
         '| --- | --- | --- | --- | --- |',
         ...pairs.map(({ partner, path, routes, aim }, i) => {
-          const fights = sim.ROUTES[routes[0]].after + 1;
-          const lost = mean(results[i].map((r) => r.battles.slice(0, fights).reduce((n, b) => n + b.hpLost, 0)));
+          const until = sim.FORKS_AT[sim.ROUTES[routes[0]].after];
+          const lost = mean(results[i].map((r) => r.battles.filter((b) => b.index <= until).reduce((n, b) => n + b.hpLost, 0)));
           const many = mean(met(i).map((r) => +(r.open[path.length].length > 1)));
           const where = [sim.PARTNERS[partner].name, ...path.map(nameOf)].join('→');
           return `| ${where} | ${aim ? `→ ${nameOf(aim)}` : '随意'} | ${routes.map((id) => `${nameOf(id)} ${pct(open(i, id))}`).join('，')} | ${pct(many)} | ${num(lost)} |`;
@@ -199,55 +209,6 @@ async function main() {
         aim,
         open: Object.fromEntries(routes.map((id) => [id, open(i, id)])),
       }));
-    }
-
-    if (suites.includes('loot')) {
-      // 每张都从最早能掉到它的下一场带起；另量一遍只在首领战带着，精英的牌本来就只赶得上这一场。
-      const bot = arg('--bot', 'pair');
-      const boss = sim.GAUNTLET.length - 1;
-      const first = (id) =>
-        1 + sim.GAUNTLET.findIndex((stage) => stage.encounters.flat().includes(sim.CARDS[id].from));
-      const cards = sim.poolCards('loot');
-      const groups = [
-        { loot: null },
-        ...cards.map((loot) => ({ loot, lootFrom: first(loot) })),
-        ...cards.filter((id) => first(id) < boss).map((loot) => ({ loot, lootFrom: boss })),
-      ];
-      const results = await run(
-        groups.flatMap((group) =>
-          routes.map((entry) => ({ ...entry, bot, builder: 'smart', ...group })),
-        ),
-      );
-      const width = routes.length;
-      const rates = groups.map((_, i) =>
-        Array.from({ length: width }, (_, j) => winRate(results[i * width + j])),
-      );
-      const lift = (i) => mean(rates[i]) - mean(rates[0]);
-      const signed = (value) => `${value >= 0 ? '＋' : '－'}${Math.abs(value * 100).toFixed(1)}`;
-      const table = cards.map((id, i) => ({
-        id,
-        from: first(id),
-        rates: rates[i + 1],
-        lift: lift(i + 1),
-        bossLift: lift(
-          groups.findIndex((group) => group.loot === id && group.lootFrom === boss),
-        ),
-      }));
-      lines.push(
-        '## 敌人牌',
-        '',
-        `「${sim.BOTS.find((entry) => entry.id === bot).name}」打法，从最早能掉到它的下一场起一直带着同一张；最后一列是只在首领战带着：`,
-        '',
-        `| 敌人牌 | 起 | ${routes.map(({ name }) => name).join(' | ')} | 提升 | 只在首领战 |`,
-        `| --- | --- |${routes.map(() => ' --- |').join('')} --- | --- |`,
-        `| 不带 | | ${rates[0].map(pct).join(' | ')} | | |`,
-        ...table.map(
-          (row) =>
-            `| ${sim.CARDS[row.id].name}（${sim.ENEMIES[sim.CARDS[row.id].from].name}） | ${sim.GAUNTLET[row.from].label} | ${row.rates.map(pct).join(' | ')} | ${signed(row.lift)} | ${signed(row.bossLift)} |`,
-        ),
-        '',
-      );
-      report.loot = table;
     }
 
     if (suites.includes('cards')) {
@@ -265,7 +226,7 @@ async function main() {
             for (const id of choice.offers) {
               // 同一池能力牌在不同路线手里不一样强，分开量；选路线之前抽到的也算在后来的路线头上。
               const group =
-                sim.CARDS[id].pool === 'common' ? '通用' : routes[i].name;
+                { common: '通用', loot: '敌人牌' }[sim.CARDS[id].pool] ?? routes[i].name;
               const key = `${group}:${id}`;
               const entry = table.get(key) ?? { id, group, taken: [], left: [] };
               // 跳过和拿别的牌都算「没拿」。
@@ -303,7 +264,7 @@ async function main() {
     }
 
     if (suites.includes('grow')) {
-      // 都不拿牌，只在特殊牌开放的那一场起换进一张：底牌、特殊牌各跑一遍，差值就是长成的好处。
+      // 都不拿牌，从特殊牌开放的那一章起换进一张：底牌、特殊牌各跑一遍，差值就是长成的好处。
       const chosen = arg('--only', '').split(',').filter(Boolean);
       const pairs = routes.flatMap((entry) =>
         // 只看主要能力：另一种能力的牌要先有配得上的牌才会给，单独带一张量不出来。
@@ -322,7 +283,7 @@ async function main() {
             builder: 'skip',
             plant: {
               id: card,
-              from: sim.GAUNTLET.findIndex((stage) => stage.tier >= sim.CARDS[id].stage),
+              from: sim.tierFrom(sim.CARDS[id].stage),
             },
           })),
         ),
@@ -337,7 +298,7 @@ async function main() {
       lines.push(
         '## 特殊牌与底牌',
         '',
-        `「${sim.BOTS.find((entry) => entry.id === bot).name}」打法、从不拿牌，从特殊牌开放的那一场起多带一张底牌或特殊牌：`,
+        `「${sim.BOTS.find((entry) => entry.id === bot).name}」打法、从不拿牌，从特殊牌开放的那一章起多带一张底牌或特殊牌：`,
         '',
         '| 路线 | 底牌 → 特殊牌 | 带底牌 | 带特殊牌 | 差 |',
         '| --- | --- | --- | --- | --- |',
@@ -355,7 +316,9 @@ async function main() {
         ['从不拿牌', { bot: 'planner', builder: 'skip' }],
         ['随机拿牌', { bot: 'planner', builder: 'random' }],
         ['按价值拿牌（基准）', { bot: 'planner', builder: 'smart' }],
+        ['营地只休息', { bot: 'planner', builder: 'rest' }],
         ['营地选特训', { bot: 'planner', builder: 'forge' }],
+        ['来者不拒，营地只休息', { bot: 'planner', builder: 'greedy' }],
         ['够羁绊就进化', { bot: 'evolveAsap', builder: 'smart' }],
         ['从不进化', { bot: 'evolveNever', builder: 'smart' }],
         ['羁绊估值 3', { bot: 'bond3', builder: 'smart' }],
@@ -392,11 +355,12 @@ async function main() {
       );
       const shared = (x, y) => {
         const left = [...y];
+        const size = Math.min(x.length, y.length);
         return x.filter((id) => {
           const at = left.indexOf(id);
           if (at >= 0) left.splice(at, 1);
           return at >= 0;
-        }).length;
+        }).length / size;
       };
       /** 抽样两两比较，返回平均相同张数。 */
       const overlap = (a, b, same) => {
@@ -408,10 +372,10 @@ async function main() {
       lines.push(
         '## 通关卡组',
         '',
-        '平均每套有几张特殊牌，以及出现最多的非起始、非核心牌：',
+        '平均每套有几张牌、其中几张特殊牌和敌人牌，以及出现最多的非起始、非核心牌：',
         '',
-        '| 路线 | 通关局数 | 特殊牌 | 出现率前五 |',
-        '| --- | --- | --- | --- |',
+        '| 路线 | 通关局数 | 张数 | 特殊牌 | 敌人牌 | 出现率前五 |',
+        '| --- | --- | --- | --- | --- | --- |',
         ...routes.map(({ route, name }, i) => {
           const seen = new Map();
           for (const deck of wins[i])
@@ -420,16 +384,19 @@ async function main() {
                 seen.set(id, (seen.get(id) ?? 0) + 1);
           const top = [...seen].sort((x, y) => y[1] - x[1]).slice(0, 5);
           const grown = mean(wins[i].map((deck) => deck.filter((id) => sim.CARDS[id].base).length));
-          return `| ${name} | ${wins[i].length} | ${num(grown)} | ${top.map(([id, n]) => `${sim.CARDS[id].name} ${pct(n / wins[i].length)}`).join('，')} |`;
+          const looted = mean(
+            wins[i].map((deck) => deck.filter((id) => sim.CARDS[id].pool === 'loot').length),
+          );
+          return `| ${name} | ${wins[i].length} | ${num(mean(wins[i].map((deck) => deck.length)))} | ${num(grown)} | ${num(looted)} | ${top.map(([id, n]) => `${sim.CARDS[id].name} ${pct(n / wins[i].length)}`).join('，')} |`;
         }),
         '',
-        '任取两套通关卡组，12 张里平均相同的张数：',
+        '任取两套通关卡组，相同的牌占较小那套的几成：',
         '',
         `| | ${routes.map(({ name }) => name).join(' | ')} |`,
         `| --- |${routes.map(() => ' --- |').join('')}`,
         ...routes.map(
           ({ name }, i) =>
-            `| ${name} | ${routes.map((_, j) => num(overlap(wins[i], wins[j], i === j))).join(' | ')} |`,
+            `| ${name} | ${routes.map((_, j) => pct(overlap(wins[i], wins[j], i === j))).join(' | ')} |`,
         ),
         '',
       );

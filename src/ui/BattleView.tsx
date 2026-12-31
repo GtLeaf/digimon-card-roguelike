@@ -9,7 +9,6 @@ import {
   evolveCost,
   HAND_SIZE,
   hasEvolution,
-  isLoot,
   KEEP_LIMIT,
   patternAt,
   sealsFrom,
@@ -19,7 +18,7 @@ import type { Action, Battle, BattleStats } from '../game/types';
 import { Card } from './Card';
 import { mainCue, pitchOf } from './cues';
 import { GoalPop } from './Goals';
-import { Hand, LootSlot } from './Hand';
+import { Hand } from './Hand';
 import { Icon } from './icons';
 import { Note } from './Note';
 import { actionIcon, Rail } from './Rail';
@@ -40,7 +39,6 @@ import {
   describeEnemyAction,
   describeSelection,
   keptCards,
-  ownHand,
   previewAction,
   toAction,
 } from './view';
@@ -281,23 +279,20 @@ export function BattleView({
   };
   const endTurn = () => {
     // 手牌多于能留的张数时，先让玩家看清留下哪几张；连点两次就按默认的留。
-    if (!keeping && ownHand(b).length > KEEP_LIMIT) {
+    if (!keeping && b.hand.length > KEEP_LIMIT) {
       clear();
       setKeeping(true);
       return;
     }
     clear();
     playSound('endTurn');
-    if (ownHand(b).length > kept.length) playSound('discard');
+    if (b.hand.length > kept.length) playSound('discard');
     onAction(end);
   };
 
-  const own = ownHand(b);
-  const hand = ending ? own.filter((c) => replay!.before.hand.some((h) => h.uid === c.uid)) : own;
-  // 敌人牌用掉以后仍留在原位变暗，下一场再亮起来。
-  const carried = b.hand.filter(isLoot);
-  // 偷来的也放在这里：和带来的那张并排，用掉一张就只剩另一张。
-  const loots = carried.length ? carried : b.exhausted.filter(isLoot).slice(-1);
+  const hand = ending
+    ? b.hand.filter((c) => replay!.before.hand.some((h) => h.uid === c.uid))
+    : b.hand;
   const looked = inspect ? b.enemies[inspect.enemy] : null;
   const lookedAction =
     looked && inspect?.action !== undefined ? looked.actions[inspect.action] : null;
@@ -315,9 +310,7 @@ export function BattleView({
   else if (choice)
     note = (
       <Note>
-        {(evolving ||
-          selection?.kind !== 'card' ||
-          loots.some((card) => card.uid === selection.uid)) && <strong>{choice.title}</strong>}
+        {evolving && <strong>{choice.title}</strong>}
         {choice.text}
       </Note>
     );
@@ -455,19 +448,6 @@ export function BattleView({
               ))}
             </span>
           </button>
-          {loots.map((loot) => (
-            <LootSlot
-              key={loot.uid}
-              battle={b}
-              card={loot}
-              evolved={showEvolved}
-              selected={selection?.kind === 'card' && selection.uid === loot.uid}
-              ready={!!action}
-              disabled={keeping || over || !b.hand.includes(loot)}
-              onTap={(uid) => select({ kind: 'card', uid })}
-              {...drag}
-            />
-          ))}
           <button
             type="button"
             className={`tl-end${tip?.at === 'end' ? ' is-tip' : ''}`}

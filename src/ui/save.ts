@@ -1,13 +1,15 @@
 // 本地存档：进行中的一局、上次选的搭档、历史战绩与见过的牌。
 // 旧版（v0.3 及以前）的存档键是 digimon-journey-v1，规则完全不同，这里不读取也不删除。
-import { baseId, CARDS, FORM_NAMES, PARTNERS, poolCards, ROUTES } from '../game/content';
-import { unlockedForms } from '../game/session';
+import { baseId, CARDS, ENEMIES, FORM_NAMES, PARTNERS, poolCards, ROUTES } from '../game/content';
+import { isEvent } from '../game/events';
+import { LAST_STOP } from '../game/journey';
+import { stopOf, unlockedForms } from '../game/session';
 import type { Session } from '../game/session';
 import type { PartnerId, RouteId } from '../game/types';
 
 const SAVE_KEY = 'digimon-journey-v2';
 /** 存档结构或卡牌、敌人编号变动时递增；旧结构的进行中对局会被放弃，战绩保留。 */
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 4;
 
 export interface SaveData {
   session: Session | null;
@@ -21,13 +23,23 @@ export interface SaveData {
   seen: string[];
   /** 开放过的形态，进化图上亮着；隐藏路线的在里面才画出来。 */
   found: string[];
+  /** 见过的首领，地图上不再只是影子。 */
+  bosses: string[];
 }
 
 /** 这一局开放的形态也记下来。 */
 export const find = (found: string[], s: Session) => [...new Set([...found, ...unlockedForms(s)])];
-/** 进过牌组、奖励里给过、敌人掉过的，都算见过。 */
+/** 走到首领面前，就算见过它。 */
+export const face = (bosses: string[], s: Session) =>
+  stopOf(s).kind === 'boss' ? [...new Set([...bosses, ...stopOf(s).foes])] : bosses;
+/** 进过牌组、奖励里给过、敌人掉过、别人拿出来换的，都算见过。 */
 export const meet = (seen: string[], s: Session) => [
-  ...new Set([...seen, ...[...s.deck, ...s.offers, ...s.drops, s.loot ?? s.deck[0]].map(baseId)]),
+  ...new Set([
+    ...seen,
+    ...[...s.deck, ...s.offers, ...s.drops, s.event?.gift]
+      .filter((id) => !!id)
+      .map((id) => baseId(id!)),
+  ]),
 ];
 
 const count = (value: unknown) =>
@@ -50,37 +62,21 @@ function validSession(value: unknown): value is Session {
     validPartner(s.partner) &&
     [s.route, ...(s.path ?? [])].every((id) => id == null || validRoute(id)) &&
     Number.isInteger(s.index) &&
+    s.index! >= 0 &&
+    s.index! <= LAST_STOP &&
     Array.isArray(s.deck) &&
     s.deck.every(validCard) &&
-    [s.loot, ...(s.drops ?? [])].every((id) => id == null || validCard(id)) &&
-    Array.isArray(s.plan) &&
+    Array.isArray(s.drops) &&
+    s.drops.every(validCard) &&
+    Array.isArray(s.map) &&
+    s.map.length === LAST_STOP + 1 &&
+    s.map.flat().every(({ foes }) => foes.every((id) => Object.hasOwn(ENEMIES, id))) &&
+    !!s.map[s.index!][s.col!] &&
+    (s.phase !== 'event' || isEvent(s.event?.id)) &&
     Array.isArray(s.offers) &&
     Array.isArray(s.records) &&
     (s.phase !== 'battle' || (typeof s.battle === 'object' && s.battle !== null))
   );
-}
-
-/**
- * 旧版本的对局少几项，补上空的接着打：v0.7.0 没有敌人牌和进化条件的计数，v0.10.0 没有噬能和走过的路线。
- * 打完的几场没数过，保持原样。
- */
-function complete(s: Session): Session {
-  return {
-    ...s,
-    loot: s.loot ?? null,
-    drops: s.drops ?? [],
-    path: s.path ?? (s.route ? [s.route] : []),
-    battle: s.battle && {
-      ...s.battle,
-      dodge: s.battle.dodge ?? 0,
-      charge: s.battle.charge ?? 0,
-      drops: s.battle.drops ?? [],
-      stats: {
-        ...{ burnCards: 0, sealCards: 0, delayCards: 0, spent: 0, rushBond: 0 },
-        ...s.battle.stats,
-      },
-    },
-  };
 }
 
 export function loadSave(): SaveData {
@@ -91,17 +87,20 @@ export function loadSave(): SaveData {
     wins: 0,
     seen: poolCards('starter'),
     found: [],
+    bosses: [],
   };
   try {
-    // v0.9.0 妖狐兽的起始攻击牌「狐叶楔」并进了利爪。
-    const raw = localStorage.getItem(SAVE_KEY)?.replace(/"leaf(\+?)"/g, '"claw$1"');
+    const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return empty;
     const data = JSON.parse(raw) as Partial<SaveData> & { version?: number };
     const session =
-      data.version === SAVE_VERSION && validSession(data.session) ? complete(data.session) : null;
+      data.version === SAVE_VERSION && validSession(data.session) ? data.session : null;
     const known = Array.isArray(data.seen) ? data.seen.filter(validCard) : [];
     const seen = [...new Set([...empty.seen, ...known])];
     const found = Array.isArray(data.found) ? data.found.filter(validForm) : [];
+    const bosses = Array.isArray(data.bosses)
+      ? data.bosses.filter((id) => typeof id === 'string' && Object.hasOwn(ENEMIES, id))
+      : [];
     return {
       session,
       partner: validPartner(data.partner) ? data.partner : empty.partner,
@@ -109,6 +108,7 @@ export function loadSave(): SaveData {
       wins: count(data.wins),
       seen: session ? meet(seen, session) : seen,
       found: session ? find(found, session) : found,
+      bosses,
     };
   } catch {
     return empty;

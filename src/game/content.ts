@@ -1,5 +1,5 @@
-// 游戏内容的总目录：把卡牌、搭档、敌人合到一起，再写查询用的函数和关卡。
-// 每种能力的牌在 cards/ 里各一个文件，每位搭档在 partners/ 里各一个文件，敌人在 enemies.ts。
+// 游戏内容的总目录：把卡牌、搭档、敌人合到一起，再写查询用的函数。
+// 每种能力的牌在 cards/ 里各一个文件，每位搭档在 partners/ 里各一个文件，敌人在 enemies.ts，路上有哪些站在 journey.ts。
 // 一张牌怎么得到只看三个字段：pool 是谁能抽，stage 是哪个阶段开放，base 是由哪张牌长成。
 // 每种能力先写两张核心牌，再按阶段排，特殊牌在同阶段的最后。
 // 数值由 npm run sim 的多种子对照校准，改动后请重跑并更新 docs/reports。
@@ -97,6 +97,7 @@ export const PARTNERS = Object.fromEntries(
   files.map(({ partner }) => [partner.id, partner]),
 ) as Record<PartnerId, PartnerDef>;
 export const PARTNER_IDS = Object.keys(PARTNERS) as PartnerId[];
+/** 开局几张牌。 */
 export const DECK_SIZE = 12;
 export const ROUTES = Object.fromEntries(
   files.flatMap(({ routes }) => routes.map((route) => [route.id, route])),
@@ -195,93 +196,3 @@ export const usersOf = (id: string) =>
   );
 
 export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(enemies.map((e) => [e.id, e]));
-
-export interface Stage {
-  label: string;
-  /** 候选阵容，按局内随机数抽取其一。 */
-  encounters: string[][];
-  /** 本场可进化到的阶段。 */
-  tier: number;
-  /** 胜利后抽几次奖励，每次三张里选一张。 */
-  picks: number;
-  /** 敌人生命与伤害的倍率，让同一种敌人在后面的战斗里更强。 */
-  hp: number;
-  damage: number;
-  /** 战前经过营地：休息与特训各回复多少比例的最大生命，特训另外升级一张牌。 */
-  camp?: { rest: number; train: number };
-}
-/** 按关卡倍率调整后的敌人。 */
-export function stageEnemy(id: string, stage: Stage): EnemyDef {
-  const def = ENEMIES[id];
-  return {
-    ...def,
-    hp: Math.round(def.hp * stage.hp),
-    pattern: def.pattern.map((actions) =>
-      actions.map((a) => (a.damage ? { ...a, damage: Math.round(a.damage * stage.damage) } : a)),
-    ),
-  };
-}
-/** 黄昏街区。第二场后选定进化路线，第五场后在营地休整，再打首领。 */
-export const GAUNTLET: Stage[] = [
-  {
-    label: '第一战',
-    encounters: [['goblimon'], ['bakemon'], ['monodramon']],
-    tier: 1,
-    picks: 1,
-    hp: 1.15,
-    damage: 1.25,
-  },
-  {
-    label: '第二战',
-    encounters: [
-      ['goblimon', 'kuramon'],
-      ['hagurumon', 'kuramon'],
-      ['monodramon', 'kuramon'],
-    ],
-    tier: 1,
-    picks: 1,
-    hp: 1.15,
-    damage: 1.15,
-  },
-  {
-    label: '第三战',
-    encounters: [
-      ['knightmon', 'kuramon'],
-      ['bakemon', 'hagurumon'],
-      ['dokugumon', 'kuramon'],
-    ],
-    tier: 2,
-    picks: 2,
-    hp: 1.55,
-    damage: 1.5,
-  },
-  {
-    label: '第四战',
-    encounters: [
-      ['knightmon', 'goblimon'],
-      ['monodramon', 'bakemon'],
-      ['dokugumon', 'hagurumon'],
-    ],
-    tier: 2,
-    picks: 2,
-    hp: 1.7,
-    damage: 1.6,
-  },
-  {
-    label: '精英',
-    encounters: [['devimon'], ['ogremon']],
-    tier: 3,
-    picks: 2,
-    hp: 1,
-    damage: 1.1,
-  },
-  {
-    label: '首领',
-    encounters: [['beelzebumon']],
-    tier: 3,
-    picks: 0,
-    hp: 1.1,
-    damage: 1.1,
-    camp: { rest: 0.4, train: 0.3 },
-  },
-];

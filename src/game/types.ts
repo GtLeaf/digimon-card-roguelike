@@ -262,8 +262,8 @@ export interface RouteDef {
   /** 依次的形态，第一个在 tier 阶段用上，之后每个阶段换下一个。 */
   forms: string[];
   tier: number;
-  /** 打完第几场（从 0 数）之后选。 */
-  after: number;
+  /** 什么时候选：打完第一场，或者打败第一章的首领。 */
+  after: 'fight' | 'boss';
   tag: string;
   /** 没有条件的随时能选。 */
   goal?: Goal;

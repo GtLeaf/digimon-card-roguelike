@@ -1,37 +1,41 @@
 // 游戏根组件：按当前阶段切换页面，并管理存档与菜单、牌组、玩法、设置等弹层。
 import { Component, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { cloneBattle, isLoot } from './game/battle';
-import { isUpgraded, ROUTES } from './game/content';
+import { cloneBattle } from './game/battle';
+import { ROUTES } from './game/content';
 import {
+  campRemove,
   campRest,
   campTrain,
+  chooseEvent,
   chooseRoute,
   gainOf,
+  leaveEvent,
   newSession,
   sessionAct,
-  takeLoot,
   takeReward,
+  travel,
 } from './game/session';
 import type { Session } from './game/session';
 import type { Action } from './game/types';
 import { BattleView } from './ui/BattleView';
-import { Card, CardText, DeckGrid, preloadCards, Wearer } from './ui/Card';
+import { CardText, DeckGrid, preloadCards, Wearer } from './ui/Card';
 import { castOf, cueOf, strikeCue } from './ui/cues';
 import { Evolution } from './ui/Evolution';
 import { Gallery } from './ui/Gallery';
 import { Help } from './ui/Help';
 import { Icon } from './ui/icons';
+import { EventPage, MapPage } from './ui/Journey';
 import { Note } from './ui/Note';
 import { OfflinePanel } from './ui/OfflinePanel';
-import { CampPage, LootPage, ResultPage, RewardPage, RoutePage, TitlePage } from './ui/pages';
+import { CampPage, ResultPage, RewardPage, RoutePage, TitlePage } from './ui/pages';
 import type { Frame, Replay } from './ui/replay';
-import { find, loadSave, meet, storeSave } from './ui/save';
+import { face, find, loadSave, meet, storeSave } from './ui/save';
 import type { SaveData } from './ui/save';
 import { Sheet } from './ui/Sheet';
 import { playSound } from './ui/sound';
 import { SoundSwitch } from './ui/SoundSwitch';
-import { ownHand } from './ui/view';
+import { DeckSize } from './ui/TopBar';
 import './ui/theme.css';
 import './ui/card.css';
 import './ui/battle.css';
@@ -41,7 +45,6 @@ import './ui/pages.css';
 function Deck({ session: s }: { session: Session }) {
   const [look, setLook] = useState<string | null>(null);
   const b = s.phase === 'battle' ? s.battle : null;
-  const used = b ? b.exhausted.filter((card) => !isLoot(card)).length : 0;
   const pick = (id: string) => setLook(id === look ? null : id);
   return (
     <>
@@ -54,23 +57,15 @@ function Deck({ session: s }: { session: Session }) {
             {b && (
               <span>
                 <i>待抽 {b.draw.length}</i>
-                <i>手牌 {ownHand(b).length}</i>
+                <i>手牌 {b.hand.length}</i>
                 <i>弃牌 {b.discard.length}</i>
-                {used > 0 && <i>用尽 {used}</i>}
+                {b.exhausted.length > 0 && <i>用尽 {b.exhausted.length}</i>}
               </span>
             )}
           </>
         )}
       </Note>
       <DeckGrid deck={s.deck} selected={look} onPick={pick} />
-      {s.loot && (
-        <div className="tl-extra">
-          <h3>敌人牌</h3>
-          <div className="tl-grid">
-            <Card id={s.loot} size="s" selected={look === s.loot} onClick={() => pick(s.loot!)} />
-          </div>
-        </div>
-      )}
     </>
   );
 }
@@ -98,6 +93,7 @@ function Game() {
       wins: save.wins + (cleared ? 1 : 0),
       seen: meet(save.seen, next),
       found: find(save.found, next),
+      bosses: face(save.bosses, next),
     });
   };
   const mutate = (change: (s: Session) => void) => {
@@ -167,7 +163,8 @@ function Game() {
         key={session.index}
         battle={session.battle}
         stageIndex={session.index}
-        records={session.records.slice(0, session.index)}
+        // 刚打完、结尾还在播放时，这一场已经记进去了。
+        records={session.phase === 'battle' ? session.records : session.records.slice(0, -1)}
         replay={replay}
         learning={session.index === 0 && save.wins === 0 && save.runs <= 1}
         onAction={act}
@@ -175,13 +172,36 @@ function Game() {
         onFinish={finish}
       />
     );
-  else if (session.phase === 'loot')
+  else if (session.phase === 'map')
     screen = (
-      <LootPage
+      <MapPage
+        key={session.index}
         session={session}
-        onTake={(id) => {
-          if (id) playSound(isUpgraded(id) ? 'upgrade' : 'gain');
-          mutate((s) => void takeLoot(s, id));
+        bosses={save.bosses}
+        onTravel={(col) => {
+          playSound('partner');
+          mutate((s) => void travel(s, col));
+        }}
+        onOpen={open}
+      />
+    );
+  else if (session.phase === 'event')
+    screen = (
+      <EventPage
+        key={session.index}
+        session={session}
+        onChoose={(index, card) => {
+          const next = structuredClone(session);
+          chooseEvent(next, index, card);
+          if (card) playSound(next.deck.length < session.deck.length ? 'discard' : 'upgrade');
+          else if (next.hp < session.hp) playSound('hurt');
+          else if (next.hp > session.hp) playSound('heal');
+          else playSound('tap');
+          mutate((s) => void chooseEvent(s, index, card));
+        }}
+        onLeave={() => {
+          playSound('tap');
+          mutate((s) => void leaveEvent(s));
         }}
         onOpen={open}
       />
@@ -190,9 +210,9 @@ function Game() {
     screen = (
       <RewardPage
         session={session}
-        onTake={(id, replace) => {
+        onTake={(id) => {
           if (id) playSound(gainOf(session.deck, id).kind === 'new' ? 'gain' : 'upgrade');
-          mutate((s) => void takeReward(s, id, replace));
+          mutate((s) => void takeReward(s, id));
         }}
         onOpen={open}
       />
@@ -221,6 +241,10 @@ function Game() {
           playSound('upgrade');
           mutate((s) => void campTrain(s, id));
         }}
+        onRemove={(id) => {
+          playSound('discard');
+          mutate((s) => void campRemove(s, id));
+        }}
         onOpen={open}
       />
     );
@@ -235,7 +259,7 @@ function Game() {
             进度无法保存到本机
           </p>
         )}
-        {screen}
+        <DeckSize.Provider value={session?.deck.length ?? 0}>{screen}</DeckSize.Provider>
         {sheet === 'evolution' && (
           <Evolution
             partner={partner}

@@ -122,7 +122,62 @@ export const enemies: EnemyDef[] = [
     ],
   },
   {
-    // 精英：连击回合与蓄力大招交替。
+    // 考节奏：一回合两下轻的，一回合一下重的，蜷起来时趁机进攻。
+    id: 'mushmon',
+    name: '蘑菇兽',
+    hp: 78,
+    poise: 5,
+    pattern: [
+      [
+        { at: 3, name: '毒孢子', damage: 6 },
+        { at: 6, name: '毒孢子', damage: 8 },
+      ],
+      [{ at: 5, name: '蘑菇炸弹', damage: 19, chargeFrom: 2 }],
+      [{ at: 2, name: '蜷缩', shield: 10 }],
+    ],
+  },
+  {
+    // 考收尾：每回合都有第 6 格的一下，推迟和留到最后的护盾都用得上。
+    id: 'clockmon',
+    name: '时钟兽',
+    hp: 84,
+    poise: 5,
+    pattern: [
+      [
+        { at: 1, name: '倒计时', strength: 1, swift: true },
+        { at: 6, name: '报时', damage: 12 },
+      ],
+      [
+        { at: 2, name: '秒针', damage: 5 },
+        { at: 4, name: '秒针', damage: 5 },
+        { at: 6, name: '秒针', damage: 5 },
+      ],
+      [
+        { at: 3, name: '上弦', shield: 10 },
+        { at: 6, name: '报时', damage: 9 },
+      ],
+    ],
+  },
+  {
+    // 第一章的精英：连抓、瞪眼、俯冲，一回合比一回合重。
+    id: 'devidramon',
+    name: '邪龙兽',
+    hp: 170,
+    poise: 7,
+    pattern: [
+      [
+        { at: 2, name: '深红之爪', damage: 9 },
+        { at: 4, name: '深红之爪', damage: 9 },
+      ],
+      [
+        { at: 1, name: '红瞳', strength: 1, swift: true },
+        { at: 6, name: '噬咬', damage: 14 },
+      ],
+      [{ at: 5, name: '黑翼俯冲', damage: 25, chargeFrom: 2 }],
+    ],
+  },
+  {
+    // 第二章的精英：连击回合与蓄力大招交替。
     id: 'devimon',
     name: '恶魔兽',
     hp: 300,
@@ -140,7 +195,22 @@ export const enemies: EnemyDef[] = [
     ],
   },
   {
-    // 精英：每三回合一次超重击，前两回合是准备期。
+    // 第一章首领：堂堂正正的两拳，提气的回合是空当，兽王拳要挡准。
+    id: 'leomon',
+    name: '狮子兽',
+    hp: 310,
+    poise: 9,
+    pattern: [
+      [
+        { at: 3, name: '狮子剑', damage: 14 },
+        { at: 6, name: '狮子剑', damage: 16 },
+      ],
+      [{ at: 2, name: '提气', shield: 14, strength: 2 }],
+      [{ at: 4, name: '兽王拳', damage: 45, chargeFrom: 2 }],
+    ],
+  },
+  {
+    // 第一章首领：每三回合一次超重击，前两回合是准备期。
     id: 'ogremon',
     name: '奥加兽',
     hp: 310,
@@ -155,7 +225,73 @@ export const enemies: EnemyDef[] = [
     ],
   },
   {
-    // 首领：连射、装填、蓄力炮击循环；装填的回合是抢攻和进化的窗口。
+    // 第二章首领：没有防守，一味猛攻，飞弹在最后一格才落下。
+    id: 'skullgreymon',
+    name: '丧尸暴龙兽',
+    hp: 370,
+    poise: 10,
+    pattern: [
+      [{ at: 4, name: '骨爪', damage: 24 }],
+      [
+        { at: 2, name: '撕咬', damage: 15 },
+        { at: 4, name: '撕咬', damage: 15 },
+      ],
+      [{ at: 6, name: '背负飞弹', damage: 50, chargeFrom: 2 }],
+    ],
+  },
+  {
+    // 第二章首领：先架起装甲再出手，考先破盾还是先防守。
+    id: 'andromon',
+    name: '安杜路兽',
+    hp: 340,
+    poise: 10,
+    pattern: [
+      [
+        { at: 1, name: '装甲', shield: 12, swift: true },
+        { at: 5, name: '旋转刃', damage: 22 },
+      ],
+      [
+        { at: 3, name: '机枪', damage: 5, hits: 4 },
+        { at: 6, name: '校准', strength: 1 },
+      ],
+      [{ at: 5, name: '闪电刃', damage: 44, chargeFrom: 3 }],
+    ],
+  },
+  {
+    // 第三章的精英：瞄准的回合不还手，下一回合就是无限炮。
+    id: 'machinedramon',
+    name: '机械邪龙兽',
+    hp: 400,
+    poise: 11,
+    pattern: [
+      [
+        { at: 2, name: '激光', damage: 7, hits: 2 },
+        { at: 5, name: '激光', damage: 7, hits: 2 },
+      ],
+      [{ at: 3, name: '瞄准', shield: 14, strength: 2 }],
+      [{ at: 6, name: '无限炮', damage: 50, chargeFrom: 3 }],
+    ],
+  },
+  {
+    // 第三章的精英：盾与枪轮流来，没有整回合的空当。
+    id: 'chaosdukemon',
+    name: '混沌公爵兽',
+    hp: 370,
+    poise: 10,
+    pattern: [
+      [
+        { at: 1, name: '魔盾', shield: 14, swift: true },
+        { at: 4, name: '魔枪', damage: 20 },
+      ],
+      [
+        { at: 2, name: '突刺', damage: 9, hits: 2 },
+        { at: 5, name: '突刺', damage: 9, hits: 2 },
+      ],
+      [{ at: 5, name: '审判射击', damage: 46, chargeFrom: 2 }],
+    ],
+  },
+  {
+    // 最后的首领：连射、装填、蓄力炮击循环；装填的回合是抢攻和进化的窗口。
     id: 'beelzebumon',
     name: '别西卜兽',
     hp: 430,

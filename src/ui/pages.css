@@ -33,16 +33,6 @@
   font-weight: 400;
   opacity: 0.8;
 }
-/* 牌组弹层里另起一行的敌人牌。 */
-.tl-extra {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.tl-extra h3 {
-  font-size: 14px;
-  line-height: 16px;
-}
 /* 一屏放不下时内容在按钮下面滚动，按钮始终看得见。 */
 .tl-page .tl-bottom {
   position: sticky;
@@ -328,6 +318,10 @@
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
+.tl-options.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
 .tl-option {
   display: flex;
   flex-direction: column;
@@ -343,7 +337,8 @@
   box-shadow: 0 0 0 2px var(--go);
 }
 .tl-option .tl-icon-tent,
-.tl-option .tl-icon-train {
+.tl-option .tl-icon-train,
+.tl-option .tl-icon-deck {
   color: #ffb14a;
 }
 .tl-option .tl-icon-heart {
@@ -358,8 +353,168 @@
   gap: 3px;
   font-size: 14px;
 }
-.tl-options small .tl-icon-star {
+.tl-options small .tl-icon-star,
+.tl-options small .tl-icon-heart ~ .tl-icon-deck {
   margin-left: 8px;
+}
+/* 三个并排时窄屏一行放不下两项，成对地换行。 */
+.is-three small {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
+}
+.is-three small span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.is-three small span .tl-icon {
+  margin-left: 0;
+}
+
+/* ---------- 地图与事件 ---------- */
+/* 首领站在最上面，下面四排站点平分剩下的高度；最矮的屏幕上首领从顶端那一行的两颗按钮之间露头。 */
+.tl-view.is-map {
+  background:
+    linear-gradient(rgb(23 19 33 / 0.55), rgb(23 19 33 / 0.72)),
+    var(--place) 50% 100% / cover no-repeat;
+}
+.tl-place {
+  margin: 0;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 36px;
+}
+.tl-lair {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  margin-top: calc(64px + env(safe-area-inset-top));
+  padding: 0 24px;
+}
+.tl-lair .is-shadow .sprite-wrap {
+  filter: brightness(0) drop-shadow(0 0 1px #b9b4c9);
+}
+.tl-lair.is-selected .tl-figure::before {
+  right: 2%;
+  bottom: -9px;
+  left: 2%;
+  height: 20px;
+  background: rgb(255 208 51 / 0.55);
+  box-shadow: 0 0 0 3px var(--go);
+}
+.tl-map {
+  position: relative;
+  flex: 1 0 236px;
+  width: 100%;
+  max-height: 560px;
+  margin: 14px 0 6px;
+}
+.tl-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tl-stop svg {
+  position: static;
+  width: 24px;
+  height: 24px;
+}
+.tl-map line {
+  stroke: #b9b4c9;
+  stroke-dasharray: 4 8;
+  stroke-width: 4;
+  opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+.tl-map line.is-ready {
+  stroke: var(--go);
+  opacity: 1;
+}
+.tl-stop {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: var(--ink);
+  color: #b9b4c9;
+  transform: translate(-50%, -50%);
+}
+.tl-stop.is-past {
+  color: #5d576f;
+}
+.tl-stop.is-here {
+  box-shadow: 0 0 0 3px var(--evo);
+}
+.tl-stop.is-here .tl-head {
+  transform: scaleX(-1);
+}
+.tl-stop.is-ready {
+  background: var(--paper);
+  color: var(--ink);
+}
+.tl-stop.is-selected {
+  background: var(--go);
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 6px var(--go);
+}
+/* 地图上只写名字和血条。 */
+.tl-ally.is-flat {
+  position: static;
+  padding: 0;
+}
+.tl-option:disabled {
+  opacity: 0.45;
+}
+.tl-thing {
+  position: absolute;
+  right: 28%;
+  bottom: 38%;
+  transform: translateX(50%);
+}
+.tl-thing svg {
+  display: block;
+}
+.tl-thing::before {
+  position: absolute;
+  right: 4%;
+  bottom: -5px;
+  left: 4%;
+  height: 12px;
+  border-radius: 50%;
+  background: rgb(23 19 33 / 0.45);
+  content: '';
+}
+@media (max-height: 700px) {
+  .tl-lair {
+    margin-top: calc(46px + env(safe-area-inset-top));
+  }
+  .tl-map {
+    flex-basis: 224px;
+  }
+  .tl-stop {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-height: 600px) {
+  .tl-lair {
+    margin-top: calc(10px + env(safe-area-inset-top));
+  }
+  .tl-map {
+    margin-top: 10px;
+  }
+  .is-map .tl-place {
+    display: none;
+  }
 }
 
 /* 营地是夜里：压暗场景，只有篝火周围是亮的。 */
@@ -373,10 +528,6 @@
     ),
     linear-gradient(rgb(12 12 44 / 0.72), rgb(12 12 44 / 0.45)),
     var(--place) 50% 100% / cover no-repeat;
-}
-/* 首领等在远处的黑暗里。 */
-.is-night .tl-foes {
-  filter: brightness(0.3);
 }
 .tl-fire {
   position: absolute;
@@ -835,7 +986,7 @@
 .tl-need i {
   flex: 1;
   height: 4px;
-  background: rgb(255 255 255 / 0.22);
+  background: linear-gradient(90deg, var(--evo) var(--done, 0%), rgb(255 255 255 / 0.22) 0);
 }
 .tl-need .is-on {
   background: var(--evo);

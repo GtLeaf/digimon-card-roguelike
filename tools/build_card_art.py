@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """把卡面要用的画合成一张图集：招式图案、敌人牌上的敌人、特殊牌上的数码兽、头像。
 
-招式图案每张 48×48、底是透明的。`assets/skill-art/<卡牌编号>.png` 里有画好的就用它
+普通招式图案每张 48×48，半身像按原尺寸单独排。底是透明的。`assets/skill-art/<卡牌编号>.png` 里有画好的就用它
 （画法见 docs/assets/卡片美术风格.md），还没有的先用 card_motifs.py 画的旧图案。
 特殊牌没有招式图案，只画数码兽。敌人牌分两层：左下是招式，右上是掉落它的敌人。图案也用来画图鉴里还没见过的牌的影子。
 加图、改动图案或裁切位置后重跑：
@@ -26,6 +26,9 @@ SOURCE = ROOT / 'assets/vendor/digimon-ds/original'
 PAINTED = ROOT / 'assets/skill-art'
 WIDTH = 768
 MOTIF = 48
+# 半身像从原精灵左上角取到腰带，保留原始像素和颜色。
+BUST = (66, 50)
+BUSTS = {'roar': 'Leomon'}
 #: 一张招式图案最多用几种颜色。
 COLORS = 28
 FIGURE = (48, 64)
@@ -172,16 +175,22 @@ def main() -> None:
         'figure': (FIGURE, {form: figure(name, corner) for form, (name, corner, _) in FORMS.items() if corner}),
         'portrait': (PORTRAIT, {form: portrait(FORMS[form][0], FORMS[form][2]) for form in EVOLVED}),
         'head': ((HEAD, HEAD), {form: head(name, offset) for form, (name, _, offset) in FORMS.items()}),
+        'bust': (BUST, {card: load(name).crop((0, 0, *BUST)) for card, name in BUSTS.items()}),
     }
     places: dict[str, dict] = {}
     images: list[tuple[Image.Image, tuple[int, int]]] = []
     top = 0
     for kind, ((w, h), pictures) in groups.items():
+        if kind == 'bust':
+            # 半身像按卡框缩放，留透明间隔，避免像素取整时露出上一行头像。
+            top += 2
         cols = WIDTH // w
         places[kind] = {'w': w, 'h': h, 'top': top, 'cols': cols, 'ids': list(pictures)}
         for i, picture in enumerate(pictures.values()):
             images.append((picture, (i % cols * w, top + i // cols * h)))
         top += -(-len(pictures) // cols) * h
+    # 半身像随卡框缩放，图集宽度不一定是格宽的整数倍。
+    places['bust']['sheetWidth'] = WIDTH
     sheet = Image.new('RGBA', (WIDTH, top))
     for picture, place in images:
         sheet.paste(picture, place)

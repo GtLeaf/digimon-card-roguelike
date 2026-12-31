@@ -391,14 +391,6 @@ def _() -> Art:
     return a
 
 
-@motif('roar')
-def _() -> Art:
-    a = Art()
-    for r, w in ((16, 6), (28, 7), (41, 8)):
-        a.glow(arc(43, 4, r, swell(w, 0.5), 88, 182), (ORANGE, YELLOW, WHITE), 1)
-    return a
-
-
 @motif('cannon')
 def _() -> Art:
     a = Art()

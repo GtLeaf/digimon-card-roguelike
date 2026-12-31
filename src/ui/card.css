@@ -112,18 +112,20 @@
   position: absolute;
   image-rendering: pixelated;
 }
-.tl-card-art > .is-motif {
+.tl-card-art > .is-motif,
+.tl-card-art > .is-bust {
   bottom: 50%;
   left: 50%;
   transform: translate(-50%, 50%) scale(var(--zoom));
 }
 /* 咆哮的半身像随画框等比缩放，给鬃毛和双拳留边。 */
-.tl-card-art:has(> .is-fitted) {
+.tl-card-art:has(> .is-bust) {
   container-type: size;
 }
-.tl-card-art > .is-fitted {
-  --motif-size: min(92cqw, 94cqh);
+.tl-card-art > .is-bust {
+  --bust-width: min(94cqw, 115cqh);
   --zoom: 1;
+  background-repeat: no-repeat;
 }
 /* 敌人牌：敌人在右上，招式缩到左下打出去。 */
 .is-loot .tl-card-art > .is-figure {

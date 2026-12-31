@@ -13,7 +13,6 @@
       "charm",
       "shade",
       "step",
-      "roar",
       "cannon",
       "flurry",
       "sweep",
@@ -154,5 +153,15 @@
       "machinedramon",
       "chaosdukemon"
     ]
+  },
+  "bust": {
+    "w": 66,
+    "h": 50,
+    "top": 490,
+    "cols": 11,
+    "ids": [
+      "roar"
+    ],
+    "sheetWidth": 768
   }
 }

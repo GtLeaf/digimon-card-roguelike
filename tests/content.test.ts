@@ -248,7 +248,7 @@ describe('内容完整性', () => {
 
   it('特殊牌以外的都有招式图案，掉牌的敌人都有出招的样子，时间轴上的都有头像', () => {
     const plain = Object.values(CARDS).filter((card) => !card.base);
-    expect([...art.motif.ids].sort()).toEqual(plain.map((card) => card.id).sort());
+    expect([...art.motif.ids, ...art.bust.ids].sort()).toEqual(plain.map((card) => card.id).sort());
     const forms = Object.keys(FORM_NAMES);
     // 自己的牌只画招式。
     const figures = Object.values(CARDS).flatMap((card) => card.from ?? []);

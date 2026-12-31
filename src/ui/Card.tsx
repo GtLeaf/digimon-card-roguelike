@@ -35,19 +35,20 @@ const SHEET = new URL(`${import.meta.env.BASE_URL}cards.webp`, document.baseURI)
 function Cut({ kind, id, scale }: { kind: keyof typeof art; id: string; scale?: number }) {
   const { w, h, top, cols, ids } = art[kind];
   const index = ids.indexOf(id);
-  const fit = kind === 'motif' && id === 'roar';
+  const fit = kind === 'bust';
   const x = -(index % cols) * w;
   const y = -top - Math.floor(index / cols) * h;
   return (
     <i
-      className={`is-${kind}${fit ? ' is-fitted' : ''}`}
+      className={`is-${kind}`}
       style={{
-        width: fit ? 'var(--motif-size)' : w,
-        height: fit ? 'var(--motif-size)' : h,
+        width: fit ? 'var(--bust-width)' : w,
+        height: fit ? 'auto' : h,
+        aspectRatio: fit ? `${w} / ${h}` : undefined,
         backgroundImage: `url("${SHEET}")`,
-        backgroundSize: fit ? `${cols * 100}% auto` : undefined,
+        backgroundSize: fit ? `${(art.bust.sheetWidth / w) * 100}% auto` : undefined,
         backgroundPosition: fit
-          ? `calc(var(--motif-size) * ${x / w}) calc(var(--motif-size) * ${y / h})`
+          ? `calc(var(--bust-width) * ${x / w}) calc(var(--bust-width) * ${y / w})`
           : `${x}px ${y}px`,
         ...(scale && { transform: `translateX(-50%) scale(${scale})` }),
       }}
@@ -80,10 +81,12 @@ function CardArt({ id }: { id: string }) {
   const wearer = useContext(Wearer);
   const { from, base } = cardDef(id);
   if (base) return <Cut kind="portrait" id={wearerOf(id, wearer)} />;
+  const skill = baseId(id);
+  if (art.bust.ids.includes(skill)) return <Cut kind="bust" id={skill} />;
   return (
     <>
       {from && <Cut kind="figure" id={from} />}
-      <Cut kind="motif" id={baseId(id)} />
+      <Cut kind="motif" id={skill} />
     </>
   );
 }

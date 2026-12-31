@@ -1,9 +1,19 @@
 // 时间轴战斗的类型定义。规则层不依赖界面，可在 Node 里直接跑模拟。
 
-export type PartnerId = 'guilmon' | 'renamon';
-export type RouteId = 'duke' | 'megidra' | 'sakuya' | 'kuzuha';
+export type PartnerId = 'guilmon' | 'renamon' | 'impmon';
+export type RouteId =
+  | 'duke'
+  | 'megidra'
+  | 'sakuya'
+  | 'kuzuha'
+  | 'sorcery'
+  | 'devil'
+  | 'phantom'
+  | 'matador'
+  | 'vamdemon'
+  | 'blaster';
 /** 能力：会同一种能力的数码兽，抽的是同一池牌。 */
-export type Ability = 'counter' | 'burn' | 'seal' | 'delay';
+export type Ability = 'counter' | 'burn' | 'seal' | 'delay' | 'charge';
 /** 卡池：起始牌只在开局牌组里，通用池谁都能抽，敌人牌靠掉落得到，其余按能力区分。 */
 export type Pool = 'starter' | 'common' | 'loot' | Ability;
 
@@ -80,6 +90,22 @@ export interface Effect {
   delayDamage?: number;
   /** 本回合每推迟一格获得的护盾。 */
   delayShield?: number;
+
+  // —— 噬能 ——
+  /** 获得的噬能。 */
+  charge?: number;
+  /** 最多用掉多少噬能。没写下面两项时，每点让攻击多打一段。 */
+  spend?: number;
+  /** 每用掉一点追加的伤害。 */
+  spendDamage?: number;
+  /** 每用掉一点回复的生命。 */
+  spendHeal?: number;
+  /** 手上每有一点噬能追加的护盾，不会用掉。 */
+  chargeShield?: number;
+  /** 这次攻击打出破绽时获得的噬能。 */
+  breakCharge?: number;
+  /** 取消目标的下一个行动，并拿到它的敌人牌；首领没有牌可拿。 */
+  steal?: boolean;
 }
 
 export interface CardDef extends Effect {
@@ -182,6 +208,81 @@ export interface BattleStats {
   burnCards: number;
   sealCards: number;
   delayCards: number;
+  /** 用掉的噬能，以及前三回合里羁绊到过的最高值。 */
+  spent: number;
+  rushBond: number;
+}
+
+/** 进化期间的被动。 */
+export type PerkKind =
+  /** 精准防御时反伤。 */
+  | 'riposte'
+  /** 施加的灼烧更多。 */
+  | 'kindle'
+  /** 每触发一枚符印，之后的符印更强。 */
+  | 'chain'
+  /** 每推迟一格造成伤害。 */
+  | 'sting'
+  /** 每推迟一格得到噬能。 */
+  | 'harvest'
+  /** 进化时得到噬能。 */
+  | 'load'
+  /** 敌人受到灼烧时回复生命。 */
+  | 'leech'
+  /** 进化时得到噬能，这一回合怎么用都不减少。 */
+  | 'endless';
+export interface Perk {
+  kind: PerkKind;
+  /** 数值，依次对应路线的每个形态。 */
+  power: number[];
+  text: (power: number) => string;
+}
+
+export interface PartnerDef {
+  id: PartnerId;
+  name: string;
+  /** 选路线之前的形态，从成长期起；只有一个时，选了路线才能进化。 */
+  forms: string[];
+  /** 选定路线之前会的能力。 */
+  abilities: Ability[];
+  deck: string[];
+  /** 第一次能选的路线。 */
+  routes: RouteId[];
+}
+
+/** 进化条件：选路线前的战斗里，这件事做满几次就开放这条路线。 */
+export interface Goal {
+  stat: 'precise' | 'burnCards' | 'sealCards' | 'delayCards' | 'cancelled' | 'spent' | 'rushBond';
+  count: number;
+  text: (count: number) => string;
+}
+/** 一段进化路线。走完一段还能接着选的写在 next 里，几段连起来就是一张图。 */
+export interface RouteDef {
+  id: RouteId;
+  /** 依次的形态，第一个在 tier 阶段用上，之后每个阶段换下一个。 */
+  forms: string[];
+  tier: number;
+  /** 打完第几场（从 0 数）之后选。 */
+  after: number;
+  tag: string;
+  /** 没有条件的随时能选。 */
+  goal?: Goal;
+  /** 条件做满之前不会露面。 */
+  secret?: boolean;
+  /** 会的能力，主要的那种在前。 */
+  abilities: Ability[];
+  /** 上一段会这些能力时，这一段也留着。 */
+  keeps?: Ability[];
+  /** 选定路线时直接换入的两张核心牌。 */
+  core?: [string, string];
+  perk?: Perk;
+  /** 进化花的羁绊，不写就用通常的。 */
+  cost?: number;
+  /** 最多拿到哪个阶段的牌。 */
+  cap?: number;
+  /** 护盾早一格落下也算精准防御。 */
+  early?: boolean;
+  next?: RouteId[];
 }
 
 /** 结算记录的种类，界面据此选动效。 */
@@ -203,7 +304,8 @@ export type EventKind =
   | 'counter'
   | 'heal'
   | 'cost'
-  | 'evolve';
+  | 'evolve'
+  | 'energy';
 
 /** 供界面播放的结算记录；每次行动前清空。 */
 export interface BattleEvent {
@@ -216,8 +318,8 @@ export interface BattleEvent {
   amount?: number;
   /** 玩家损失的生命。 */
   player?: number;
-  /** 敌人受到的这一下来自卡牌之外：符印，或反伤与路线被动。 */
-  source?: 'seal' | 'passive';
+  /** 敌人受到的这一下来自卡牌之外：符印，或反伤与路线被动；掉的牌是偷来的。 */
+  source?: 'seal' | 'passive' | 'steal';
 }
 
 export interface Battle {
@@ -246,6 +348,8 @@ export interface Battle {
   counter: boolean;
   /** 本回合还能躲开几次攻击。 */
   dodge: number;
+  /** 噬能，跨回合保留。 */
+  charge: number;
   seals: Seal[];
   /** 本回合触发过的符印枚数。 */
   fired: number;

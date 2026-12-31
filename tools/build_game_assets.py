@@ -7,6 +7,10 @@ SOURCE=ROOT/'assets/vendor/digimon-ds/original';OUT=ROOT/'public/sprites';SPARE=
 for folder in (OUT,SPARE):folder.mkdir(parents=True,exist_ok=True)
 names=['Gotsumon','Betamon','Monodramon','Clockmon','Seadramon','Gekomon','Devimon','SkullGreymon','Machinedramon','Terriermon','Galgomon','Rapidmon','BlackRapidmon','SaintGalgomon','BlackSaintGalgomon','BlackWarGrowlmon','ChaosDukemon','Guilmon','Growlmon','WarGrowlmon','Dukemon','Megidramon','Renamon','Kyubimon','Taomon','Sakuyamon','Kuzuhamon','Goblimon','Mushmon','Hagurumon','PicoDevimon','Bakemon','Impmon','Devidramon','Dokugumon','Sinduramon','Ogremon','Leomon','Andromon','IceDevimon','Vajramon','Beelzebumon','Lopmon','Knightmon','Phantomon','Kuramon','Diaboromon','PawnChessmonBlack','PawnChessmonWhite','KnightChessmonBlack','KnightChessmonWhite','RookChessmon','BishopChessmon','Keramon','Chrysalimon','Infermon','Armageddemon','Lilithmon','Barbamon','Belphemon','Daemon','GranDracmon','Leviamon','Sorcerymon','Matadormon','Vamdemon','VenomMyotismon','BelialVamdemon','BeelzebumonBlaster']
 meta={}
+def clear_backing(im):
+ # 斗牛士兽的原图垫着白底，去掉它；画里最亮的白是 248。
+ if im.getpixel((0,0))==(255,255,255,255):im.putdata([(0,0,0,0) if min(p[:3])>250 else p for p in im.getdata()])
+ return im
 def save_sheet(sheet,name):
  # public/ 会整个下载到玩家手机上供离线使用，所以只更新游戏已经用到的序列帧，其余写进备用目录。
  file=name+'-sheet.png';sheet.save((OUT if (OUT/file).exists() else SPARE)/file)
@@ -19,7 +23,7 @@ for name in [*names,*RECOLORS]:
  p=next(SOURCE.rglob(base+'.gif'));frames=[];dur=[]
  with Image.open(p) as im:
   for i in range(im.n_frames):
-   im.seek(i);frames.append(recolor(im.convert('RGBA').copy(),table));dur.append(im.info.get('duration',200))
+   im.seek(i);frames.append(recolor(clear_backing(im.convert('RGBA').copy()),table));dur.append(im.info.get('duration',200))
  boxes=[f.getbbox() for f in frames];box=(min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes))
  w,h=box[2]-box[0],box[3]-box[1];factor=2 if max(w,h)<=80 else 1
  while w*factor>240 or h*factor>220:factor*=.9

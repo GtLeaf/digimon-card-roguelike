@@ -1,5 +1,5 @@
 // 脚本模拟一整局：与界面共用 session 流程。打法（bot）与组牌（builder）分开，便于单独对照。
-import { baseId, cardDef, GAUNTLET, isUpgraded, PARTNERS } from '../game/content';
+import { baseId, cardDef, GAUNTLET, isUpgraded, PARTNERS, ROUTES } from '../game/content';
 import {
   campRest,
   campTrain,
@@ -34,7 +34,7 @@ export interface Builder {
 
 /**
  * 懂行玩家的选牌顺序，来自「随机组牌」对照里每张牌对通关率的提升（npm run sim -- --suite cards）。
- * 依次是通用牌和四种能力牌；带路线前缀的是这条路线拿另一种能力的牌。数值调整后需要重新测量。
+ * 依次是通用牌和五种能力牌；带路线前缀的是这条路线拿另一种能力的牌。数值调整后需要重新测量。
  */
 // prettier-ignore
 export const CARD_VALUES: Record<string, number> = {
@@ -43,6 +43,7 @@ export const CARD_VALUES: Record<string, number> = {
   ember: 12, magma: 8, doomsday: 5, devour: 2, heatwave: 2, fangs: 1, hellfire: 1, detonate: 1, amplify: 0, overheat: -1,
   spear: 6, paper: 6, diamond: 4, twinseal: 4, foxfire: 3, purify: 3, array: 3, kagura: 2, release: 0, yinyang: -1,
   barrier: 7, slumber: 4, izuna: 3, bind: 2, snare: 0, mist: -1, mirage: -1, pipefox: -1, ambush: -2, drain: -2,
+  trick: 4, finale: 4, gale: 4, snatch: 4, darkclaw: 3, deathshot: 2, feast: 2, banquet: 1, veil: 0, reap: -1,
   'sakuya:ember': 4, 'sakuya:fangs': 2, 'sakuya:devour': 1, 'sakuya:amplify': 0, 'sakuya:hellfire': -2, 'sakuya:detonate': -3, 'sakuya:heatwave': -5, 'sakuya:overheat': -11,
 };
 
@@ -72,6 +73,8 @@ const REPLACE_ORDER: [id: string, keep: number][] = [
   ['fireball', 0],
   ['charm', 0],
   ['shade', 0],
+  ['night', 0],
+  ['prank', 1],
   ['guard', 2],
   ['block', 1],
 ];
@@ -139,7 +142,8 @@ export const BUILDERS: Builder[] = [
 
 export interface RunConfig {
   partner: PartnerId;
-  route: RouteId;
+  /** 依次走哪几段路线。 */
+  path: RouteId[];
   bot: string;
   builder: string;
   /** 一直带着这张敌人牌，不再换；null 为全程不带。不给则按掉落来。 */
@@ -160,8 +164,8 @@ export interface RunResult {
   deck: string[];
   /** 每次奖励给了哪些牌、拿了哪张。 */
   choices: { index: number; offers: string[]; taken: string | null }[];
-  /** 选路线时，按进化条件开放了哪几条。 */
-  open: RouteId[];
+  /** 每次选路线时，按进化条件开放了哪几条。 */
+  open: RouteId[][];
   /** 结束时带着的敌人牌。 */
   loot: string | null;
   battles: BattleRecord[];
@@ -183,7 +187,7 @@ export function simulateRun(seed: number, config: RunConfig): RunResult {
     s.battle!.hand.push({ uid: 0, id: config.loot });
   }
   const choices: RunResult['choices'] = [];
-  let open: RouteId[] = [];
+  const open: RouteId[][] = [];
   while (s.phase !== 'won' && s.phase !== 'lost') {
     // 每场打完后 index 还指着刚打完的那场，下一场就是 lootFrom 时把牌交到手上。
     if (config.loot && s.phase !== 'battle' && s.index + 1 === lootFrom) s.loot = config.loot;
@@ -191,9 +195,9 @@ export function simulateRun(seed: number, config: RunConfig): RunResult {
       const upgrade = builder.camp(s, rand);
       if (!upgrade || !campTrain(s, upgrade)) campRest(s);
     } else if (s.phase === 'route') {
-      open = openRoutes(s);
+      open.push(openRoutes(s));
       // 每条路线都要量到，所以不看进化条件。
-      enterRoute(s, config.route);
+      enterRoute(s, config.path[s.path.length]);
     } else if (s.phase === 'loot') {
       const id = config.loot === undefined ? builder.loot(s, rand) : null;
       if (!takeLoot(s, id)) throw Error('脚本选了没有掉落的敌人牌');
@@ -206,7 +210,7 @@ export function simulateRun(seed: number, config: RunConfig): RunResult {
       if (!takeReward(s, pick?.id ?? null, pick?.replace)) throw Error('脚本选了无效的奖励');
     } else if (s.battle!.round > ROUND_CAP) forfeit(s);
     else {
-      const policy = !s.route && aimed ? aimed : usual;
+      const policy = aimed && s.path.length < config.path.length ? aimed : usual;
       if (!sessionAct(s, policy(s.battle!))) throw Error('脚本给出了非法行动');
     }
   }
@@ -224,7 +228,30 @@ export function simulateRun(seed: number, config: RunConfig): RunResult {
   };
 }
 
-/** 全部搭档与路线的组合。 */
-export const ALL_ROUTES = Object.values(PARTNERS).flatMap((partner) =>
-  partner.routes.map((route) => ({ partner: partner.id, route })),
-);
+/** 从这条路线往下，每一种走到底的走法。 */
+const walks = (route: RouteId): RouteId[][] =>
+  ROUTES[route].next?.flatMap((next) => walks(next).map((rest) => [route, ...rest])) ?? [[route]];
+/** 同一条路线可能有几种走到它的办法，名字里带上从哪里来。 */
+const nameOf = (path: RouteId[], all: RouteId[][]) => {
+  const last = path[path.length - 1];
+  const shared = all.filter((other) => other[other.length - 1] === last).length > 1;
+  return shared ? path.map((id) => ROUTES[id].tag).join('→') : ROUTES[last].tag;
+};
+/** 全部搭档与每一种走法；route 是最后走上的那条。 */
+export const ALL_ROUTES = Object.values(PARTNERS).flatMap(({ id: partner, routes }) => {
+  const paths = routes.flatMap(walks);
+  return paths.map((path) => ({
+    partner,
+    path,
+    route: path[path.length - 1],
+    name: nameOf(path, paths),
+  }));
+});
+/** 每一处要选路线的岔口：走到这里的那段路，和能选的几条。 */
+export const FORKS = Object.values(PARTNERS).flatMap(({ id: partner, routes }) => [
+  { partner, path: [] as RouteId[], routes },
+  ...routes.flatMap((id) => {
+    const { next } = ROUTES[id];
+    return next ? [{ partner, path: [id], routes: next }] : [];
+  }),
+]);

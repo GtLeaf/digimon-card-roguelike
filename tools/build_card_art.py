@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""把卡面要用的画合成一张图集：招式图案、敌人牌上的敌人、头像。
+"""把卡面要用的画合成一张图集：招式图案、敌人牌上的敌人、特殊牌上的数码兽、头像。
 
-自己的牌只有招式（card_motifs.py 逐张画出），由界面摆在正中；
-敌人牌分两层：左下是招式，右上是掉落它的敌人。
-改动图案或裁切位置后重跑：
+招式图案每张 48×48、底是透明的。`assets/skill-art/<卡牌编号>.png` 里有画好的就用它
+（画法见 docs/assets/卡片美术风格.md），还没有的先用 card_motifs.py 画的旧图案。
+特殊牌没有招式图案，只画数码兽。敌人牌分两层：左下是招式，右上是掉落它的敌人。图案也用来画图鉴里还没见过的牌的影子。
+加图、改动图案或裁切位置后重跑：
 
     /opt/homebrew/opt/python@3.11/bin/python3.11 tools/build_card_art.py
 
@@ -15,14 +16,21 @@ import json
 import sys
 from pathlib import Path
 
-from card_motifs import MOTIFS, SIZE
+import numpy as np
+from card_motifs import MOTIFS
 from PIL import Image
 from sprite_recolor import RECOLORS, recolor
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'assets/vendor/digimon-ds/original'
-WIDTH = 736
+PAINTED = ROOT / 'assets/skill-art'
+WIDTH = 768
+MOTIF = 48
+#: 一张招式图案最多用几种颜色。
+COLORS = 28
 FIGURE = (48, 64)
+#: 特殊牌上的数码兽，和原画一样大；牌窄时两边裁掉，脸在正中。
+PORTRAIT = (104, 84)
 HEAD = 32
 
 # 形态 -> (精灵, 立绘从哪里裁起, 头像的横纵偏移)。
@@ -41,6 +49,13 @@ FORMS: dict[str, tuple[str, tuple[int, int] | None, tuple[int, int]]] = {
     'doumon': ('Doumon', None, (0, -12)),
     'sakuyamon': ('Sakuyamon', None, (17, -26)),
     'kuzuhamon': ('Kuzuhamon', None, (17, -26)),
+    'impmon': ('Impmon', None, (0, -4)),
+    'sorcerymon': ('Sorcerymon', None, (-10, -17)),
+    'phantomon': ('Phantomon', None, (0, -8)),
+    'matadormon': ('Matadormon', None, (18, -30)),
+    'vamdemon': ('Vamdemon', None, (0, -10)),
+    'belialvamdemon': ('BelialVamdemon', None, (40, -27)),
+    'beelzebumonblaster': ('BeelzebumonBlaster', None, (0, -20)),
     'goblimon': ('Goblimon', (-4, 12), (10, -13)),
     'bakemon': ('Bakemon', (-4, 0), (1, -8)),
     'monodramon': ('Monodramon', (-7, 0), (14, -10)),
@@ -52,6 +67,12 @@ FORMS: dict[str, tuple[str, tuple[int, int] | None, tuple[int, int]]] = {
     'ogremon': ('Ogremon', (29, 19), (6, -14)),
     'beelzebumon': ('Beelzebumon', None, (0, -3)),
 }
+#: 特殊牌从完全体起才有，画的是拿到它时的形态。
+EVOLVED = [
+    'wargrowlmon', 'dukemon', 'blackwargrowlmon', 'megidramon',
+    'taomon', 'sakuyamon', 'doumon', 'kuzuhamon',
+    'phantomon', 'matadormon', 'beelzebumon', 'vamdemon', 'belialvamdemon', 'beelzebumonblaster',
+]
 #: 让立绘从同色的底纹里跳出来的浅色描边。
 RIM = (252, 251, 247, 255)
 
@@ -59,6 +80,11 @@ RIM = (252, 251, 247, 255)
 def load(name: str) -> Image.Image:
     base, table = RECOLORS.get(name, (name, {}))
     image = Image.open(next(SOURCE.glob(f'*/{base}.gif'))).convert('RGBA')
+    if image.getpixel((0, 0)) == (255, 255, 255, 255):
+        # 斗牛士兽的原图垫着白底。
+        px = np.array(image)
+        px[(px[..., :3] > 250).all(-1)] = 0
+        image = Image.fromarray(px)
     return recolor(image.crop(image.getbbox()), table)
 
 
@@ -83,11 +109,60 @@ def head(name: str, offset: tuple[int, int]) -> Image.Image:
     return cell
 
 
+def portrait(name: str, offset: tuple[int, int]) -> Image.Image:
+    """和头像对准同一张脸，露出更多身子。"""
+    whole = load(name)
+    cell = Image.new('RGBA', PORTRAIT)
+    cell.paste(whole, ((PORTRAIT[0] - whole.width) // 2 + offset[0], 18 + offset[1]), whole)
+    return cell
+
+
+def clean(image: Image.Image) -> Image.Image:
+    """缩到 48×48，去掉半透明的边，颜色并成有限的几种，边缘和色块才像点出来的。"""
+    image = image.convert('RGBA')
+    if image.size != (MOTIF, MOTIF):
+        image = image.resize((MOTIF, MOTIF), Image.Resampling.BOX)
+    px = np.array(image)
+    solid = px[..., 3] >= 128
+    colors, back, counts = np.unique(px[solid][:, :3], axis=0, return_inverse=True, return_counts=True)
+    points = colors.astype(float)
+    # 从最常见的颜色起，每次补上离已选颜色最远的一种：面积很小的点缀色也留得住。
+    centers = points[[counts.argmax()]]
+    while len(centers) < min(COLORS, len(points)):
+        gap = ((points[:, None] - centers[None]) ** 2).sum(-1).min(1)
+        centers = np.vstack([centers, points[(gap * counts**0.5).argmax()]])
+    for _ in range(12):
+        near = ((points[:, None] - centers[None]) ** 2).sum(-1).argmin(1)
+        for k in range(len(centers)):
+            if (near == k).any():
+                centers[k] = np.average(points[near == k], axis=0, weights=counts[near == k])
+    near = ((points[:, None] - centers[None]) ** 2).sum(-1).argmin(1)
+    result = np.zeros_like(px)
+    result[solid, :3] = centers.round()[near][back.reshape(-1)]
+    result[solid, 3] = 255
+    return Image.fromarray(result)
+
+
+def motif(name: str) -> Image.Image:
+    """画好的图案优先；旧图案小一圈，摆在格子正中。"""
+    painted = PAINTED / f'{name}.png'
+    if painted.exists():
+        return clean(Image.open(painted))
+    old = MOTIFS[name]().image()
+    cell = Image.new('RGBA', (MOTIF, MOTIF))
+    cell.paste(old, ((MOTIF - old.width) // 2, (MOTIF - old.height) // 2))
+    return cell
+
+
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT
+    painted = [path.stem for path in sorted(PAINTED.glob('*.png'))]
+    if unknown := [name for name in painted if name not in MOTIFS]:
+        sys.exit(f'assets/skill-art 里有对不上卡牌编号的图：{unknown}')
     groups = {
-        'motif': ((SIZE, SIZE), {name: draw().image() for name, draw in MOTIFS.items()}),
+        'motif': ((MOTIF, MOTIF), {name: motif(name) for name in MOTIFS}),
         'figure': (FIGURE, {form: figure(name, corner) for form, (name, corner, _) in FORMS.items() if corner}),
+        'portrait': (PORTRAIT, {form: portrait(FORMS[form][0], FORMS[form][2]) for form in EVOLVED}),
         'head': ((HEAD, HEAD), {form: head(name, offset) for form, (name, _, offset) in FORMS.items()}),
     }
     places: dict[str, dict] = {}
@@ -109,6 +184,7 @@ def main() -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(places, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('，'.join(f'{kind} {len(place["ids"])}' for kind, place in places.items()), sheet.size)
+    print(f'画好的招式图案 {len(painted)}/{len(MOTIFS)}：{"、".join(painted)}')
 
 
 if __name__ == '__main__':

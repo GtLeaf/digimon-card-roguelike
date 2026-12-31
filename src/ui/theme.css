@@ -1,13 +1,14 @@
 /*
  * 界面的配色与共用部件。类名统一以 tl- 开头。
  * 配色只有几条规则：机身随搭档换色；黄色是时间与行动；青色是进化，嫩绿是长成；红、蓝、绿是攻击、防御、技能。
- * 底色一律是平的，不画花纹，只有特殊牌像闪卡一样带两道光；部件平时不描边，选中、可用或进化时才有一圈颜色，显眼的只有要紧的那几样。
+ * 底色一律是平的，不画花纹，只有特殊牌像闪卡一样带两道光；牌有一圈金属窄框，其他部件平时不描边，选中、可用或进化时才有一圈颜色，显眼的只有要紧的那几样。
  */
 .tl-app {
   --ink: #171321;
   --paper: #fcfbf7;
   --go: #ffd033;
   --go-dark: #c98613;
+  --charge: #ff8fd8;
   --evo: #7be9f4;
   --grow: #a4f08c;
   --attack: #d9452f;
@@ -38,6 +39,10 @@
 [data-partner='renamon'] {
   --body: #47338a;
   --body-light: #6a54b4;
+}
+[data-partner='impmon'] {
+  --body: #6b1f5c;
+  --body-light: #94387f;
 }
 .tl-icon {
   flex: none;
@@ -128,9 +133,6 @@
 }
 .tl-note .is-evolved {
   color: var(--evo);
-}
-.tl-note .is-grow {
-  color: var(--grow);
 }
 .tl-note.is-tip,
 .tl-note strong {
@@ -291,6 +293,9 @@ button.tl-goals::after {
   width: 5px;
   height: 7px;
   background: #6a6280;
+}
+.tl-meter b {
+  font-weight: 400;
 }
 .tl-meter .is-on {
   background: var(--evo);

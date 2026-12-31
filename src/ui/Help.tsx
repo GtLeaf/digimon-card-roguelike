@@ -2,6 +2,8 @@
 import type { ReactNode } from 'react';
 import {
   BOND_CARRY,
+  BREAK_CHARGE,
+  CHARGE_CAP,
   DELAY_LIMIT,
   HAND_SIZE,
   KEEP_LIMIT,
@@ -9,8 +11,8 @@ import {
   RULES,
   STEP_RATE,
 } from '../game/battle';
-import { CARDS, DECK_SIZE, PARTNERS, ROUTE_AFTER, ROUTES } from '../game/content';
-import type { PartnerId } from '../game/types';
+import { DECK_SIZE, PARTNERS, ROUTES, routesFrom } from '../game/content';
+import type { Ability, PartnerId } from '../game/types';
 import { Card, Head, Pips } from './Card';
 import { GoalMeter } from './Goals';
 import { Icon } from './icons';
@@ -86,10 +88,19 @@ function Rule({ name, demo, children }: { name: string; demo: ReactNode; childre
   );
 }
 
+/** 每位搭档要讲的能力。 */
+const SHOWN: Record<PartnerId, Ability[]> = {
+  guilmon: ['burn'],
+  renamon: ['seal', 'delay'],
+  impmon: ['charge', 'burn', 'delay'],
+};
+
 /** 只写通用规则和当前搭档会用到的机制。 */
 export function Help({ partner }: { partner: PartnerId }) {
-  const [route] = PARTNERS[partner].routes;
-  const special = partner === 'guilmon' ? 'holylight' : 'paper';
+  const routes = routesFrom(PARTNERS[partner].routes);
+  const route = routes.find((id) => ROUTES[id].goal)!;
+  const skills = SHOWN[partner];
+  const turns = [...new Set(routes.map((id) => ROUTES[id].after + 1))].sort();
   return (
     <ul className="tl-rules">
       <Rule
@@ -133,20 +144,36 @@ export function Help({ partner }: { partner: PartnerId }) {
           </span>
         }
       >
-        花 {RULES.evolveCost} 格羁绊，整手牌翻面一回合
+        {routes.some((id) => ROUTES[id].cost) ? '攒够' : `花 ${RULES.evolveCost} 格`}
+        羁绊，整手牌翻面一回合
       </Rule>
       <Rule
         name="进化路线"
         demo={
           <span className="tl-goal is-full">
             <Head id={ROUTES[route].forms[0]} size={20} />
-            <GoalMeter id={route} done={ROUTES[route].goal.count} />
+            <GoalMeter id={route} done={ROUTES[route].goal!.count} />
           </span>
         }
       >
-        前 {ROUTE_AFTER + 1} 场点满一条就能选它；都没满时开放最接近的
+        打完第 {turns.join('、')} 场时选。点满条件的都能选；都没满时开放最接近的
       </Rule>
-      {partner === 'guilmon' ? (
+      {skills.includes('charge') && (
+        <Rule
+          name="噬能"
+          demo={
+            <span className="tl-charge">
+              <Icon name="charge" />
+              {Array.from({ length: CHARGE_CAP }, (_, i) => (
+                <i key={i} className={i < 4 ? 'is-on' : ''} />
+              ))}
+            </span>
+          }
+        >
+          最多 {CHARGE_CAP} 点，留到下回合。打出破绽＋{BREAK_CHARGE}，有的牌一口气用光
+        </Rule>
+      )}
+      {skills.includes('burn') && (
         <Rule
           name="灼烧"
           demo={
@@ -157,15 +184,16 @@ export function Help({ partner }: { partner: PartnerId }) {
         >
           敌人每次行动前先受这么多伤害，再减 1
         </Rule>
-      ) : (
-        <>
-          <Rule name="符印" demo={<Lane foe={3} seal={3} />}>
-            到那一格触发，踩中敌人的行动伤害翻倍
-          </Rule>
-          <Rule name="推迟" demo={<Lane foe={2} moved={4} />}>
-            推出时间轴就取消，每回合最多 {DELAY_LIMIT} 格
-          </Rule>
-        </>
+      )}
+      {skills.includes('seal') && (
+        <Rule name="符印" demo={<Lane foe={3} seal={3} />}>
+          到那一格触发，踩中敌人的行动伤害翻倍
+        </Rule>
+      )}
+      {skills.includes('delay') && (
+        <Rule name="推迟" demo={<Lane foe={2} moved={4} />}>
+          推出时间轴就取消，每回合最多 {DELAY_LIMIT} 格
+        </Rule>
       )}
       <Rule
         name="迅"
@@ -185,17 +213,6 @@ export function Help({ partner }: { partner: PartnerId }) {
       </Rule>
       <Rule name="牌组" demo={<Card id="claw+" size="s" tabIndex={-1} />}>
         固定 {DECK_SIZE} 张：新牌换掉旧牌，重复的牌升级。羁绊最多带 {BOND_CARRY} 格到下一场
-      </Rule>
-      <Rule
-        name="特殊牌"
-        demo={
-          <>
-            <Card id={CARDS[special].base!} size="s" sprout tabIndex={-1} />
-            <Card id={special} size="s" tabIndex={-1} />
-          </>
-        }
-      >
-        带芽的牌能长成特殊牌。每进化一个阶段，奖励里就多一批牌
       </Rule>
     </ul>
   );

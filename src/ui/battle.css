@@ -320,6 +320,37 @@
   right: 14px;
   bottom: 38px;
 }
+/* 噬能摆在自己血条的右上方，进化条件让到它上面。 */
+.tl-charge {
+  position: absolute;
+  right: 14px;
+  bottom: 36px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  padding: 0 5px;
+  background: rgb(23 19 33 / 0.75);
+  color: var(--charge);
+}
+.tl-charge i {
+  width: 7px;
+  height: 9px;
+  background: rgb(255 255 255 / 0.2);
+}
+.tl-charge .tl-icon {
+  margin-right: 2px;
+}
+.tl-charge .is-on {
+  background: var(--charge);
+}
+.tl-charge .is-next {
+  background: #fff;
+  animation: tl-blink 0.7s steps(2, jump-none) infinite alternate;
+}
+.tl-ally > .tl-goals:has(~ .tl-charge) {
+  bottom: 60px;
+}
 .tl-goals.is-pop {
   animation: tl-rise-in 0.2s steps(4);
 }
@@ -379,6 +410,9 @@
 }
 .tl-pop.is-good {
   color: #a4f3ae;
+}
+.tl-pop.is-charge {
+  color: var(--charge);
 }
 .tl-pop.is-delay {
   color: #dcbcff;
@@ -493,17 +527,6 @@
 .tl-banner {
   background: rgb(23 19 33 / 0.8);
   animation: tl-banner 0.9s steps(14) both;
-}
-/* 开场说明这一场起能进化成谁。 */
-.tl-banner.is-form {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: var(--evo);
-  font-size: 20px;
-  animation-duration: 1.8s;
-  animation-delay: 0.35s;
 }
 @keyframes tl-banner {
   0% {
@@ -868,6 +891,10 @@
   z-index: 5;
   transform: translateY(-5px);
 }
+/* 牌抬起来以后，标签不跟着顶到上面那行字。 */
+.tl-slot.is-selected .tl-card-tag:not(.is-foot) {
+  top: -10px;
+}
 /* 拖动时缩小，露出下面的目标。 */
 .tl-slot.is-dragging {
   z-index: 9;
@@ -943,12 +970,12 @@
   height: 8px;
   background: rgb(255 255 255 / 0.18);
 }
-/* 前五格攒满就能进化，后三格是富余。 */
-.tl-bond i:nth-child(n + 6) {
+/* 攒满前几格就能进化，后面窄的是富余。 */
+.tl-bond .is-extra {
   flex: 6;
 }
-.tl-bond i:nth-child(5) {
-  margin-right: 5px;
+.tl-bond i:not(.is-extra) + .is-extra {
+  margin-left: 5px;
 }
 .tl-bond .is-full {
   background: var(--evo);
@@ -981,6 +1008,14 @@
   flex: none;
   width: 60px;
   transition: transform 0.1s steps(3);
+}
+/* 又偷到一张时，两张并排，各窄一点。 */
+.tl-loot:has(+ .tl-loot),
+.tl-loot + .tl-loot {
+  width: 46px;
+}
+.tl-loot + .tl-loot {
+  margin-left: -8px;
 }
 .tl-loot .tl-card {
   --cw: 100%;

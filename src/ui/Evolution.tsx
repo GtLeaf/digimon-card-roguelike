@@ -1,5 +1,7 @@
-// 进化图：一位搭档的六个形态排成一棵树，条件写在分叉上；点一个，整页换成它。
-// 途中打开时，还不能用的形态是影子，条件做到几次亮几段，选定的路线变青，眼下能变成的那个站在黄圈里。
+// 进化图：形态按先后排开，条件写在分叉上；点一个，整页换成它。
+// 一次选两条的画成一棵树；要选两次的画成一张网，几条路可以走到同一个形态。
+// 没开放过的形态是影子，隐藏路线走过才画出来。
+// 途中打开时，这一局还不能用的也是影子，条件做到几次亮几段，选定的路线变青，眼下能变成的那个站在黄圈里。
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { RULES } from '../game/battle';
@@ -11,26 +13,28 @@ import {
   GAUNTLET,
   PARTNER_IDS,
   PARTNERS,
-  passiveValue,
-  ROUTE_AFTER,
+  passiveText,
   ROUTES,
+  routesFrom,
   STAGE_NAMES,
 } from '../game/content';
 import type { FormDef } from '../game/content';
-import { openForms, progress } from '../game/session';
+import { openForms, progress, skillsOf } from '../game/session';
 import type { Session } from '../game/session';
-import type { PartnerId, Pool, RouteId } from '../game/types';
-import { Card, Head } from './Card';
+import type { Ability, Goal, PartnerId, Pool, RouteId } from '../game/types';
+import { Card, Head, Wearer } from './Card';
 import { Gallery } from './Gallery';
-import { GOAL_ICONS, GoalBar } from './Goals';
+import { GOAL_ICONS, GoalBar, GoalMeter } from './Goals';
 import { Icon } from './icons';
 import { backdrop } from './Scene';
 import { Sheet, Turner } from './Sheet';
 import { crisp, Figure, spriteSize } from './Sprite';
 import { cardsAt, fightsOf } from './view';
 
-/** 三层形态按原画大小一共多高、最宽的一层多宽。两位搭档取大的，换页签时大小不变。 */
-const layers = PARTNER_IDS.map((partner) =>
+/** 路线还能接着选的，画成网。 */
+const branches = (partner: PartnerId) => PARTNERS[partner].routes.some((id) => ROUTES[id].next);
+/** 三层形态按原画大小一共多高、最宽的一层多宽。画成树的几位取大的，换页签时大小不变。 */
+const layers = PARTNER_IDS.filter((partner) => !branches(partner)).map((partner) =>
   [1, 2, 3].map((tier) =>
     formsOf(partner)
       .filter((form) => form.tier === tier)
@@ -49,9 +53,9 @@ const WIDE = Math.max(
 const AIR = 210;
 
 /** 一回合进化要花的羁绊，和战斗里的羁绊槽是同一个样子。 */
-const Cost = () => (
-  <span className="tl-bond" role="img" aria-label={`花 ${RULES.evolveCost} 格羁绊`}>
-    {Array.from({ length: RULES.evolveCost }, (_, i) => (
+const Cost = ({ count = RULES.evolveCost }: { count?: number }) => (
+  <span className="tl-bond" role="img" aria-label={`花 ${count} 格羁绊`}>
+    {Array.from({ length: count }, (_, i) => (
       <i key={i} className="is-full" />
     ))}
   </span>
@@ -61,12 +65,15 @@ export function Evolution({
   partner: first,
   session,
   seen,
+  found,
   onClose,
 }: {
   /** 先翻到哪位搭档。 */
   partner: PartnerId;
   session: Session | null;
   seen: string[];
+  /** 开放过的形态。 */
+  found: string[];
   onClose: () => void;
 }) {
   const [partner, setPartner] = useState(first);
@@ -75,49 +82,72 @@ export function Evolution({
   /** 从形态页点过去看的牌。 */
   const [card, setCard] = useState<string | null>(null);
   const tree = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  /** 图能用的大小，不含四周的空。 */
+  const [box, setBox] = useState({ width: 332, height: 520 });
+  const scale = Math.max(1, crisp(Math.min(box.width / WIDE, (box.height - AIR) / TALL)));
   useLayoutEffect(() => {
-    const box = tree.current!;
+    const area = tree.current!;
     const fit = () => {
       // 全面屏底下那一条不能用。
-      const { paddingLeft, paddingBottom } = getComputedStyle(box);
-      const width = box.clientWidth - 2 * parseFloat(paddingLeft);
-      const height = box.clientHeight - parseFloat(paddingBottom);
-      setScale(Math.max(1, crisp(Math.min(width / WIDE, (height - AIR) / TALL))));
+      const { paddingLeft, paddingBottom } = getComputedStyle(area);
+      setBox({
+        width: area.clientWidth - 2 * parseFloat(paddingLeft),
+        height: area.clientHeight - parseFloat(paddingBottom),
+      });
     };
     fit();
     const watch = new ResizeObserver(fit);
-    watch.observe(box);
+    watch.observe(area);
     return () => watch.disconnect();
   }, []);
 
-  const forms = formsOf(partner);
-  // 另一位搭档没在途中，看的是全貌，都亮着。
+  // 隐藏路线没走过就当没有，连影子也不画。
+  const forms = formsOf(partner).filter(
+    ({ id, route }) => !(route && ROUTES[route].secret) || found.includes(id),
+  );
+  const web = branches(partner);
+  // 不在途中，或者翻到另一位搭档时，亮着的是以前开放过的。
   const run = session?.partner === partner ? session : null;
-  const { open, now } = run ? openForms(run) : { open: forms.map((form) => form.id), now: null };
+  const { open, now } = run ? openForms(run) : { open: [forms[0].id, ...found], now: null };
+  /** 从没走到过的不说是谁，只留条件当目标。 */
+  const known = (id: string) => open.includes(id) || found.includes(id);
+  const nameOf = (id: string) => (known(id) ? FORM_NAMES[id] : '？？？');
+  /** 走过的变青；已经走不到的暗下去。 */
   const taken = (route: RouteId | null) =>
-    !run?.route || !route ? '' : route === run.route ? ' is-taken' : ' is-passed';
+    !run?.route || !route
+      ? ''
+      : run.path.includes(route)
+        ? ' is-taken'
+        : routesFrom(ROUTES[run.route].next ?? []).includes(route)
+          ? ''
+          : ' is-passed';
 
-  const node = ({ id, route }: FormDef) => (
+  const node = ({ id, route }: FormDef, size = scale) => (
     <button
       type="button"
       className={`tl-node${open.includes(id) ? '' : ' is-shadow'}${taken(route)}${id === now ? ' is-now' : ''}`}
-      aria-label={`${FORM_NAMES[id]}${open.includes(id) ? '' : '，还没开放'}`}
+      aria-label={`${nameOf(id)}${open.includes(id) ? '' : '，还没开放'}`}
       onClick={() => setLook(id)}
     >
-      <Figure id={id} scale={scale} flip />
-      <strong>{FORM_NAMES[id]}</strong>
+      <Figure id={id} scale={size} flip />
+      <strong>{nameOf(id)}</strong>
     </button>
   );
   const stage = (tier: number) => (
     <h3>
       {STAGE_NAMES[tier]}
-      <small>{fightsOf(tier)}</small>
+      <small>
+        {fightsOf(
+          partner,
+          forms.find((form) => form.tier === tier)!,
+        )}
+      </small>
     </h3>
   );
   const at = forms.findIndex((form) => form.id === look);
   return (
-    <>
+    // 点开哪个形态，它的特殊牌上画的就是哪条路线的数码兽。
+    <Wearer value={{ partner, route: forms[at]?.route ?? null, found }}>
       <Sheet
         title="进化"
         page
@@ -144,37 +174,43 @@ export function Evolution({
           </nav>
         }
       >
-        <div className="tl-tree" ref={tree} inert={look !== null}>
-          <div className="tl-root">
-            <div>
-              {node(forms[0])}
-              <span>
-                <Cost />
-                <Icon name="next" size={16} />
-              </span>
-            </div>
-            {node(forms[1])}
-            {stage(1)}
-          </div>
-          <div className="tl-fork">
-            {PARTNERS[partner].routes.map((id) => (
-              <span key={id} className={taken(id)}>
-                <GoalBar id={id} done={run ? progress(run, id) : undefined} />
-              </span>
-            ))}
-          </div>
-          {[2, 3].map((tier) => (
-            <section key={tier} className="tl-tier">
-              {stage(tier)}
-              {forms
-                .filter((form) => form.tier === tier)
-                .map((form) => (
-                  <div key={form.id} className={taken(form.route)}>
-                    {node(form)}
-                  </div>
+        <div className={`tl-tree${web ? ' is-web' : ''}`} ref={tree} inert={look !== null}>
+          {web ? (
+            <Web partner={partner} forms={forms} box={box} run={run} taken={taken} node={node} />
+          ) : (
+            <>
+              <div className="tl-root">
+                <div>
+                  {node(forms[0])}
+                  <span>
+                    <Cost />
+                    <Icon name="next" size={16} />
+                  </span>
+                </div>
+                {node(forms[1])}
+                {stage(1)}
+              </div>
+              <div className="tl-fork">
+                {PARTNERS[partner].routes.map((id) => (
+                  <span key={id} className={taken(id)}>
+                    <GoalBar id={id} done={run ? progress(run, id) : undefined} />
+                  </span>
                 ))}
-            </section>
-          ))}
+              </div>
+              {[2, 3].map((tier) => (
+                <section key={tier} className="tl-tier">
+                  {stage(tier)}
+                  {forms
+                    .filter((form) => form.tier === tier)
+                    .map((form) => (
+                      <div key={form.id} className={taken(form.route)}>
+                        {node(form)}
+                      </div>
+                    ))}
+                </section>
+              ))}
+            </>
+          )}
         </div>
         {look && (
           <Form
@@ -182,6 +218,7 @@ export function Evolution({
             partner={partner}
             run={run}
             ready={open.includes(look)}
+            known={known(look)}
             seen={seen}
             onCard={setCard}
             onTurn={(by) => setLook(forms[(at + by + forms.length) % forms.length].id)}
@@ -189,16 +226,17 @@ export function Evolution({
         )}
       </Sheet>
       {card && <Gallery seen={seen} card={card} onClose={() => setCard(null)} />}
-    </>
+    </Wearer>
   );
 }
 
-/** 点开的一个形态：怎么变成它、有什么本事、开放哪些牌。大小和战斗里一样。 */
+/** 点开的一个形态：怎么变成它、有什么本事、开放哪些牌；没走到过的只写怎么变成它。大小和战斗里一样。 */
 function Form({
   form,
   partner,
   run,
   ready,
+  known,
   seen,
   onCard,
   onTurn,
@@ -206,35 +244,51 @@ function Form({
   form: FormDef;
   partner: PartnerId;
   run: Session | null;
-  /** 现在能用；还不能用的是影子。 */
+  /** 已经开放；没开放的是影子。 */
   ready: boolean;
+  /** 这一局或以前走到过。 */
+  known: boolean;
   seen: string[];
   onCard: (id: string) => void;
   onTurn: (by: number) => void;
 }) {
-  const { id, tier, route } = form;
-  const cards = cardsAt(partner, form);
+  const { id, tier, until, route } = form;
+  const cards = known ? cardsAt(partner, form) : [];
   const pools = [...new Set(cards.map((card) => CARDS[card].pool))];
-  const first = GAUNTLET.findIndex((stage) => stage.tier === tier);
+  const first = Math.max(
+    route ? ROUTES[route].after + 1 : 0,
+    GAUNTLET.findIndex((stage) => stage.tier === tier),
+  );
   return (
     <section className="tl-form">
-      <div className="tl-view" style={backdrop(Math.max(0, first))}>
+      <div className="tl-view" style={backdrop(first)}>
         <span key={id} className={ready ? '' : 'is-shadow'}>
           <Figure id={id} flip />
         </span>
       </div>
       <h2>
-        {FORM_NAMES[id]}
+        {known ? FORM_NAMES[id] : '？？？'}
         <small>
-          {STAGE_NAMES[tier]} {tier > 0 && fightsOf(tier)}
+          {STAGE_NAMES[route && ROUTES[route].secret ? until : tier]}{' '}
+          {tier > 0 && fightsOf(partner, form)}
         </small>
       </h2>
-      <How tier={tier} route={route} run={run} />
-      {route && <Perks route={route} tier={tier} />}
-      <h3>{tier ? `新开放的${pools.map(poolName).join('、')}牌` : '开局的牌'}</h3>
+      <How form={form} run={run} />
+      {known && route && (
+        <Perks
+          route={route}
+          tier={tier}
+          skills={run?.path.includes(route) ? skillsOf({ ...run, route }) : undefined}
+        />
+      )}
+      {cards.length > 0 && (
+        <h3>{tier ? `新开放的${pools.map(poolName).join('、')}牌` : '开局的牌'}</h3>
+      )}
       <div
         className="tl-opens"
-        style={{ '--n': cards.length > 5 ? 3 : cards.length } as CSSProperties}
+        style={
+          { '--n': cards.length > 9 ? 5 : cards.length > 5 ? 3 : cards.length } as CSSProperties
+        }
       >
         {cards.map((card) => (
           <Card
@@ -242,7 +296,7 @@ function Form({
             id={card}
             size="tile"
             unmet={!seen.includes(card)}
-            aria-label={seen.includes(card) ? undefined : `${CARDS[card].name}，还没见过`}
+            aria-label={seen.includes(card) ? undefined : '还没见过的牌'}
             onClick={() => onCard(card)}
           />
         ))}
@@ -254,28 +308,39 @@ function Form({
 
 const poolName = (pool: Pool) => ABILITY_NAMES[pool as keyof typeof ABILITY_NAMES];
 
+/** 怎样才算做到一次。 */
+const HINTS: Partial<Record<Goal['stat'], string>> = {
+  precise: '护盾和攻击落在同一格',
+  cancelled: '打出破绽，或推出时间轴',
+  spent: '带「－」的噬能牌会用掉',
+  rushBond: '精准和破绽都能多攒',
+};
 /** 怎么变成它。 */
-function How({ tier, route, run }: { tier: number; route: RouteId | null; run: Session | null }) {
-  let text: ReactNode = '平时的样子';
-  if (tier === 1)
-    text = (
-      <>
-        <Cost /> 花 {RULES.evolveCost} 格羁绊，进化一回合
-      </>
+function How({ form: { id, tier, route }, run }: { form: FormDef; run: Session | null }) {
+  if (!route)
+    return (
+      <p>
+        {tier ? (
+          <>
+            <Cost /> 花 {RULES.evolveCost} 格羁绊，进化一回合
+          </>
+        ) : (
+          '平时的样子'
+        )}
+      </p>
     );
-  if (tier === 3) text = `打到第 ${GAUNTLET.findIndex((stage) => stage.tier === 3) + 1} 场就开放`;
-  if (tier !== 2 || !route) return <p>{text}</p>;
-  const { stat } = ROUTES[route].goal;
+  const { goal, after, forms } = ROUTES[route];
+  if (id !== forms[0])
+    return <p>打到第 {GAUNTLET.findIndex((stage) => stage.tier === tier) + 1} 场就开放</p>;
+  if (!goal) return <p>打完第 {after + 1} 场就能选</p>;
   return (
     <>
       <GoalBar id={route} done={run ? progress(run, route) : undefined} />
       <p className="is-hint">
-        前 {ROUTE_AFTER + 1} 场里，
-        {stat === 'precise' ? (
-          '护盾和攻击落在同一格'
-        ) : (
+        {after ? `前 ${after + 1} ` : '第 1 '}场里，
+        {HINTS[goal.stat] ?? (
           <>
-            带 <Icon name={GOAL_ICONS[stat]} /> 的牌都算
+            带 <Icon name={GOAL_ICONS[goal.stat]} /> 的牌都算
           </>
         )}
       </p>
@@ -284,23 +349,162 @@ function How({ tier, route, run }: { tier: number; route: RouteId | null; run: S
 }
 
 /** 走这条路线有什么本事：进化时的被动、不进化也有的一项，和另外抽得到的牌。 */
-export function Perks({ route, tier }: { route: RouteId; tier: number }) {
-  const { passive, early, abilities } = ROUTES[route];
+export function Perks({
+  route,
+  tier,
+  skills,
+  brief = false,
+}: {
+  route: RouteId;
+  tier: number;
+  /** 真的走到这里时会的能力；不给就把带得过来的也写上。 */
+  skills?: Ability[];
+  /** 只写本事，不写抽得到哪些牌。 */
+  brief?: boolean;
+}) {
+  const { early, abilities, keeps, cost } = ROUTES[route];
+  const text = passiveText(route, tier);
+  // 主要能力的牌就摆在下面，有被动的只写另外的几种。
+  const more = brief ? [] : (skills ?? abilities).slice(text ? 1 : 0);
+  const kept = brief || skills ? undefined : keeps;
+  if (!text && !cost && !early && !more.length && !kept) return null;
   return (
     <p className="tl-perks">
-      <Icon name="spark" label="进化时" />
-      {passive(passiveValue(route, tier))}
+      {text && (
+        <>
+          <Icon name="spark" label="进化时" />
+          {text}
+        </>
+      )}
+      {cost && (
+        <span>
+          <Icon name="spark" />
+          只花 {cost} 格羁绊
+        </span>
+      )}
       {early && (
         <span>
           <Icon name="shield" />早 1 格也算精准
         </span>
       )}
-      {abilities.slice(1).map((ability) => (
-        <span key={ability}>
+      {more.length > 0 && (
+        <span>
           <Icon name="deck" />
-          也抽{ABILITY_NAMES[ability]}牌
+          {text && '也'}抽{more.map((ability) => ABILITY_NAMES[ability]).join('、')}牌
         </span>
-      ))}
+      )}
+      {kept && (
+        <span>
+          <Icon name="deck" />会{kept.map((ability) => ABILITY_NAMES[ability]).join('、')}
+          的，照旧能抽
+        </span>
+      )}
     </p>
+  );
+}
+
+/** 一格宽算两份，三列就是六份，正中在 1、3、5。 */
+const COLUMNS = 6;
+/**
+ * 要选两次的搭档：每个形态占一格，几条路可以汇到同一格。
+ * 一层里从左到右按路线的先后排，下一层尽量站在上一层的正下方；x 是正中在第几份。
+ * 隐藏路线画出来时单独站在右上角，上面几层靠左给它让出一格；没画时居中。
+ */
+function placesOf(partner: PartnerId, shift: number) {
+  const routes = routesFrom(PARTNERS[partner].routes).filter((id) => !ROUTES[id].secret);
+  const places = new Map<string, { row: number; x: number }>();
+  for (const tier of [1, 2])
+    routes
+      .filter((id) => ROUTES[id].tier === tier)
+      .forEach((id, column) =>
+        ROUTES[id].forms.forEach((form, i) =>
+          places.set(form, { row: tier + i, x: column * 2 + 1 + (tier === 1 ? shift : 0) }),
+        ),
+      );
+  return places;
+}
+/** 连线这一层的高度。 */
+const WIRE = 30;
+function Web({
+  partner,
+  forms,
+  box,
+  run,
+  taken,
+  node,
+}: {
+  partner: PartnerId;
+  /** 画出来的形态。 */
+  forms: FormDef[];
+  box: { width: number; height: number };
+  run: Session | null;
+  taken: (route: RouteId | null) => string;
+  node: (form: FormDef, scale: number) => ReactNode;
+}) {
+  const secret = forms.find(({ route }) => route && ROUTES[route].secret);
+  const root = secret ? 2 : 3;
+  const places = placesOf(partner, root - 2);
+  const rows = [1, 2, 3].map((row) => forms.filter(({ id }) => places.get(id)?.row === row));
+  const tall = [[forms[0]], ...rows].reduce(
+    (sum, row) => sum + Math.max(...row.map(({ id }) => spriteSize(id, 1).height)),
+    0,
+  );
+  // 名字、连线和条件之外，剩下的高度都给立绘；放不下时缩到比一格还小一档。
+  const scale = Math.max(
+    0.5,
+    crisp(Math.min(box.width / 340, (box.height - 4 * 26 - 2 * WIRE - 60) / tall)),
+  );
+  const x = (id: string) => (id === forms[0].id ? root : places.get(id)!.x);
+  /** 上一层到这一层的连线：谁连到谁。走过的画在最上面。 */
+  const wires = (row: FormDef[]) =>
+    row
+      .flatMap((form) => {
+        const route = form.route!;
+        const step = ROUTES[route].forms.indexOf(form.id);
+        if (step)
+          return [{ from: ROUTES[route].forms[step - 1], to: form.id, state: taken(route) }];
+        const parents = forms.filter(({ route: up }) =>
+          up ? ROUTES[up].next?.includes(route) : ROUTES[route].tier === 1,
+        );
+        return parents.map(({ id, route: up }) => ({
+          from: id,
+          to: form.id,
+          state:
+            run?.path.includes(route) && up && !run.path.includes(up) ? ' is-passed' : taken(route),
+        }));
+      })
+      .sort((a, b) => +a.state.includes('taken') - +b.state.includes('taken'));
+  return (
+    <div className="tl-web">
+      <div className="tl-web-root" style={{ width: `${(root / COLUMNS) * 200}%` }}>
+        {node(forms[0], scale)}
+      </div>
+      {secret && <div className={`tl-web-secret${taken(secret.route)}`}>{node(secret, scale)}</div>}
+      {rows.map((row, i) => (
+        <section key={i}>
+          <svg viewBox={`0 0 ${COLUMNS} 10`} preserveAspectRatio="none" aria-hidden="true">
+            {wires(row).map(({ from, to, state }) => (
+              <path key={from + to} className={state} d={`M${x(from)} 0V5H${x(to)}V10`} />
+            ))}
+          </svg>
+          {row.map((form) => (
+            <div
+              key={form.id}
+              className={taken(form.route)}
+              style={{ gridColumn: `${x(form.id)} / span 2` }}
+            >
+              {ROUTES[form.route!].goal && ROUTES[form.route!].forms[0] === form.id && (
+                <span
+                  className={`tl-goal${run && progress(run, form.route!) >= ROUTES[form.route!].goal!.count ? ' is-full' : ''}`}
+                >
+                  <GoalMeter id={form.route!} done={run ? progress(run, form.route!) : 0} />
+                </span>
+              )}
+              {node(form, scale)}
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
   );
 }

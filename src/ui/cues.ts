@@ -29,6 +29,7 @@ export type Cue =
   | 'heal'
   | 'cost'
   | 'evolve'
+  | 'energy'
   | 'boost'
   | 'dodge'
   // 只有声音
@@ -98,6 +99,7 @@ const ON_ALLY: Cue[] = [
   'heal',
   'cost',
   'evolve',
+  'energy',
 ];
 /** 这件事的效果画不画在 who 身上。敌人倒下时让同伴变强，画在还站着的同伴身上。 */
 export function landsOn({ event, battle, cue }: Frame, who: 'ally' | number) {
@@ -123,6 +125,7 @@ const WEIGHT: Cue[] = [
   'spark',
   'burn',
   'heal',
+  'energy',
   'delay',
   'shield',
   'charge',

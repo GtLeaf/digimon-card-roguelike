@@ -784,9 +784,9 @@
     "duration": 600,
     "pixel": 1,
     "box": [
-      64,
-      44,
-      192,
+      71,
+      46,
+      185,
       224
     ],
     "source": "assets/vendor/digimon-ds/original/ultimate/Matadormon.gif"

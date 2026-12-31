@@ -1,5 +1,5 @@
 // 多种子对照模拟：自动打法走完整局，用来校准难度、检查卡牌强弱与卡组同质化。
-// 用法：npm run sim -- --suite routes|goals|loot|cards|grow|rules|decks [--count 300] [--offset 0] [--label 20261226]
+// 用法：npm run sim -- --suite routes|goals|loot|cards|grow|rules|decks [--count 300] [--offset 0] [--partner impmon] [--label 20261226]
 //   routes 各路线 × 各档打法的通关率；goals 进化条件好不好做、能不能引导；loot 每张敌人牌的强弱；
 //   cards  每张牌对通关率的提升；grow 特殊牌比它的底牌强多少；rules 换牌、升级、进化时机的对照；
 //   decks  通关卡组里的特殊牌张数、集中程度与路线重合度。
@@ -56,6 +56,9 @@ async function main() {
     });
     const sim = await import(pathToFileURL(bundle).href);
     const nameOf = (route) => sim.ROUTES[route].tag;
+    // --partner impmon 只量一位搭档，调数值时用。
+    const only = arg('--partner', '');
+    const routes = sim.ALL_ROUTES.filter(({ partner }) => !only || partner === only);
 
     /** 把每组配置拆成小批分给工作线程，返回按配置汇总的对局。 */
     const run = async (configs, perConfig = count) => {
@@ -104,7 +107,7 @@ async function main() {
     if (suites.includes('routes')) {
       const bots = arg('--bots', 'casual,pair,lapse,planner').split(',');
       const builder = arg('--builder', 'smart');
-      const configs = sim.ALL_ROUTES.flatMap((entry) => bots.map((bot) => ({ ...entry, bot, builder })));
+      const configs = routes.flatMap((entry) => bots.map((bot) => ({ ...entry, bot, builder })));
       const results = await run(configs);
       const names = bots.map((id) => sim.BOTS.find((bot) => bot.id === id).name);
       lines.push(
@@ -112,34 +115,34 @@ async function main() {
         '',
         `| 路线 | ${names.join(' | ')} |`,
         `| --- |${bots.map(() => ' --- |').join('')}`,
-        ...sim.ALL_ROUTES.map(
-          ({ route }, i) =>
-            `| ${nameOf(route)} | ${bots.map((_, j) => pct(winRate(results[i * bots.length + j]))).join(' | ')} |`,
+        ...routes.map(
+          ({ name }, i) =>
+            `| ${name} | ${bots.map((_, j) => pct(winRate(results[i * bots.length + j]))).join(' | ')} |`,
         ),
         '',
         `「${names.at(-1)}」在各场战斗的过关率、失血与回合数（只统计获胜场次）：`,
         '',
         `| 路线 | ${sim.GAUNTLET.map((stage) => stage.label).join(' | ')} |`,
         `| --- |${sim.GAUNTLET.map(() => ' --- |').join('')}`,
-        ...sim.ALL_ROUTES.map(({ route }, i) => {
+        ...routes.map(({ name }, i) => {
           const runs = results[i * bots.length + bots.length - 1];
           const cells = sim.GAUNTLET.map((_, stage) => {
             const reached = runs.flatMap((r) => r.battles[stage] ?? []);
             const won = reached.filter((battle) => battle.won);
             return `${pct(won.length / Math.max(1, reached.length))}，－${num(mean(won.map((b) => b.hpLost)))}，${num(mean(won.map((b) => b.rounds)))} 回合`;
           });
-          return `| ${nameOf(route)} | ${cells.join(' | ')} |`;
+          return `| ${name} | ${cells.join(' | ')} |`;
         }),
         '',
         '每场战斗平均触发的机制（同上，第三战起）：',
         '',
-        '| 路线 | 精准防御 | 破绽 | 取消行动 | 推迟格数 | 触发符印 | 灼烧伤害占比 | 进化 |',
-        '| --- | --- | --- | --- | --- | --- | --- | --- |',
-        ...sim.ALL_ROUTES.map(({ route }, i) => {
+        '| 路线 | 精准防御 | 破绽 | 取消行动 | 推迟格数 | 触发符印 | 灼烧伤害占比 | 用掉噬能 | 进化 |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+        ...routes.map(({ name }, i) => {
           const battles = results[i * bots.length + bots.length - 1].flatMap((r) => r.battles.slice(2));
           const avg = (key) => num(mean(battles.map((b) => b[key])));
           const burned = mean(battles.map((b) => b.burned)) / mean(battles.map((b) => b.damageDealt));
-          return `| ${nameOf(route)} | ${avg('precise')} | ${avg('breaks')} | ${avg('cancelled')} | ${avg('delayed')} | ${avg('seals')} | ${pct(burned)} | ${avg('evolutions')} |`;
+          return `| ${name} | ${avg('precise')} | ${avg('breaks')} | ${avg('cancelled')} | ${avg('delayed')} | ${avg('seals')} | ${pct(burned)} | ${avg('spent')} | ${avg('evolutions')} |`;
         }),
         '',
       );
@@ -151,38 +154,46 @@ async function main() {
     }
 
     if (suites.includes('goals')) {
-      // 只看选路线之前的两场，所以用哪条路线、怎么拿牌都不影响结果。
-      const pairs = Object.values(sim.PARTNERS).flatMap(({ id, routes }) =>
-        [null, ...routes].map((aim) => ({ partner: id, routes, aim })),
-      );
+      // 只看走到岔口之前的那几场，之后用哪条路线、怎么拿牌都不影响结果。
+      const pairs = sim.FORKS.filter(({ partner }) => !only || partner === only).flatMap((fork) => [null, ...fork.routes].map((aim) => ({ ...fork, aim })));
+      const whole = (fork) =>
+        sim.ALL_ROUTES.find(
+          ({ partner, path }) =>
+            partner === fork.partner && fork.path.every((id, i) => path[i] === id) && path.length > fork.path.length,
+        ).path;
       const results = await run(
-        pairs.map(({ partner, routes, aim }) => ({
-          partner,
-          route: routes[0],
+        pairs.map(({ aim, ...fork }) => ({
+          partner: fork.partner,
+          path: whole(fork),
           bot: 'pair',
           builder: 'smart',
           ...(aim && { aim }),
         })),
       );
-      const open = (runs, id) => mean(runs.filter((r) => r.open.length).map((r) => +r.open.includes(id)));
+      /** 走到这个岔口的对局。 */
+      const met = (i) => results[i].flatMap((r) => (r.open[pairs[i].path.length] ? [r] : []));
+      const open = (i, id) => mean(met(i).map((r) => +r.open[pairs[i].path.length].includes(id)));
       lines.push(
         '## 进化条件',
         '',
-        '「只想两张」打完前两场时，各路线开放的比例；带箭头的是有意往那条路线打：',
+        '「只想两张」打到岔口时，各路线开放的比例；带箭头的是有意往那条路线打：',
         '',
-        '| 搭档 | 打法 | 第一条路线 | 第二条路线 | 两条都开 | 前两场失血 |',
-        '| --- | --- | --- | --- | --- | --- |',
-        ...pairs.map(({ partner, routes, aim }, i) => {
-          const lost = mean(results[i].map((r) => r.battles.slice(0, 2).reduce((n, b) => n + b.hpLost, 0)));
-          const both = mean(results[i].filter((r) => r.open.length).map((r) => +(r.open.length > 1)));
-          return `| ${sim.PARTNERS[partner].name} | ${aim ? `→ ${nameOf(aim)}` : '随意'} | ${routes.map((id) => `${nameOf(id)} ${pct(open(results[i], id))}`).join(' | ')} | ${pct(both)} | ${num(lost)} |`;
+        '| 岔口 | 打法 | 各路线 | 不止一条 | 之前失血 |',
+        '| --- | --- | --- | --- | --- |',
+        ...pairs.map(({ partner, path, routes, aim }, i) => {
+          const fights = sim.ROUTES[routes[0]].after + 1;
+          const lost = mean(results[i].map((r) => r.battles.slice(0, fights).reduce((n, b) => n + b.hpLost, 0)));
+          const many = mean(met(i).map((r) => +(r.open[path.length].length > 1)));
+          const where = [sim.PARTNERS[partner].name, ...path.map(nameOf)].join('→');
+          return `| ${where} | ${aim ? `→ ${nameOf(aim)}` : '随意'} | ${routes.map((id) => `${nameOf(id)} ${pct(open(i, id))}`).join('，')} | ${pct(many)} | ${num(lost)} |`;
         }),
         '',
       );
-      report.goals = pairs.map(({ partner, routes, aim }, i) => ({
+      report.goals = pairs.map(({ partner, path, routes, aim }, i) => ({
         partner,
+        path,
         aim,
-        open: Object.fromEntries(routes.map((id) => [id, open(results[i], id)])),
+        open: Object.fromEntries(routes.map((id) => [id, open(i, id)])),
       }));
     }
 
@@ -200,10 +211,10 @@ async function main() {
       ];
       const results = await run(
         groups.flatMap((group) =>
-          sim.ALL_ROUTES.map((entry) => ({ ...entry, bot, builder: 'smart', ...group })),
+          routes.map((entry) => ({ ...entry, bot, builder: 'smart', ...group })),
         ),
       );
-      const width = sim.ALL_ROUTES.length;
+      const width = routes.length;
       const rates = groups.map((_, i) =>
         Array.from({ length: width }, (_, j) => winRate(results[i * width + j])),
       );
@@ -223,8 +234,8 @@ async function main() {
         '',
         `「${sim.BOTS.find((entry) => entry.id === bot).name}」打法，从最早能掉到它的下一场起一直带着同一张；最后一列是只在首领战带着：`,
         '',
-        `| 敌人牌 | 起 | ${sim.ALL_ROUTES.map(({ route }) => nameOf(route)).join(' | ')} | 提升 | 只在首领战 |`,
-        `| --- | --- |${sim.ALL_ROUTES.map(() => ' --- |').join('')} --- | --- |`,
+        `| 敌人牌 | 起 | ${routes.map(({ name }) => name).join(' | ')} | 提升 | 只在首领战 |`,
+        `| --- | --- |${routes.map(() => ' --- |').join('')} --- | --- |`,
         `| 不带 | | ${rates[0].map(pct).join(' | ')} | | |`,
         ...table.map(
           (row) =>
@@ -240,7 +251,7 @@ async function main() {
       const bot = arg('--bot', 'planner');
       const samples = Number(arg('--card-count', String(count * 4)));
       const results = await run(
-        sim.ALL_ROUTES.map((entry) => ({ ...entry, bot, builder: 'random' })),
+        routes.map((entry) => ({ ...entry, bot, builder: 'random' })),
         samples,
       );
       const table = new Map();
@@ -250,7 +261,7 @@ async function main() {
             for (const id of choice.offers) {
               // 同一池能力牌在不同路线手里不一样强，分开量；选路线之前抽到的也算在后来的路线头上。
               const group =
-                sim.CARDS[id].pool === 'common' ? '通用' : nameOf(sim.ALL_ROUTES[i].route);
+                sim.CARDS[id].pool === 'common' ? '通用' : routes[i].name;
               const key = `${group}:${id}`;
               const entry = table.get(key) ?? { id, group, taken: [], left: [] };
               // 跳过和拿别的牌都算「没拿」。
@@ -274,7 +285,7 @@ async function main() {
       lines.push(
         '## 每张牌对通关率的提升',
         '',
-        `「${sim.BOTS.find((entry) => entry.id === bot).name}」打法、随机拿牌，每条路线 ${samples} 局。基准通关率：${sim.ALL_ROUTES.map(({ route }, i) => `${nameOf(route)} ${pct(winRate(results[i]))}`).join('，')}。`,
+        `「${sim.BOTS.find((entry) => entry.id === bot).name}」打法、随机拿牌，每条路线 ${samples} 局。基准通关率：${routes.map(({ name }, i) => `${name} ${pct(winRate(results[i]))}`).join('，')}。`,
         '',
         '| 路线 | 卡牌 | 能力 | 来历 | 拿到次数 | 提升 | 标准误 |',
         '| --- | --- | --- | --- | --- | --- | --- |',
@@ -289,13 +300,13 @@ async function main() {
 
     if (suites.includes('grow')) {
       // 都不拿牌，只在特殊牌开放的那一场起换进一张：底牌、特殊牌各跑一遍，差值就是长成的好处。
-      const only = arg('--only', '').split(',').filter(Boolean);
-      const pairs = sim.ALL_ROUTES.flatMap((entry) =>
+      const chosen = arg('--only', '').split(',').filter(Boolean);
+      const pairs = routes.flatMap((entry) =>
         // 只看主要能力：另一种能力的牌要先有配得上的牌才会给，单独带一张量不出来。
         sim
           .poolCards(sim.ROUTES[entry.route].abilities[0])
-          .filter((id) => sim.CARDS[id].base && sim.usersOf(id).includes(sim.ROUTES[entry.route].forms[1]))
-          .filter((id) => !only.length || only.includes(id))
+          .filter((id) => sim.CARDS[id].base && sim.CARDS[id].stage <= (sim.ROUTES[entry.route].cap ?? 3))
+          .filter((id) => !chosen.length || chosen.includes(id))
           .map((id) => ({ entry, id, base: sim.CARDS[id].base })),
       );
       const bot = arg('--bot', 'planner');
@@ -313,7 +324,7 @@ async function main() {
         ),
       );
       const table = pairs.map(({ entry, id, base }, i) => ({
-        route: entry.route,
+        route: entry.name,
         id,
         base,
         before: winRate(results[i * 2]),
@@ -328,7 +339,7 @@ async function main() {
         '| --- | --- | --- | --- | --- |',
         ...table.map(
           (row) =>
-            `| ${nameOf(row.route)} | ${sim.CARDS[row.base].name} → ${sim.CARDS[row.id].name}（${row.id}） | ${pct(row.before)} | ${pct(row.after)} | ${row.after >= row.before ? '＋' : '－'}${Math.abs((row.after - row.before) * 100).toFixed(1)} |`,
+            `| ${row.route} | ${sim.CARDS[row.base].name} → ${sim.CARDS[row.id].name}（${row.id}） | ${pct(row.before)} | ${pct(row.after)} | ${row.after >= row.before ? '＋' : '－'}${Math.abs((row.after - row.before) * 100).toFixed(1)} |`,
         ),
         '',
       );
@@ -347,14 +358,14 @@ async function main() {
         ['羁绊估值 8', { bot: 'bond8', builder: 'smart' }],
       ];
       const results = await run(
-        groups.flatMap(([, setup]) => sim.ALL_ROUTES.map((entry) => ({ ...entry, ...setup }))),
+        groups.flatMap(([, setup]) => routes.map((entry) => ({ ...entry, ...setup }))),
       );
-      const width = sim.ALL_ROUTES.length;
+      const width = routes.length;
       lines.push(
         '## 规则对照',
         '',
-        `| 做法 | ${sim.ALL_ROUTES.map(({ route }) => nameOf(route)).join(' | ')} | 平均 | 平均失血 |`,
-        `| --- |${sim.ALL_ROUTES.map(() => ' --- |').join('')} --- | --- |`,
+        `| 做法 | ${routes.map(({ name }) => name).join(' | ')} | 平均 | 平均失血 |`,
+        `| --- |${routes.map(() => ' --- |').join('')} --- | --- |`,
         ...groups.map(([name], i) => {
           const rows = results.slice(i * width, (i + 1) * width);
           const lost = mean(rows.flat().map((r) => r.battles.reduce((n, b) => n + b.hpLost, 0)));
@@ -370,7 +381,7 @@ async function main() {
 
     if (suites.includes('decks')) {
       const results = await run(
-        sim.ALL_ROUTES.map((entry) => ({ ...entry, bot: 'planner', builder: 'smart' })),
+        routes.map((entry) => ({ ...entry, bot: 'planner', builder: 'smart' })),
       );
       const wins = results.map((runs) =>
         runs.filter((r) => r.won).map((r) => r.deck.map((id) => id.replace('+', ''))),
@@ -397,24 +408,24 @@ async function main() {
         '',
         '| 路线 | 通关局数 | 特殊牌 | 出现率前五 |',
         '| --- | --- | --- | --- |',
-        ...sim.ALL_ROUTES.map(({ route }, i) => {
+        ...routes.map(({ route, name }, i) => {
           const seen = new Map();
           for (const deck of wins[i])
             for (const id of new Set(deck))
-              if (sim.CARDS[id].pool !== 'starter' && !sim.ROUTES[route].core.includes(id))
+              if (sim.CARDS[id].pool !== 'starter' && !sim.ROUTES[route].core?.includes(id))
                 seen.set(id, (seen.get(id) ?? 0) + 1);
           const top = [...seen].sort((x, y) => y[1] - x[1]).slice(0, 5);
           const grown = mean(wins[i].map((deck) => deck.filter((id) => sim.CARDS[id].base).length));
-          return `| ${nameOf(route)} | ${wins[i].length} | ${num(grown)} | ${top.map(([id, n]) => `${sim.CARDS[id].name} ${pct(n / wins[i].length)}`).join('，')} |`;
+          return `| ${name} | ${wins[i].length} | ${num(grown)} | ${top.map(([id, n]) => `${sim.CARDS[id].name} ${pct(n / wins[i].length)}`).join('，')} |`;
         }),
         '',
         '任取两套通关卡组，12 张里平均相同的张数：',
         '',
-        `| | ${sim.ALL_ROUTES.map(({ route }) => nameOf(route)).join(' | ')} |`,
-        `| --- |${sim.ALL_ROUTES.map(() => ' --- |').join('')}`,
-        ...sim.ALL_ROUTES.map(
-          ({ route }, i) =>
-            `| ${nameOf(route)} | ${sim.ALL_ROUTES.map((_, j) => num(overlap(wins[i], wins[j], i === j))).join(' | ')} |`,
+        `| | ${routes.map(({ name }) => name).join(' | ')} |`,
+        `| --- |${routes.map(() => ' --- |').join('')}`,
+        ...routes.map(
+          ({ name }, i) =>
+            `| ${name} | ${routes.map((_, j) => num(overlap(wins[i], wins[j], i === j))).join(' | ')} |`,
         ),
         '',
       );

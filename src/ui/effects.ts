@@ -1,5 +1,5 @@
 // 打击效果：每种提示一段像素动画，一帧一帧画在 64×64 的小画布上，每格和立绘的像素差不多大。
-// 画布正中对着数码兽的身体中央。颜色沿用界面的意思：红是攻击，蓝是防守，紫是符印与推迟，青是数据。
+// 画布正中对着数码兽的身体中央。颜色沿用界面的意思：红是攻击，蓝是防守，紫是符印与推迟，青是数据，粉是噬能。
 import type { Cue } from './cues';
 
 export const GRID = 64;
@@ -29,6 +29,7 @@ const LILAC = '#dcbcff';
 const CYAN = '#7be9f4';
 const GREEN = '#58d168';
 const MINT = '#d3fbd8';
+const PINK = '#ff8fd8';
 
 const square = (put: Put, color: string, x: number, y: number, size: number) =>
   size >= 1 && put(color, x - size / 2, y - size / 2, size, size);
@@ -362,6 +363,20 @@ export const EFFECTS: Partial<Record<Cue, Effect>> = {
         shieldShape(put, 20, 1, f < 1 ? WHITE : GOLD, f < 1 ? CREAM : f < 2 ? GOLD : undefined);
       if (f > 1 && f < 6) glint(put, 20, f * 10 - 32);
       if (f > 3) debris(put, random, f, 8, [CREAM, GOLD], 3.6, 5);
+    },
+  },
+  energy: {
+    frames: 7,
+    draw(put, f, random) {
+      // 碎光从四周被吸进身体中央，最后亮一下。
+      for (let i = 0; i < 12; i++) {
+        const angle = ((i + random() * 0.6) / 12) * Math.PI * 2;
+        const far = (30 - f * 5) * (0.8 + random() * 0.3);
+        if (far < 4) continue;
+        const [x, y] = [MID + Math.cos(angle) * far, MID + Math.sin(angle) * far];
+        square(put, i % 3 ? PINK : WHITE, x, y, 5 - (f >> 1));
+      }
+      if (f > 3) star(put, [16, 22, 10][f - 4], 4, 0.8, [WHITE, PINK]);
     },
   },
   heal: {

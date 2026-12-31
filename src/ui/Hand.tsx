@@ -19,7 +19,7 @@ export function Hand({
   selected,
   ready,
   kept,
-  hints,
+  hint,
   tip,
   ...drag
 }: DragHandlers & {
@@ -31,7 +31,8 @@ export function Hand({
   ready: boolean;
   /** 正在挑要留下的牌时，为已选中留下的编号；否则为 null。 */
   kept: number[] | null;
-  hints: Map<number, string>;
+  /** 选中的那张打出去会怎样。 */
+  hint?: string;
   /** 新手指引指着的牌。 */
   tip?: number;
 }) {
@@ -67,7 +68,7 @@ export function Hand({
               parts={summarize(face, b)}
               selected={selected === uid}
               dim={kept ? !stays : b.cursor + time > ROUND_TICKS}
-              tag={kept ? (stays ? '留下' : undefined) : hints.get(uid)}
+              tag={kept ? (stays ? '留下' : undefined) : selected === uid ? hint : undefined}
               foot={ready && selected === uid && !offset ? '打出' : undefined}
               {...bind(uid)}
             />
@@ -87,7 +88,6 @@ export function LootSlot({
   selected,
   ready,
   disabled,
-  hint,
   ...drag
 }: DragHandlers & {
   battle: Battle;
@@ -98,14 +98,12 @@ export function LootSlot({
   ready: boolean;
   /** 已经用掉，或现在不能出牌。 */
   disabled: boolean;
-  hint?: string;
 }) {
   const { offsetOf, bind } = useDrag(drag, disabled);
   const def = cardDef(id);
   const time = Math.max(0, cardFace(id, evolved).time - b.haste);
   const used = !b.hand.some((card) => card.uid === uid);
   const offset = offsetOf(uid);
-  const label = selected && ready ? '打出' : hint;
   return (
     <span
       data-uid={uid}
@@ -126,7 +124,7 @@ export function LootSlot({
           {isUpgraded(id) && <Icon name="star" label="已升级" />}
         </span>
       </button>
-      {label && !used && !offset && <em className="tl-card-tag">{label}</em>}
+      {selected && ready && !used && !offset && <em className="tl-card-tag">打出</em>}
     </span>
   );
 }

@@ -498,3 +498,144 @@ describe('敌人特性', () => {
     expect(b.hp).toBe(74);
   });
 });
+
+describe('噬能', () => {
+  /** 小妖兽的战斗，先攒好几点噬能。 */
+  const imp = (hand: string[], charge = 0, over: Partial<BattleSetup> = {}) => {
+    const b = setup([foe([])], hand, { partner: 'impmon', ...over });
+    b.charge = charge;
+    return b;
+  };
+
+  it('最多 6 点，跨回合保留；别的搭档打出破绽时没有', () => {
+    const b = imp(['prank', 'prank', 'prank', 'prank']);
+    for (const i of [0, 1, 2, 3]) play(b, i);
+    expect(b.charge).toBe(6);
+    end(b);
+    expect(b).toMatchObject({ round: 2, charge: 6 });
+    for (const [partner, charge] of [
+      ['impmon', 2],
+      ['guilmon', 0],
+    ] as const) {
+      const other = setup([foe([], { poise: 1 })], ['claw'], { partner });
+      play(other, 0);
+      expect(other.enemies[0].broken).toBe(true);
+      expect(other.charge).toBe(charge);
+    }
+  });
+
+  it('消耗牌有多少用多少，每点多打一段，用掉的记进条件', () => {
+    const b = imp(['night', 'finale'], 5);
+    play(b, 0);
+    // 3 伤害打 1 + 3 段。
+    expect(b).toMatchObject({ charge: 2 });
+    expect(b.enemies[0]).toMatchObject({ hp: 88, burn: 1 });
+    play(b, 1);
+    expect(b.charge).toBe(0);
+    expect(b.enemies[0].hp).toBe(88 - 6 * 3);
+    expect(b.stats.spent).toBe(5);
+  });
+
+  it('不多打一段的消耗牌：加伤害或回血', () => {
+    const b = imp(['deathshot', 'feast'], 4, { hp: 50 });
+    play(b, 0);
+    expect(b.enemies[0].hp).toBe(100 - 24 - 4 * 6);
+    b.charge = 6;
+    play(b, 1);
+    expect(b).toMatchObject({ hp: 56, charge: 0 });
+  });
+
+  it('偷招取消敌人的下一个行动，换来它的敌人牌；首领没有牌可偷', () => {
+    const steal = (id: string) => {
+      const b = setup([foe([hit(4, 10)], { id })], ['snatch'], { partner: 'impmon' });
+      play(b, 0);
+      expect(states(b)).toEqual(['cancelled']);
+      expect(b.stats.cancelled).toBe(1);
+      end(b, []);
+      expect(b.hp).toBe(80);
+      return b;
+    };
+    const taken = setup([foe([hit(4, 10)], { id: 'goblimon' })], ['snatch'], { partner: 'impmon' });
+    play(taken, 0);
+    expect(taken.hand.map((card) => card.id)).toEqual(['club']);
+    steal('goblimon');
+    steal('beelzebumon');
+    const boss = setup([foe([hit(4, 10)], { id: 'beelzebumon' })], ['snatch']);
+    play(boss, 0);
+    expect(boss.hand).toEqual([]);
+  });
+});
+
+describe('小妖兽的进化', () => {
+  const on = (route: BattleSetup['route'], tier: number, hand: string[] = [], foes = [foe([])]) =>
+    setup(foes, hand, { partner: 'impmon', route, tier });
+
+  it('第一战还没有形态可变，羁绊满了也不能进化', () => {
+    const b = on(null, 1);
+    b.bond = 8;
+    expect(canEvolve(b)).toBe(false);
+    expect(applyAction(b, { type: 'evolve' })).toBe(false);
+    const next = on('sorcery', 1);
+    evolve(next);
+    expect(currentForm(next)).toBe('sorcerymon');
+  });
+
+  it('幻影兽和斗牛士兽只花 4 格羁绊，幻影兽到最后也不再变', () => {
+    for (const [route, bond] of [
+      ['phantom', 4],
+      ['matador', 4],
+      ['vamdemon', 5],
+    ] as const) {
+      const b = on(route, 2);
+      b.bond = bond - 1;
+      expect(canEvolve(b), route).toBe(false);
+      b.bond = bond;
+      expect(applyAction(b, { type: 'evolve' }), route).toBe(true);
+      expect(b.bond).toBe(0);
+    }
+    const last = on('phantom', 3);
+    evolve(last);
+    expect(currentForm(last)).toBe('phantomon');
+  });
+
+  it('幻影兽每推迟一格得 1 噬能，斗牛士兽进化时直接得到', () => {
+    const b = on('phantom', 2, ['shade'], [foe([hit(3, 5)])]);
+    evolve(b);
+    play(b, 0);
+    // 进化面推迟两格。
+    expect(b.charge).toBe(2);
+    for (const [tier, charge] of [
+      [2, 3],
+      [3, 5],
+    ]) {
+      const other = on('matador', tier);
+      evolve(other);
+      expect(other.charge).toBe(charge);
+    }
+  });
+
+  it('吸血魔兽在敌人受灼烧时回复生命', () => {
+    const b = on('vamdemon', 2, [], [foe([hit(2, 0), hit(4, 0)])]);
+    evolve(b);
+    b.hp = 50;
+    b.enemies[0].burn = 5;
+    end(b);
+    // 每次行动前烧一次，共两次。
+    expect(b.hp).toBe(54);
+  });
+
+  it('疾风形态进化时攒满噬能，这一回合用了也不减少', () => {
+    const b = on('blaster', 1, ['night', 'finale'], [foe([], { poise: 99 })]);
+    evolve(b);
+    expect(b.charge).toBe(6);
+    play(b, 0);
+    play(b, 1);
+    expect(b.charge).toBe(6);
+    // 进化面：5 伤害打 4 段，再 9 伤害打 7 段。
+    expect(b.enemies[0].hp).toBe(100 - 20 - 63);
+    end(b);
+    b.hand = [{ uid: 1, id: 'night' }];
+    applyAction(b, { type: 'play', uid: 1, target: 0 });
+    expect(b.charge).toBe(3);
+  });
+});

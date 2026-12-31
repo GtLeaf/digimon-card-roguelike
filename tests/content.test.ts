@@ -9,7 +9,7 @@ import {
   legalActions,
   ROUND_TICKS,
 } from '../src/game/battle';
-import type { Action, Enemy } from '../src/game/types';
+import type { Action, CardDef, Enemy, Goal } from '../src/game/types';
 import {
   ABILITIES,
   baseId,
@@ -27,7 +27,9 @@ import {
   PARTNER_IDS,
   PARTNERS,
   poolCards,
+  ROUTE_IDS,
   ROUTES,
+  routesFrom,
   usersOf,
 } from '../src/game/content';
 import { newSession, sessionAct } from '../src/game/session';
@@ -46,6 +48,7 @@ import {
   shelvesOf,
   summarize,
   toAction,
+  wearerOf,
 } from '../src/ui/view';
 import { spriteSize } from '../src/ui/Sprite';
 
@@ -65,12 +68,17 @@ describe('内容完整性', () => {
       expect(deck).toHaveLength(DECK_SIZE);
       expect(deck.every((id) => CARDS[id].pool === 'starter')).toBe(true);
       expect(deck.filter((id) => id === 'claw').length).toBeGreaterThan(2);
-      // 核心牌是主要能力的牌，不靠别的牌长成。
-      for (const { core, abilities } of routes.map((id) => ROUTES[id]))
+      // 走到底的路线都有两张核心牌：是会的能力的牌，不靠别的牌长成。
+      for (const { id: route, core = [], next, abilities, cap = 3 } of routesFrom(routes).map(
+        (id) => ROUTES[id],
+      )) {
+        expect(core, route).toHaveLength(next ? 0 : 2);
         for (const id of core) {
-          expect(CARDS[id].pool).toBe(abilities[0]);
+          expect(abilities).toContain(CARDS[id].pool);
+          expect(CARDS[id].stage).toBeLessThanOrEqual(cap);
           expect(CARDS[id].base).toBeUndefined();
         }
+      }
     }
     for (const pool of ['common', ...ABILITIES] as const) expect(poolCards(pool)).toHaveLength(10);
   });
@@ -83,11 +91,7 @@ describe('内容完整性', () => {
     }
   });
 
-  it('同一位搭档的两条路线没有相同的能力，会同一种能力的抽得到同一批牌', () => {
-    for (const { routes } of Object.values(PARTNERS)) {
-      const all = routes.flatMap((id) => ROUTES[id].abilities);
-      expect(new Set(all).size).toBe(all.length);
-    }
+  it('会同一种能力的抽得到同一批牌，隐藏路线不在这里露面', () => {
     expect(usersOf('heatwave')).toEqual([
       'growlmon',
       'blackwargrowlmon',
@@ -95,10 +99,24 @@ describe('内容完整性', () => {
       'kyubimon',
       'taomon',
       'sakuyamon',
+      'matadormon',
+      'beelzebumon',
+      'devimon',
+      'vamdemon',
+      'belialvamdemon',
     ]);
-    expect(usersOf('devour')).toEqual(['megidramon', 'sakuyamon']);
-    // 火球只有基尔兽有，由它长成的牌也就只有这一边拿得到。
-    expect(usersOf('magma')).toEqual(['blackwargrowlmon', 'megidramon']);
+    expect(usersOf('devour')).toEqual(['megidramon', 'sakuyamon', 'beelzebumon', 'belialvamdemon']);
+    // 幻影兽停在完全体，抽不到噬能的究极体牌。
+    expect(usersOf('banquet')).toEqual(['beelzebumon']);
+    // 妖狐兽没有火球，由它长成的牌也就拿不到。
+    expect(usersOf('magma')).toEqual([
+      'blackwargrowlmon',
+      'megidramon',
+      'matadormon',
+      'beelzebumon',
+      'vamdemon',
+      'belialvamdemon',
+    ]);
   });
 
   it('每张特殊牌都长得出来，而且不早于它的底牌', () => {
@@ -115,19 +133,19 @@ describe('内容完整性', () => {
 
   it('每进化一个阶段都开放新牌，每条路线每个阶段都有够抽的能力牌', () => {
     for (const { id: partner, routes } of Object.values(PARTNERS))
-      for (const route of routes) {
-        const pools = [
-          cardsFor(partner, null, 1),
-          cardsFor(partner, route, 2),
-          cardsFor(partner, route, 3),
-        ].map((ids) => ids.map(baseId).filter((id) => CARDS[id].stage && !CARDS[id].base));
-        // 一次给两张、同一场连抽两次不重复，所以至少要四张。
-        expect(pools[1].length, route).toBeGreaterThanOrEqual(4);
-        for (const i of [1, 2])
+      for (const route of routesFrom(routes)) {
+        const { tier, next, cap = 3 } = ROUTES[route];
+        for (let stage = tier; stage <= (next ? tier : cap); stage++) {
+          const direct = cardsFor(partner, route, stage)
+            .map(baseId)
+            .filter((id) => CARDS[id].stage && !CARDS[id].base);
+          // 一次给两张、同一场连抽两次不重复，所以至少要四张。
+          expect(direct.length, route).toBeGreaterThanOrEqual(4);
           expect(
-            pools[i].some((id) => CARDS[id].stage === i + 1),
-            `${route} ${i + 1}`,
+            direct.some((id) => CARDS[id].stage === stage),
+            `${route} ${stage}`,
           ).toBe(true);
+        }
       }
   });
 
@@ -143,20 +161,34 @@ describe('内容完整性', () => {
     expect(cards.filter((card) => card.from && card.pool !== 'loot')).toEqual([]);
   });
 
-  it('两条路线从完全体起就是不同的数码兽，条件都能用起始牌组做到', () => {
+  it('每条路线是不同的数码兽，条件都能用起始牌组做到', () => {
+    const helps: Record<Goal['stat'], (card: CardDef) => boolean> = {
+      precise: (card) => !!card.shield && card.time > 0,
+      burnCards: (card) => !!card.burn,
+      sealCards: (card) => !!card.seal,
+      delayCards: (card) => (card.delay ?? 0) > 0,
+      // 取消行动靠打出破绽，攒满羁绊靠精准防御，都不需要特定的牌。
+      cancelled: (card) => !!card.damage,
+      rushBond: (card) => !!card.shield && card.time > 0,
+      spent: (card) => !!card.spend,
+    };
     for (const { routes, deck } of Object.values(PARTNERS)) {
-      const forms = routes.flatMap((id) => ROUTES[id].forms);
-      expect(new Set(forms).size).toBe(4);
-      for (const id of routes) {
-        const { stat } = ROUTES[id].goal;
-        const helps = deck.map(cardDef).filter((card) => {
-          if (stat === 'precise') return !!card.shield && card.time > 0;
-          if (stat === 'burnCards') return !!card.burn;
-          return stat === 'sealCards' ? !!card.seal : (card.delay ?? 0) > 0;
-        });
-        expect(helps.length, id).toBeGreaterThanOrEqual(2);
+      const all = routesFrom(routes);
+      const forms = all.flatMap((id) => ROUTES[id].forms);
+      expect(new Set(forms).size).toBe(forms.length);
+      for (const id of all) {
+        const { goal, tier } = ROUTES[id];
+        // 第一次选没有条件时，后面还会再选一次。
+        if (!goal) expect(ROUTES[id].next!.length, id).toBeGreaterThan(1);
+        else expect(deck.map(cardDef).filter(helps[goal.stat]).length, id).toBeGreaterThan(1);
+        for (const next of ROUTES[id].next ?? []) expect(ROUTES[next].tier).toBe(tier + 1);
       }
+      // 不看条件也总有路可走。
+      expect(routes.some((id) => !ROUTES[id].secret)).toBe(true);
     }
+    // 每条路线都有人走得到。
+    const reachable = Object.values(PARTNERS).flatMap(({ routes }) => routesFrom(routes));
+    expect(reachable.sort()).toEqual([...ROUTE_IDS].sort());
   });
 
   it('形态与敌人都有名字和立绘', () => {
@@ -165,7 +197,8 @@ describe('内容完整性', () => {
       ...Object.values(ROUTES).flatMap((route) => route.forms),
     ];
     expect(Object.keys(FORM_NAMES).sort()).toEqual([...forms].sort());
-    const used = [...forms, ...Object.keys(ENEMIES)];
+    // 小妖兽的恶魔兽和别西卜兽也是敌人，立绘只有一份。
+    const used = [...new Set([...forms, ...Object.keys(ENEMIES)])];
     for (const id of used) expect(sprites).toHaveProperty(id);
     expect(filesIn('public/sprites')).toEqual(used.map((id) => `${id}-sheet.png`).sort());
   });
@@ -173,7 +206,8 @@ describe('内容完整性', () => {
   it('所有数码兽同一个比例，进化后的每个形态都比原来高、也比原来宽', () => {
     for (const { forms, routes } of Object.values(PARTNERS)) {
       const base = spriteSize(forms[0], 1);
-      for (const id of [...forms.slice(1), ...routes.flatMap((route) => ROUTES[route].forms)]) {
+      const later = routesFrom(routes).flatMap((route) => ROUTES[route].forms);
+      for (const id of [...forms.slice(1), ...later]) {
         const { width, height } = spriteSize(id, 1);
         expect(width, id).toBeGreaterThan(base.width);
         expect(height, id).toBeGreaterThan(base.height);
@@ -203,13 +237,42 @@ describe('内容完整性', () => {
     for (const line of lines) expect(widthOf(line), line).toBeLessThanOrEqual(23);
   });
 
-  it('每张牌都有招式图案，掉牌的敌人都有出招的样子，时间轴上的都有头像', () => {
-    expect([...art.motif.ids].sort()).toEqual(Object.keys(CARDS).sort());
+  it('特殊牌以外的都有招式图案，掉牌的敌人都有出招的样子，时间轴上的都有头像', () => {
+    const plain = Object.values(CARDS).filter((card) => !card.base);
+    expect([...art.motif.ids].sort()).toEqual(plain.map((card) => card.id).sort());
     const forms = Object.keys(FORM_NAMES);
     // 自己的牌只画招式。
     const figures = Object.values(CARDS).flatMap((card) => card.from ?? []);
     expect([...art.figure.ids].sort()).toEqual(figures.sort());
-    expect([...art.head.ids].sort()).toEqual([...forms, ...Object.keys(ENEMIES)].sort());
+    const heads = new Set([...forms, ...Object.keys(ENEMIES)]);
+    expect([...art.head.ids].sort()).toEqual([...heads].sort());
+  });
+
+  it('特殊牌上画的是自己的数码兽，走哪条路线都有画，没走过的隐藏路线不露面', () => {
+    const drawn = new Set<string>();
+    for (const { id, base } of Object.values(CARDS)) {
+      if (!base) continue;
+      for (const partner of PARTNER_IDS) {
+        const anyone = wearerOf(id, { partner, route: null, found: [] });
+        expect(art.portrait.ids, id).toContain(anyone);
+        expect(anyone).not.toBe('beelzebumonblaster');
+        for (const route of routesFrom(PARTNERS[partner].routes)) {
+          const { next, cap = 3 } = ROUTES[route];
+          if (next || !cardsFor(partner, route, cap).includes(id)) continue;
+          const mine = wearerOf(`${id}+`, { partner, route, found: [] });
+          expect(ROUTES[route].forms, `${route} ${id}`).toContain(mine);
+          drawn.add(mine);
+        }
+      }
+    }
+    expect([...drawn].sort()).toEqual([...art.portrait.ids].sort());
+    // 完全体的牌和究极体的牌画的不是同一个。
+    const duke = { partner: 'guilmon', route: 'duke', found: [] } as const;
+    expect(wearerOf('bash', { ...duke, found: [] })).toBe('wargrowlmon');
+    expect(wearerOf('royal', { ...duke, found: [] })).toBe('dukemon');
+    // 不在途中时先画开放过的：炎核重炮三位搭档里有两位拿得到。
+    const idle = { partner: 'renamon', route: null } as const;
+    expect(wearerOf('magma', { ...idle, found: ['vamdemon'] })).toBe('vamdemon');
   });
 
   it('图鉴把每张牌都摆出来一次，没有空着的一层', () => {
@@ -218,20 +281,21 @@ describe('内容完整性', () => {
     for (const [name, ids] of shelves) expect(ids.length, name).toBeGreaterThan(0);
   });
 
-  it('进化图上每位搭档六个形态，写的新牌正是到这一步才拿得到的', () => {
+  it('进化图上写的新牌正是到这一步才拿得到的', () => {
     const shown = new Set<string>();
     for (const partner of PARTNER_IDS) {
       const forms = formsOf(partner);
-      expect(forms).toHaveLength(6);
+      expect(forms).toHaveLength(partner === 'impmon' ? 9 : 6);
       for (const form of forms) {
-        const { id, tier, route } = form;
+        const { id, tier, until, route } = form;
         expect(evolvedForm(partner, route, tier)).toBe(id);
         const cards = cardsAt(partner, form);
         expect(cards.length, id).toBeGreaterThan(0);
         for (const card of cards) {
-          expect(cardsFor(partner, route, tier), card).toContain(card);
+          expect(cardsFor(partner, route, until), card).toContain(card);
           if (tier > 0) {
-            const before = cardsFor(partner, tier > 2 ? route : null, tier - 1);
+            const earlier = route && ROUTES[route].tier < tier ? route : null;
+            const before = cardsFor(partner, earlier, tier - 1);
             expect(before, card).not.toContain(card);
             shown.add(card);
           }
@@ -374,7 +438,7 @@ describe('战斗预览', () => {
   });
 
   it('逐条记录经过不影响结算，最后一条之后的状态与结果一致', () => {
-    for (const partner of ['guilmon', 'renamon'] as const)
+    for (const partner of PARTNER_IDS)
       for (let seed = 1; seed <= 15; seed++) {
         const s = newSession(seed, partner);
         for (let step = 0; step < 80 && s.phase === 'battle'; step++) {
@@ -399,7 +463,7 @@ describe('战斗预览', () => {
   });
 
   it('第一场照着指引打总能赢，推荐的牌都打得出', () => {
-    for (const partner of ['guilmon', 'renamon'] as const)
+    for (const partner of PARTNER_IDS)
       for (let seed = 1; seed <= 40; seed++) {
         const b = newSession(seed, partner).battle!;
         for (let step = 0; step < 200 && b.outcome === 'ongoing'; step++) {

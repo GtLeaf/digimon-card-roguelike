@@ -7,26 +7,31 @@ import {
   cardTime,
   cloneBattle,
   defaultKeep,
+  evolveCost,
   finishRound,
+  hasEvolution,
   isLoot,
   KEEP_LIMIT,
   needsTarget,
   patternAt,
   ROUND_TICKS,
-  RULES,
   sealsFrom,
+  spendsForHits,
   targetsAt,
 } from '../game/battle';
 import {
+  baseId,
   cardDef,
   CARDS,
+  cardsFor,
   evolvedForm,
   FORM_NAMES,
+  formsOf,
   GAUNTLET,
-  growsInto,
+  nextRoutes,
   PARTNER_IDS,
   PARTNERS,
-  passiveValue,
+  passiveText,
   poolCards,
   ROUTES,
   STAGE_NAMES,
@@ -42,6 +47,7 @@ import type {
   EnemyActionDef,
   PartnerId,
   Pool,
+  RouteId,
 } from '../game/types';
 
 export type Selection = { kind: 'card'; uid: number } | { kind: 'evolve' };
@@ -65,16 +71,15 @@ export interface Choice {
 /** 把当前选中的牌或进化整理成可展示、可执行的选项。 */
 export function describeSelection(b: Battle, selection: Selection): Choice | null {
   if (selection.kind === 'evolve') {
-    const passive =
-      b.route && b.tier >= 2 ? ROUTES[b.route].passive(passiveValue(b.route, b.tier)) : '';
+    const ready = hasEvolution(b);
     return {
-      title: `进化为${FORM_NAMES[evolvedForm(b.partner, b.route, b.tier)]}`,
-      text: passive || '手牌翻面一回合',
+      title: ready ? `进化为${FORM_NAMES[evolvedForm(b.partner, b.route, b.tier)]}` : '进化',
+      text: (b.route && passiveText(b.route, b.tier)) || '手牌翻面一回合',
       effect: null,
       time: 0,
       landing: b.cursor,
       playable: canEvolve(b),
-      blocked: `羁绊 ${b.bond}/${RULES.evolveCost}`,
+      blocked: ready ? `羁绊 ${b.bond}/${evolveCost(b)}` : '打完这一场才能进化',
       targets: null,
       needsTick: false,
     };
@@ -187,6 +192,19 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
   [['burningBonus'], (e) => e.burningBonus && `目标有灼烧时每段＋${e.burningBonus}`],
   [['firedDamage'], (e) => e.firedDamage && `本回合每触发一枚符印＋${e.firedDamage}`],
   [['delayDamage'], (e) => e.delayDamage && `目标每被推迟一格＋${e.delayDamage}`],
+  // 噬能：没写换成什么的，就是每点多打一段。
+  [
+    ['spend', 'spendDamage', 'spendHeal'],
+    (e) =>
+      e.spend &&
+      `最多用 ${e.spend} 噬能，每点${
+        e.spendDamage
+          ? `＋${e.spendDamage} 伤害`
+          : e.spendHeal
+            ? `回复 ${e.spendHeal} 生命`
+            : '多打一段'
+      }`,
+  ],
   [['impact'], (e) => (e.impact ?? 1) > 1 && `冲击 ${e.impact}`],
   [['shield'], (e) => e.shield && `${e.shield} 护盾`],
   [
@@ -196,6 +214,7 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
   ],
   [['sealShield'], (e) => e.sealShield && `场上每枚符印＋${e.sealShield} 护盾`],
   [['delayShield'], (e) => e.delayShield && `本回合每推迟一格＋${e.delayShield} 护盾`],
+  [['chargeShield'], (e) => e.chargeShield && `每点噬能＋${e.chargeShield} 护盾`],
   [['devour'], (e) => e.devour && `消耗灼烧，每层＋${e.devour} 护盾`],
   [['holdBlock'], (e) => e.holdBlock && '护盾留到下回合'],
   [['counter'], (e) => e.counter && '精准时，下次攻击翻倍'],
@@ -222,6 +241,9 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
   [['rally'], (e) => e.rally && `本回合攻击每段＋${e.rally}`],
   [['haste'], (e) => e.haste && `下一张牌耗时－${e.haste}`],
   [['dodge'], (e) => e.dodge && (e.dodge > 1 ? `躲开之后 ${e.dodge} 次攻击` : '躲开下一次攻击')],
+  [['charge'], (e) => e.charge && `噬能＋${e.charge}`],
+  [['breakCharge'], (e) => e.breakCharge && `打出破绽时噬能＋${e.breakCharge}`],
+  [['steal'], (e) => e.steal && '偷走下一个行动和敌人牌'],
   [['heal'], (e) => e.heal && `回复 ${e.heal} 生命`],
   [['bond'], (e) => e.bond && `羁绊＋${e.bond}`],
 ];
@@ -254,6 +276,8 @@ export type PartIcon =
   | 'heal'
   | 'counter'
   | 'dodge'
+  | 'charge'
+  | 'steal'
   | 'cost';
 export interface Part {
   icon: PartIcon;
@@ -272,6 +296,7 @@ function currentBonus(e: Effect, b: Battle) {
     Math.floor((e.blockDamage ?? 0) * b.block + (e.parryDamage ?? 0) * b.parried) +
     (e.preciseDamage ?? 0) * b.stats.precise +
     (e.firedDamage ?? 0) * b.fired +
+    (e.spendDamage ?? 0) * Math.min(b.charge, e.spend ?? 0) +
     (only
       ? ((e.detonate ?? 0) + (e.burnDamage ?? 0)) * only.burn + (e.delayDamage ?? 0) * only.delayed
       : 0);
@@ -285,15 +310,19 @@ export function summarize(e: Effect, b?: Battle): Part[] {
     on && parts.push({ icon, pre, value: `${value}`, post, text: `${pre}${value}${post}` });
   // 打全体的牌，在第一项对敌人的效果上标一个「全」。
   const all = e.all ? '全' : '';
+  /** 现在能用掉几点噬能。 */
+  const spent = b ? Math.min(b.charge, e.spend ?? 0) : 0;
   if (e.damage) {
     const bonus = b ? currentBonus(e, b) : { total: 0, exact: false };
     const byTarget = e.detonate || e.burnDamage || e.delayDamage || e.burningBonus;
-    const bySelf = e.blockDamage || e.parryDamage || e.preciseDamage || e.firedDamage;
+    const bySelf = e.blockDamage || e.parryDamage || e.preciseDamage || e.firedDamage || e.spend;
     const open = (byTarget && !bonus.exact) || (bySelf && !b);
     const each = (e.damage + (b?.rally ?? 0) + bonus.total) * (b?.counter ? 2 : 1);
-    add(true, 'damage', each, all, `${times(e.hits)}${open ? '＋' : ''}`);
+    const hits = (e.hits ?? 1) + (spendsForHits(e) ? spent : 0);
+    add(true, 'damage', each, all, `${times(hits)}${open ? '＋' : ''}`);
   }
-  const grows = e.burnShield || e.sealShield || e.delayShield || e.devour ? '＋' : '';
+  const grows =
+    e.burnShield || e.sealShield || e.delayShield || e.chargeShield || e.devour ? '＋' : '';
   add(e.shield, 'shield', e.shield!, '', grows);
   add(e.counter, 'counter', 2, '×');
   add(e.riposte, 'counter', e.riposte!);
@@ -310,6 +339,11 @@ export function summarize(e: Effect, b?: Battle): Part[] {
   add(e.haste, 'haste', e.haste!, '－');
   add(e.dodge, 'dodge', e.dodge!, '×');
   add(e.heal, 'heal', e.heal!, '＋');
+  if (e.spendHeal) add(true, 'heal', b ? e.spendHeal * spent : e.spendHeal, '＋', b ? '' : '＋');
+  add(e.steal, 'steal', 1, '＋');
+  add(e.charge, 'charge', e.charge!, '＋');
+  add(e.breakCharge, 'charge', e.breakCharge!, '＋');
+  add(e.spend, 'charge', e.spend!, '－');
   add(e.bond, 'bond', e.bond!, '＋');
   add(e.cost, 'cost', e.cost!, '－');
   return parts;
@@ -353,7 +387,7 @@ export function describeEnemyAction(e: Enemy, a: EnemyAction) {
   return `${a.name}${state} ${parts.join('，')}`;
 }
 
-/** 一张手牌现在打出去会出现的关键结果，提示在卡面上，不必逐张点开试。 */
+/** 选中的牌打出去会出现的关键结果，写在它的卡面上；没选中的不提示，让玩家自己找。 */
 export function cardHint(b: Battle, uid: number, target: number | null) {
   const choice = describeSelection(b, { kind: 'card', uid });
   if (!choice?.playable) return null;
@@ -402,14 +436,56 @@ export function coach(b: Battle): Tip {
   return { at: 'end', text: '这回合够了，结束回合' };
 }
 
-/** 某个进化阶段用在第几场。 */
-export const fightsOf = (tier: number) =>
-  `第 ${GAUNTLET.flatMap((stage, i) => (stage.tier === tier ? [i + 1] : [])).join('、')} 场`;
-/** 变成这个形态时新开放的牌；成长期是开局的牌。选定路线以后只算主要的那种能力。 */
-export function cardsAt(partner: PartnerId, { tier, route }: FormDef) {
+/** 这个形态用在第几场：从选它的那一场之后，到下一次再选为止。 */
+export function fightsOf(partner: PartnerId, { id, route }: FormDef) {
+  const from = route ? ROUTES[route].after + 1 : 0;
+  const until = Math.min(
+    GAUNTLET.length - 1,
+    ...nextRoutes(partner, route).map((next) => ROUTES[next].after),
+  );
+  const fights = GAUNTLET.flatMap((stage, i) =>
+    i >= from && i <= until && evolvedForm(partner, route, stage.tier) === id ? [i + 1] : [],
+  );
+  return `第 ${fights.length > 2 ? `${fights[0]}～${fights.at(-1)}` : fights.join('、')} 场`;
+}
+/** 变成这个形态时新开放、而且拿得到的牌；成长期是开局的牌。选定最后的路线以后只算主要的那种能力。 */
+export function cardsAt(partner: PartnerId, { tier, until, route }: FormDef) {
   if (!tier) return [...new Set(PARTNERS[partner].deck)];
-  const pools = route ? ROUTES[route].abilities.slice(0, 1) : PARTNERS[partner].abilities;
-  return pools.flatMap(poolCards).filter((id) => CARDS[id].stage === tier);
+  const own = cardsFor(partner, route, until);
+  const { abilities, next } = route ? ROUTES[route] : { ...PARTNERS[partner], next: true };
+  return (next ? abilities : abilities.slice(0, 1))
+    .flatMap(poolCards)
+    .filter((id) => CARDS[id].stage! >= tier && own.includes(id));
+}
+
+/**
+ * 特殊牌上画谁：拿得到它的形态里，画它开放那个阶段的，所以完全体的牌和究极体的牌长得不一样。
+ * 先看眼下这条路线，再看眼下这位搭档，再看开放过的；都不是就取第一个。没走过的隐藏路线不画出来。
+ */
+export function wearerOf(
+  id: string,
+  { partner, route, found }: { partner: PartnerId; route: RouteId | null; found: string[] },
+) {
+  const stage = CARDS[baseId(id)].stage!;
+  const able = PARTNER_IDS.flatMap((owner) =>
+    formsOf(owner)
+      .filter(
+        (form) =>
+          form.route &&
+          form.tier <= stage &&
+          stage <= form.until &&
+          (!ROUTES[form.route].secret || form.route === route || found.includes(form.id)) &&
+          cardsFor(owner, form.route, stage).includes(baseId(id)),
+      )
+      .map((form) => ({
+        id: form.id,
+        fit:
+          (form.route === route ? 4 : 0) +
+          (owner === partner ? 2 : 0) +
+          (found.includes(form.id) ? 1 : 0),
+      })),
+  );
+  return able.reduce((best, form) => (form.fit > best.fit ? form : best)).id;
 }
 
 /** 哪几位搭档开局就带着这张牌。 */
@@ -418,7 +494,7 @@ export const ownersOf = (id: string) =>
 
 const KINDS = ['attack', 'guard', 'skill'];
 /**
- * 图鉴的一页分几层：起始牌看是谁的，通用牌看能不能长成，能力牌看哪个阶段开放，敌人牌不分。
+ * 图鉴的一页分几层：起始牌看是谁的，能力牌看哪个阶段开放，通用牌和敌人牌不分。
  * 同一层里攻击、防御、技能各自挨着，颜色才不会花。
  */
 export function shelvesOf(pool: Pool): [name: string, ids: string[]][] {
@@ -428,12 +504,7 @@ export function shelvesOf(pool: Pool): [name: string, ids: string[]][] {
     name,
     ids.filter(has),
   ];
-  if (pool === 'loot') return [['', ids]];
-  if (pool === 'common')
-    return [
-      shelf('能长成特殊牌', (id) => growsInto(id).length > 0),
-      shelf('其他', (id) => !growsInto(id).length),
-    ];
+  if (pool === 'loot' || pool === 'common') return [['', ids]];
   if (pool === 'starter')
     return [
       shelf('都有', (id) => ownersOf(id).length > 1),

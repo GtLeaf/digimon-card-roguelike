@@ -1,20 +1,22 @@
 // 战斗画面：上半是场景，中间是刷卡轨道，下半是搭档配色的机身（手牌、进化、敌人牌与结束）。
 // 同一件事只在一个地方说：敌人的攻击看轨道，血量看场景。文字平时不出现，点了什么才在手牌上方写一行。
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
+  BOND_CAP,
   canEvolve,
   currentForm,
+  evolveCost,
   HAND_SIZE,
+  hasEvolution,
   isLoot,
   KEEP_LIMIT,
   patternAt,
-  RULES,
   sealsFrom,
 } from '../game/battle';
-import { cardDef, evolvedForm, FORM_NAMES, GAUNTLET, lootOf } from '../game/content';
+import { cardDef, FORM_NAMES, lootOf } from '../game/content';
 import type { Action, Battle, BattleStats } from '../game/types';
-import { Card, Head } from './Card';
+import { Card } from './Card';
 import { mainCue, pitchOf } from './cues';
 import { GoalPop } from './Goals';
 import { Hand, LootSlot } from './Hand';
@@ -70,7 +72,7 @@ export function BattleView({
   records: BattleStats[];
   /** 上一个行动的经过，用来逐条播放。 */
   replay: Replay | null;
-  /** 第一次玩：给出下一步该点哪里。 */
+  /** 第一次玩：第一回合给出下一步该点哪里。 */
   learning: boolean;
   onAction: (action: Action) => void;
   onOpen: (sheet: 'menu' | 'deck') => void;
@@ -180,16 +182,10 @@ export function BattleView({
   const form = currentForm(view);
   // 刚倒下的敌人在时间轴上的一行等播完再收起，免得画面在打击的瞬间跳动。
   const rows = ((playing || over) && replay ? replay.before : b).enemies.map((e) => e.hp > 0);
-  const hints = useMemo(() => {
-    const found = new Map<number, string>();
-    if (b.outcome === 'ongoing')
-      for (const card of b.hand) {
-        const hint = cardHint(b, card.uid, target);
-        if (hint) found.set(card.uid, hint);
-      }
-    return found;
-  }, [b, target]);
-  const tip = learning && !playing && !selection && !keeping && !over ? coach(b) : null;
+  const hint = picked && !over ? cardHint(b, picked.uid, target) : null;
+  // 只带第一回合，学会点哪里就放手。
+  const tip =
+    learning && b.round === 1 && !playing && !selection && !keeping && !over ? coach(b) : null;
 
   const clear = () => {
     setSelection(null);
@@ -299,14 +295,15 @@ export function BattleView({
   const own = ownHand(b);
   const hand = ending ? own.filter((c) => replay!.before.hand.some((h) => h.uid === c.uid)) : own;
   // 敌人牌用掉以后仍留在原位变暗，下一场再亮起来。
-  const loot = [...b.hand, ...b.exhausted].find(isLoot);
+  const carried = b.hand.filter(isLoot);
+  // 偷来的也放在这里：和带来的那张并排，用掉一张就只剩另一张。
+  const loots = carried.length ? carried : b.exhausted.filter(isLoot).slice(-1);
   const looked = inspect ? b.enemies[inspect.enemy] : null;
   const lookedAction =
     looked && inspect?.action !== undefined ? looked.actions[inspect.action] : null;
   const drops = looked?.broken ? lootOf(looked.def.id) : undefined;
-  const nextForm = evolvedForm(b.partner, b.route, b.tier);
-  // 这一场起能进化成新的形态，开场说一声。
-  const unlocked = !replay && b.round === 1 && b.tier > (GAUNTLET[stageIndex - 1]?.tier ?? 0);
+  // 还没有能进化的形态时，槽画到满为止。
+  const cost = hasEvolution(b) ? evolveCost(b) : BOND_CAP;
 
   const evolving = selection?.kind === 'evolve';
 
@@ -318,9 +315,9 @@ export function BattleView({
   else if (choice)
     note = (
       <Note>
-        {(evolving || selection?.kind !== 'card' || selection.uid === loot?.uid) && (
-          <strong>{choice.title}</strong>
-        )}
+        {(evolving ||
+          selection?.kind !== 'card' ||
+          loots.some((card) => card.uid === selection.uid)) && <strong>{choice.title}</strong>}
         {choice.text}
       </Note>
     );
@@ -377,9 +374,13 @@ export function BattleView({
         onFoe={tapFoe}
         onEmpty={clear}
         goals={
-          !b.route && (
-            <GoalPop partner={b.partner} records={records} now={view.stats} open={evolving} />
-          )
+          <GoalPop
+            partner={b.partner}
+            route={b.route}
+            records={records}
+            now={view.stats}
+            open={evolving}
+          />
         }
       >
         <TopBar onOpen={onOpen} />
@@ -388,12 +389,6 @@ export function BattleView({
             <Figure id={form} flip />
             <strong>{FORM_NAMES[form]}</strong>
           </div>
-        )}
-        {unlocked && (
-          <strong className="tl-banner is-form">
-            <Head id={nextForm} size={32} />
-            可进化为{FORM_NAMES[nextForm]}
-          </strong>
         )}
         {replay?.action.type === 'end' && !playing && !over && (
           <strong key={b.round} className="tl-banner">
@@ -437,7 +432,7 @@ export function BattleView({
           selected={selection?.kind === 'card' ? selection.uid : null}
           ready={!!action}
           kept={keeping ? kept : null}
-          hints={hints}
+          hint={hint ?? undefined}
           tip={tip?.uid}
           onTap={tapCard}
           {...drag}
@@ -450,30 +445,29 @@ export function BattleView({
             onClick={() => select({ kind: 'evolve' })}
           >
             <strong>{b.evolved ? '进化中' : evolving && action ? '确认进化' : '进化'}</strong>
-            <span
-              className="tl-bond"
-              role="img"
-              aria-label={`羁绊 ${view.bond}，进化需要 ${RULES.evolveCost}`}
-            >
-              {/* 够进化的五格一直画着，富余的攒到了才画。 */}
-              {Array.from({ length: Math.max(RULES.evolveCost, view.bond) }, (_, i) => (
-                <i key={i} className={i < view.bond ? 'is-full' : ''} />
+            <span className="tl-bond" role="img" aria-label={`羁绊 ${view.bond}/${cost}`}>
+              {/* 够进化的几格一直画着，富余的攒到了才画。 */}
+              {Array.from({ length: Math.max(cost, view.bond) }, (_, i) => (
+                <i
+                  key={i}
+                  className={`${i < view.bond ? 'is-full' : ''}${i < cost ? '' : ' is-extra'}`}
+                />
               ))}
             </span>
           </button>
-          {loot && (
+          {loots.map((loot) => (
             <LootSlot
+              key={loot.uid}
               battle={b}
               card={loot}
               evolved={showEvolved}
               selected={selection?.kind === 'card' && selection.uid === loot.uid}
               ready={!!action}
               disabled={keeping || over || !b.hand.includes(loot)}
-              hint={hints.get(loot.uid)}
               onTap={(uid) => select({ kind: 'card', uid })}
               {...drag}
             />
-          )}
+          ))}
           <button
             type="button"
             className={`tl-end${tip?.at === 'end' ? ' is-tip' : ''}`}

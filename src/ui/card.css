@@ -1,4 +1,5 @@
-/* 卡牌：白色卡纸是画面里最亮的东西。左上角的黄块是耗时，图案的底色区分种类；敌人牌用黑色卡纸。 */
+/* 卡牌：上面是招式图案，中间一条牌名，下面是数字。图案的底色和牌名那一条区分种类，左上角的黄块是耗时。
+   外面是一圈金属窄框，左上受光、右下背光。 */
 .tl-app {
   --cw-m: min(82px, 17.2 * var(--u));
   --ch-m: 132px;
@@ -6,50 +7,76 @@
 .tl-card {
   --cw: var(--cw-m);
   --ch: var(--ch-m);
-  --art: 62px;
+  /* 牌名一条与数字一块各有多高，剩下的都给画。 */
+  --strip: 18px;
+  --nums: 40px;
+  --art: calc(var(--ch) - var(--strip) - var(--nums));
   --zoom: 1;
   --name: 14px;
   --main: 24px;
-  --lift: 0 4px 0 rgb(0 0 0 / 0.25);
+  --kind: var(--skill);
+  /* 图案背后的底色：同种类的暗色，平的，让图案自己显眼。 */
+  --back: #24483f;
+  --edge: #f4ecd0;
+  --shade: #a08c60;
+  --lift: 0 6px 0 rgb(0 0 0 / 0.25);
   position: relative;
   display: block;
   flex: none;
   width: var(--cw);
   height: var(--ch);
-  background: var(--paper);
-  color: var(--ink);
+  background: #1c2448;
+  box-shadow:
+    0 -2px 0 var(--edge),
+    -2px 0 0 var(--edge),
+    0 2px 0 var(--shade),
+    2px 0 0 var(--shade),
+    var(--lift);
+  color: #fff;
+}
+.tl-card.is-attack {
+  --kind: var(--attack);
+  --back: #542c36;
+}
+.tl-card.is-guard {
+  --kind: var(--guard);
+  --back: #2a4062;
 }
 .tl-card.is-l {
   --cw: min(116px, 29 * var(--u));
   --ch: 168px;
-  --art: 88px;
+  --strip: 22px;
+  --nums: 44px;
   --zoom: 1.3333;
   --name: 16px;
 }
 .tl-card.is-s {
   --cw: 100%;
   --ch: 82px;
-  --art: 42px;
+  --strip: 15px;
+  --nums: 20px;
   --zoom: 0.6667;
   --name: 12px;
   --main: 16px;
-  --lift: 0 2px 0 rgb(0 0 0 / 0.25);
+  --lift: 0 4px 0 rgb(0 0 0 / 0.25);
 }
 /* 图鉴里摆着的牌：只有图案和名字，图案放大，名字以外的高度都给它。 */
 .tl-card.is-tile {
   --cw: 100%;
   --ch: 113px;
-  --zoom: 1.5;
-  --drop: 0px;
+  --strip: 21px;
+  --nums: 0px;
+  --zoom: 1.3333;
   --name: 16px;
-  --lift: 0 2px 0 rgb(0 0 0 / 0.25);
+  --lift: 0 4px 0 rgb(0 0 0 / 0.25);
 }
-/* 图鉴里点开的一张：图案放大三倍，几项数字排在同一行。 */
+/* 图鉴里点开的一张：画放大两倍，几项数字排在同一行。 */
 .tl-card.is-xl {
   --cw: 208px;
   --ch: 254px;
-  --art: 158px;
-  --zoom: 3;
+  --strip: 36px;
+  --nums: 52px;
+  --zoom: 2;
   --name: 24px;
   --main: 36px;
   animation: tl-open 0.14s steps(4);
@@ -63,7 +90,6 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 3px;
 }
 .tl-card.is-evolved .tl-card-face {
   animation: tl-flip 0.3s steps(6) both;
@@ -80,16 +106,16 @@
   flex: none;
   height: var(--art);
   overflow: hidden;
+  background: var(--back);
 }
 .tl-card-art > i {
   position: absolute;
   image-rendering: pixelated;
 }
-/* 自己的牌只有招式，摆在正中偏下，让出左上角的耗时。 */
 .tl-card-art > .is-motif {
   bottom: 50%;
   left: 50%;
-  transform: translate(-50%, calc(50% + var(--drop, 2px))) scale(var(--zoom));
+  transform: translate(-50%, 50%) scale(var(--zoom));
 }
 /* 敌人牌：敌人在右上，招式缩到左下打出去。 */
 .is-loot .tl-card-art > .is-figure {
@@ -104,59 +130,58 @@
   transform: scale(var(--zoom));
   transform-origin: 0 100%;
 }
-.tl-card.is-attack .tl-card-art {
-  background: var(--attack);
+/* 特殊牌：数码兽占满画面，脸在正中，两边多出来的裁掉。 */
+.tl-card-art > .is-portrait {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%) scale(var(--zoom));
+  transform-origin: 50% 0;
 }
-.tl-card.is-guard .tl-card-art {
-  background: var(--guard);
+/* 还没走过的隐藏路线，牌上的数码兽也不露脸。 */
+.tl-grid.is-veiled .is-portrait {
+  filter: brightness(0);
 }
-.tl-card.is-skill .tl-card-art {
-  background: var(--skill);
-}
-/* 特殊牌像闪卡，图案后面有两道斜光。 */
+/* 特殊牌像闪卡，数码兽后面有两道斜光。 */
 .tl-card.is-special .tl-card-art {
   background-image: linear-gradient(
     118deg,
     transparent 24%,
-    rgb(255 255 255 / 0.3) 24% 42%,
+    rgb(255 255 255 / 0.1) 24% 42%,
     transparent 42% 50%,
-    rgb(255 255 255 / 0.3) 50% 56%,
+    rgb(255 255 255 / 0.1) 50% 56%,
     transparent 56%
   );
 }
-/* 进化面：卡纸和外框变青。 */
+/* 进化面：外框和数字的底变青，牌名那一条还是种类的颜色。 */
 .tl-card.is-evolved {
-  --edge: var(--evo);
-  background: #dff8fd;
+  --edge: #b9f6fd;
+  --shade: #2f9db6;
+  background: #0f4552;
 }
 .tl-card-art .tl-pips {
   position: absolute;
   top: 3px;
   left: 3px;
 }
-.tl-card-art :is(.tl-icon-star, .tl-icon-sprout) {
+.tl-card-art .tl-icon-star {
   position: absolute;
+  top: 2px;
   right: 2px;
   color: var(--go);
   filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink))
     drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink));
 }
-.tl-card-art .tl-icon-star {
-  top: 2px;
-}
-/* 能长成特殊牌的，左下角有棵芽。 */
-.tl-card-art .tl-icon-sprout {
-  bottom: 2px;
-  left: 3px;
-  color: var(--grow);
-}
 .tl-card strong {
   display: block;
   flex: none;
   overflow: hidden;
-  margin-top: 4px;
+  padding-left: 4px;
+  background: var(--kind);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -2px 0 rgb(0 0 0 / 0.3);
   font-size: var(--name);
-  line-height: 16px;
+  line-height: var(--strip);
   white-space: nowrap;
 }
 .tl-part {
@@ -167,41 +192,51 @@
 }
 .tl-part.is-damage,
 .tl-part.is-cost {
-  color: #cf3018;
+  color: #ff9a8c;
 }
 .tl-part.is-shield {
-  color: #1c62b4;
+  color: #9ed2ff;
 }
 .tl-part.is-burn {
-  color: #c85a06;
+  color: #ffb14a;
 }
 .tl-part.is-seal,
 .tl-part.is-delay {
-  color: #7338c4;
+  color: #dcbcff;
 }
 .tl-part.is-heal,
 .tl-part.is-boost,
 .tl-part.is-bond {
-  color: #13754f;
+  color: #a4f3ae;
 }
 .tl-part.is-haste,
 .tl-part.is-counter,
+.tl-part.is-steal,
 .tl-part.is-impact {
-  color: #8a5a00;
+  color: var(--go);
+}
+.tl-part.is-charge {
+  color: var(--charge);
 }
 .tl-part.is-dodge {
-  color: #0f7f8c;
+  color: var(--evo);
 }
-/* 敌人牌：黑卡纸、亮色字。 */
+/* 敌人牌：外框是暗紫色，和自己的牌分开。 */
 .tl-card.is-loot {
-  background: #2c253b;
-  color: #fff;
+  --edge: #a99cc4;
+  --shade: #57497a;
 }
 /* 图鉴里还没见过的牌只露出影子，摆着的时候连名字也不写。 */
 .tl-card.is-unmet {
+  --edge: transparent;
+  --shade: transparent;
   --lift: 0 0 0 transparent;
   background: rgb(23 19 33 / 0.3);
   color: rgb(255 255 255 / 0.66);
+}
+.is-unmet strong {
+  background: none;
+  box-shadow: none;
 }
 .tl-card.is-unmet .tl-card-art {
   background: none;
@@ -213,38 +248,12 @@
 .is-tile.is-unmet strong {
   visibility: hidden;
 }
-.is-loot .tl-part.is-damage,
-.is-loot .tl-part.is-cost {
-  color: #ff9a8c;
-}
-.is-loot .tl-part.is-shield {
-  color: #9ed2ff;
-}
-.is-loot .tl-part.is-burn {
-  color: #ffb14a;
-}
-.is-loot .tl-part.is-seal,
-.is-loot .tl-part.is-delay {
-  color: #dcbcff;
-}
-.is-loot .tl-part.is-heal,
-.is-loot .tl-part.is-boost,
-.is-loot .tl-part.is-bond {
-  color: #a4f3ae;
-}
-.is-loot .tl-part.is-haste,
-.is-loot .tl-part.is-counter,
-.is-loot .tl-part.is-impact {
-  color: var(--go);
-}
-.is-loot .tl-part.is-dodge {
-  color: var(--evo);
-}
 .tl-card-main {
   display: flex;
   flex: 1;
   align-items: center;
   min-height: 0;
+  padding-left: 4px;
 }
 .tl-card-main b {
   font-size: var(--main);
@@ -270,6 +279,7 @@
   display: flex;
   flex: none;
   gap: 5px;
+  padding: 0 0 2px 4px;
   font-size: 12px;
   line-height: 14px;
 }
@@ -287,27 +297,26 @@
   flex: 1;
 }
 .is-tile strong {
-  margin: 5px 0 6px;
+  padding: 0;
   text-align: center;
 }
 .is-xl .tl-card-face {
   flex-flow: wrap;
   align-content: flex-start;
-  padding: 5px;
 }
 .is-xl .tl-card-art {
   width: 100%;
 }
 .is-xl strong {
   width: 100%;
-  margin: 8px 6px 0;
-  line-height: 28px;
+  padding-left: 10px;
 }
 .is-xl :is(.tl-card-main, .tl-card-more) {
   flex: none;
   align-items: center;
-  height: 44px;
-  margin-left: 6px;
+  height: var(--nums);
+  padding: 0;
+  margin-left: 10px;
 }
 .is-xl .tl-card-more {
   gap: 10px;
@@ -339,6 +348,7 @@
 }
 .tl-card.is-selected {
   --edge: var(--go);
+  --shade: var(--go);
   --lift: 0 7px 0 rgb(0 0 0 / 0.3);
 }
 .tl-card-tag,
@@ -353,12 +363,9 @@
 }
 /* 牌叠在一起时只露出左边，所以标签靠左。 */
 .tl-card-tag {
-  top: -13px;
+  top: -15px;
   left: 4px;
   box-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
-}
-.tl-card-tag.is-grow {
-  background: var(--grow);
 }
 /* 再点一次会怎样，写在牌的下沿。 */
 .tl-card-tag.is-foot {
@@ -406,8 +413,8 @@
     --main: 14px;
   }
   /* 四个字的牌名刚好放下。 */
-  .is-s .tl-card-face {
-    padding-inline: 2px;
+  .tl-card:is(.is-m, .is-s) :is(strong, .tl-card-main, .tl-card-more) {
+    padding-left: 2px;
   }
   .tl-grid {
     column-gap: 7px;
@@ -430,30 +437,22 @@
   .tl-app {
     --ch-m: 140px;
   }
-  .tl-card.is-m {
-    --art: 66px;
-  }
 }
 @media (max-height: 700px) {
   .tl-app {
     --ch-m: 116px;
   }
-  .tl-card.is-m {
-    --art: 48px;
-  }
   .tl-card.is-l {
     --ch: 134px;
-    --art: 62px;
+    --nums: 42px;
     --zoom: 1;
   }
   .tl-card.is-xl {
     --cw: 184px;
     --ch: 208px;
-    --art: 112px;
-    --zoom: 2;
   }
 }
-/* 图案放大一倍半时要有 70px 高才不切边，再矮就用原大。 */
+/* 画的主体有 62px 高，再矮就用原大。 */
 @media (max-height: 627px) {
   .tl-card.is-tile {
     --zoom: 1;
@@ -464,36 +463,31 @@
     --ch-m: 96px;
   }
   .tl-card.is-m {
-    --art: 36px;
+    --strip: 15px;
+    --nums: 35px;
+    --zoom: 0.6667;
     --name: 12px;
     --main: 20px;
   }
-  .tl-card.is-m strong {
-    margin-top: 2px;
-    line-height: 14px;
-  }
   .tl-card.is-l {
     --ch: 108px;
-    --art: 44px;
+    --strip: 17px;
+    --nums: 38px;
+    --zoom: 0.6667;
     --name: 14px;
     --main: 20px;
   }
   .tl-card.is-s {
     --ch: 72px;
-    --art: 34px;
+    --nums: 18px;
   }
   .tl-card.is-xl {
     --cw: 164px;
     --ch: 172px;
-    --art: 96px;
+    --strip: 28px;
+    --nums: 40px;
+    --zoom: 1.3333;
     --name: 20px;
     --main: 28px;
-  }
-  .is-xl strong {
-    margin-top: 5px;
-    line-height: 24px;
-  }
-  .is-xl :is(.tl-card-main, .tl-card-more) {
-    height: 34px;
   }
 }

@@ -1,5 +1,15 @@
 // 时间轴战斗引擎：纯函数式状态变更，不依赖界面。回合内没有随机，界面预览与实际结果一致。
-import { cardDef, ENEMIES, evolvedForm, FORM_NAMES, lootOf, passiveValue, ROUTES } from './content';
+import {
+  cardDef,
+  ENEMIES,
+  evolvedForm,
+  FORM_NAMES,
+  lootOf,
+  PARTNERS,
+  passiveValue,
+  ROUTES,
+  usesCharge,
+} from './content';
 import type {
   Action,
   Battle,
@@ -10,6 +20,7 @@ import type {
   EnemyAction,
   EnemyDef,
   PartnerId,
+  PerkKind,
   RouteId,
   Seal,
 } from './types';
@@ -17,6 +28,11 @@ import type {
 export const ROUND_TICKS = 6;
 export const BOND_CAP = 8;
 export const BOND_CARRY = 3;
+/** 噬能上限，以及打出一次破绽得到的噬能。 */
+export const CHARGE_CAP = 6;
+export const BREAK_CHARGE = 2;
+/** 隐藏路线要在这几回合内攒满羁绊。 */
+export const RUSH_ROUNDS = 3;
 export const HAND_SIZE = 5;
 export const KEEP_LIMIT = 2;
 /** 精准防御额外获得的护盾。固定加值让小护盾卡点更划算，大护盾不会一张解决所有问题。 */
@@ -82,6 +98,7 @@ export function startBattle(setup: BattleSetup): Battle {
     haste: 0,
     counter: false,
     dodge: 0,
+    charge: 0,
     seals: [],
     fired: 0,
     draw: [],
@@ -121,6 +138,8 @@ export function startBattle(setup: BattleSetup): Battle {
       burnCards: 0,
       sealCards: 0,
       delayCards: 0,
+      spent: 0,
+      rushBond: 0,
     },
     events: [],
   };
@@ -158,11 +177,18 @@ const emit = (b: Battle, event: BattleEvent) => {
 };
 const gainBond = (b: Battle, amount: number) => {
   b.bond = Math.min(BOND_CAP, b.bond + amount);
+  if (b.round <= RUSH_ROUNDS) b.stats.rushBond = Math.max(b.stats.rushBond, b.bond);
+};
+const gainCharge = (b: Battle, amount: number) => {
+  const gained = Math.min(amount, CHARGE_CAP - b.charge);
+  if (gained <= 0) return;
+  b.charge += gained;
+  emit(b, { kind: 'energy', text: `噬能＋${gained}`, amount: gained });
 };
 const alive = (b: Battle) => b.enemies.filter((e) => e.hp > 0);
-/** 进化期间路线被动的数值；其他路线或未进化时为 0。 */
-const passive = (b: Battle, route: RouteId) =>
-  b.evolved && b.route === route && b.tier >= 2 ? passiveValue(route, b.tier) : 0;
+/** 进化期间某种被动的数值；路线没有这种被动或未进化时为 0。 */
+const passive = (b: Battle, kind: PerkKind) =>
+  b.evolved && b.route && ROUTES[b.route].perk?.kind === kind ? passiveValue(b.route, b.tier) : 0;
 
 /** 敌人在某回合的时间轴模板。 */
 export const patternAt = (e: Enemy, round: number) =>
@@ -181,6 +207,8 @@ function drawCards(b: Battle, count: number) {
 
 /** 回合开始：退出进化，敌人装载本回合的时间轴，然后抽牌。 */
 function beginRound(b: Battle) {
+  // 上一回合打完得到的，算在上一回合里。
+  gainBond(b, 1);
   b.round++;
   b.stats.rounds = b.round;
   b.cursor = 0;
@@ -206,7 +234,6 @@ function beginRound(b: Battle) {
     if (RULES.enemyDamage !== 1)
       for (const a of e.actions) if (a.damage) a.damage = Math.round(a.damage * RULES.enemyDamage);
   }
-  gainBond(b, 1);
   drawCards(b, HAND_SIZE);
 }
 
@@ -250,6 +277,11 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
       amount: e.burn,
     });
     e.burn--;
+    const leech = Math.min(passive(b, 'leech'), b.maxHp - b.hp);
+    if (leech) {
+      b.hp += leech;
+      emit(b, { kind: 'heal', text: `回复 ${leech} 生命`, amount: leech });
+    }
     if (e.hp <= 0) {
       killEnemy(b, e);
       return;
@@ -339,6 +371,12 @@ function cancelAction(b: Battle, e: Enemy, a: EnemyAction, verb: string) {
   });
 }
 
+/** 取消敌人接下来最早的一个行动。 */
+function cancelNext(b: Battle, e: Enemy, verb: string) {
+  const next = e.actions.filter((a) => a.state === 'pending').sort((x, y) => x.at - y.at)[0];
+  if (next) cancelAction(b, e, next, verb);
+}
+
 function hitEnemy(
   b: Battle,
   e: Enemy,
@@ -373,8 +411,8 @@ function hitEnemy(
   b.stats.breaks++;
   gainBond(b, 1);
   emit(b, { kind: 'break', text: `${e.def.name}露出破绽`, enemy: index });
-  const next = e.actions.filter((a) => a.state === 'pending').sort((x, y) => x.at - y.at)[0];
-  if (next) cancelAction(b, e, next, '打断');
+  cancelNext(b, e, '打断');
+  if (usesCharge(b.partner)) gainCharge(b, BREAK_CHARGE);
 }
 
 /** 目标剩余行动整体移动；后移超出时间轴的取消，前移最多到指针的下一格。 */
@@ -409,13 +447,14 @@ function shiftActions(b: Battle, e: Enemy, amount: number) {
     amount: move,
   });
   for (const a of pending) if (a.at > ROUND_TICKS) cancelAction(b, e, a, '取消');
-  const sting = passive(b, 'kuzuha');
+  const sting = passive(b, 'sting');
   if (sting) hitEnemy(b, e, sting * move, 0, 'passive');
+  gainCharge(b, passive(b, 'harvest') * move);
 }
 
 /** 触发一枚符印。踩中的敌人受到双倍伤害；没有敌人在该时刻行动时，打最前面的敌人。 */
 function fireSeal(b: Battle, seal: Seal, stepped: boolean, rate = 1, focus?: Enemy) {
-  const power = Math.round((seal.power + b.fired * passive(b, 'sakuya')) * rate);
+  const power = Math.round((seal.power + b.fired * passive(b, 'chain')) * rate);
   const acting = stepped
     ? alive(b).filter((e) => e.actions.some((a) => a.at === seal.at && a.state === 'pending'))
     : [];
@@ -466,6 +505,32 @@ function bonusDamage(b: Battle, e: Enemy, effect: Effect) {
     (effect.delayDamage ?? 0) * e.delayed
   );
 }
+/** 用掉噬能，返回用了几点。 */
+function spendCharge(b: Battle, most: number) {
+  const spent = Math.min(most, b.charge);
+  if (!spent) return 0;
+  b.stats.spent += spent;
+  if (!passive(b, 'endless')) b.charge -= spent;
+  return spent;
+}
+/** 每点噬能让这张牌多打一段，而不是加伤害或回复。 */
+export const spendsForHits = (effect: Effect) =>
+  !!(effect.spend && effect.damage && !effect.spendDamage && !effect.spendHeal);
+
+/** 敌人牌直接进手里；没有牌的敌人只被取消行动。 */
+function stealFrom(b: Battle, e: Enemy) {
+  cancelNext(b, e, '偷走');
+  const loot = lootOf(e.def.id);
+  if (!loot) return;
+  b.hand.push({ uid: ++b.seq, id: loot });
+  emit(b, {
+    kind: 'drop',
+    text: `偷到「${cardDef(loot).name}」`,
+    enemy: b.enemies.indexOf(e),
+    source: 'steal',
+  });
+}
+
 function applyEffect(
   b: Battle,
   effect: Effect,
@@ -478,9 +543,11 @@ function applyEffect(
     b.hp = Math.max(1, b.hp - effect.cost);
     emit(b, { kind: 'cost', text: `失去 ${effect.cost} 生命`, amount: effect.cost });
   }
-  if (effect.heal) {
-    b.hp = Math.min(b.maxHp, b.hp + effect.heal);
-    emit(b, { kind: 'heal', text: `回复 ${effect.heal} 生命`, amount: effect.heal });
+  const spent = spendCharge(b, effect.spend ?? 0);
+  const heal = (effect.heal ?? 0) + (effect.spendHeal ?? 0) * spent;
+  if (heal) {
+    b.hp = Math.min(b.maxHp, b.hp + heal);
+    emit(b, { kind: 'heal', text: `回复 ${heal} 生命`, amount: heal });
   }
   if (effect.bond) gainBond(b, effect.bond);
   const targets = effect.all
@@ -493,7 +560,8 @@ function applyEffect(
     (effect.shield ?? 0) +
     Math.floor((effect.burnShield ?? 0) * alive(b).reduce((total, e) => total + e.burn, 0)) +
     (effect.sealShield ?? 0) * b.seals.length +
-    (effect.delayShield ?? 0) * alive(b).reduce((total, e) => total + e.delayed, 0);
+    (effect.delayShield ?? 0) * alive(b).reduce((total, e) => total + e.delayed, 0) +
+    (effect.chargeShield ?? 0) * b.charge;
   if (effect.devour)
     for (const e of targets) {
       shield += e.burn * effect.devour;
@@ -512,7 +580,7 @@ function applyEffect(
         amount: shield,
       });
       countered = !!effect.counter;
-      const riposte = (effect.riposte ?? 0) + passive(b, 'duke');
+      const riposte = (effect.riposte ?? 0) + passive(b, 'riposte');
       if (riposte) for (const e of preciseFoes(b, tick)) hitEnemy(b, e, riposte, 1, 'passive');
     } else emit(b, { kind: 'shield', text: `护盾 ${shield}`, amount: shield });
   }
@@ -523,10 +591,12 @@ function applyEffect(
     if (b.counter) emit(b, { kind: 'counter', text: '反击，伤害翻倍' });
     b.counter = false;
     for (const e of targets) {
-      const first = bonusDamage(b, e, effect);
+      const first = bonusDamage(b, e, effect) + (effect.spendDamage ?? 0) * spent;
+      const hits = (effect.hits ?? 1) + (spendsForHits(effect) ? spent : 0);
+      const whole = !e.broken;
       b.stats.burned += ((effect.detonate ?? 0) + (effect.burnDamage ?? 0)) * e.burn * rate;
       if (effect.detonate) e.burn = 0;
-      for (let h = 0; h < (effect.hits ?? 1) && e.hp > 0; h++) {
+      for (let h = 0; h < hits && e.hp > 0; h++) {
         const each =
           effect.damage +
           b.rally +
@@ -534,14 +604,17 @@ function applyEffect(
           (h === 0 ? first : 0);
         hitEnemy(b, e, each * rate, effect.impact ?? 1);
       }
+      if (effect.breakCharge && whole && e.broken) gainCharge(b, effect.breakCharge);
     }
   }
+  if (effect.charge) gainCharge(b, effect.charge);
   if (countered) b.counter = true;
   for (const e of targets) {
     if (e.hp <= 0) continue;
-    if (effect.burn) e.burn += effect.burn + passive(b, 'megidra');
+    if (effect.burn) e.burn += effect.burn + passive(b, 'kindle');
     if (effect.burnDouble) e.burn += Math.min(e.burn, effect.burnDouble);
     if (effect.delay) shiftActions(b, e, effect.delay);
+    if (effect.steal) stealFrom(b, e);
   }
   if (b.outcome !== 'ongoing') return;
 
@@ -612,9 +685,15 @@ function advance(
   if (b.outcome === 'ongoing') resolveTick(b, landing, false);
 }
 
+/** 进化花多少羁绊；有的路线更便宜或更贵。 */
+export const evolveCost = (b: Pick<Battle, 'route'>) =>
+  (b.route && ROUTES[b.route].cost) || RULES.evolveCost;
+/** 有没有能进化成的形态：小妖兽第一战还没有。 */
+export const hasEvolution = (b: Pick<Battle, 'partner' | 'route' | 'tier'>) =>
+  evolvedForm(b.partner, b.route, b.tier) !== PARTNERS[b.partner].forms[0];
 /** 每回合最多进化一次，只持续到回合结束。 */
 export const canEvolve = (b: Battle) =>
-  b.outcome === 'ongoing' && !b.evolved && b.bond >= RULES.evolveCost;
+  b.outcome === 'ongoing' && !b.evolved && b.bond >= evolveCost(b) && hasEvolution(b);
 
 /** 当前所处的形态编号。 */
 export const currentForm = (b: Battle) => evolvedForm(b.partner, b.route, b.evolved ? b.tier : 0);
@@ -713,10 +792,11 @@ function perform(b: Battle, action: Action): boolean {
   if (action.type === 'evolve') {
     if (!canEvolve(b)) return false;
     b.events = [];
-    b.bond -= RULES.evolveCost;
+    b.bond -= evolveCost(b);
     b.evolved = true;
     b.stats.evolutions++;
     emit(b, { kind: 'evolve', text: `进化为${FORM_NAMES[currentForm(b)]}` });
+    gainCharge(b, passive(b, 'load') + passive(b, 'endless'));
     return true;
   }
   const card = b.hand.find((c) => c.uid === action.uid);

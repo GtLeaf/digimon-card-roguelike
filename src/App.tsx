@@ -10,14 +10,13 @@ import {
   gainOf,
   newSession,
   sessionAct,
-  sproutsOf,
   takeLoot,
   takeReward,
 } from './game/session';
 import type { Session } from './game/session';
 import type { Action } from './game/types';
 import { BattleView } from './ui/BattleView';
-import { Card, CardText, DeckGrid, preloadCards } from './ui/Card';
+import { Card, CardText, DeckGrid, preloadCards, Wearer } from './ui/Card';
 import { castOf, cueOf, strikeCue } from './ui/cues';
 import { Evolution } from './ui/Evolution';
 import { Gallery } from './ui/Gallery';
@@ -25,17 +24,9 @@ import { Help } from './ui/Help';
 import { Icon } from './ui/icons';
 import { Note } from './ui/Note';
 import { OfflinePanel } from './ui/OfflinePanel';
-import {
-  CampPage,
-  growText,
-  LootPage,
-  ResultPage,
-  RewardPage,
-  RoutePage,
-  TitlePage,
-} from './ui/pages';
+import { CampPage, LootPage, ResultPage, RewardPage, RoutePage, TitlePage } from './ui/pages';
 import type { Frame, Replay } from './ui/replay';
-import { loadSave, meet, storeSave } from './ui/save';
+import { find, loadSave, meet, storeSave } from './ui/save';
 import type { SaveData } from './ui/save';
 import { Sheet } from './ui/Sheet';
 import { playSound } from './ui/sound';
@@ -56,7 +47,7 @@ function Deck({ session: s }: { session: Session }) {
     <>
       <Note>
         {look ? (
-          <CardText id={look} grow={growText(s, look)} />
+          <CardText id={look} />
         ) : (
           <>
             <span>{s.deck.length} 张</span>
@@ -71,7 +62,7 @@ function Deck({ session: s }: { session: Session }) {
           </>
         )}
       </Note>
-      <DeckGrid deck={s.deck} selected={look} sprouts={(id) => sproutsOf(s, id)} onPick={pick} />
+      <DeckGrid deck={s.deck} selected={look} onPick={pick} />
       {s.loot && (
         <div className="tl-extra">
           <h3>敌人牌</h3>
@@ -106,6 +97,7 @@ function Game() {
       session: next,
       wins: save.wins + (cleared ? 1 : 0),
       seen: meet(save.seen, next),
+      found: find(save.found, next),
     });
   };
   const mutate = (change: (s: Session) => void) => {
@@ -143,7 +135,8 @@ function Game() {
     setSheet(null);
     finish();
     const seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
-    setSave({ ...save, session: newSession(seed, save.partner), runs: save.runs + 1 });
+    const next = newSession(seed, save.partner);
+    setSave({ ...save, session: next, runs: save.runs + 1, found: find(save.found, next) });
   };
   const toTitle = () => {
     finish();
@@ -208,6 +201,7 @@ function Game() {
     screen = (
       <RoutePage
         session={session}
+        found={save.found}
         onChoose={(id) => {
           playSound('route');
           mutate((s) => void chooseRoute(s, id));
@@ -234,68 +228,71 @@ function Game() {
 
   const partner = session?.partner ?? save.partner;
   return (
-    <div className="tl-app" data-partner={partner}>
-      {saveFailed && (
-        <p className="tl-warning" role="alert">
-          进度无法保存到本机
-        </p>
-      )}
-      {screen}
-      {sheet === 'evolution' && (
-        <Evolution
-          partner={partner}
-          session={session}
-          seen={save.seen}
-          onClose={() => open(null)}
-        />
-      )}
-      {sheet === 'cards' && (
-        <Gallery
-          seen={save.seen}
-          pool={session?.route ? ROUTES[session.route].abilities[0] : undefined}
-          onClose={() => open(null)}
-        />
-      )}
-      {sheet === 'help' && (
-        <Sheet title="玩法" onClose={() => open(null)}>
-          <Help partner={partner} />
-        </Sheet>
-      )}
-      {sheet === 'settings' && (
-        <Sheet title="设置" onClose={() => open(null)}>
-          <SoundSwitch />
-          <OfflinePanel />
-        </Sheet>
-      )}
-      {sheet === 'deck' && session && (
-        <Sheet title="牌组" onClose={() => open(null)}>
-          <Deck session={session} />
-        </Sheet>
-      )}
-      {sheet === 'menu' && (
-        <Sheet title="菜单" onClose={() => open(null)}>
-          <button type="button" className="tl-button" onClick={() => open('evolution')}>
-            <Icon name="spark" size={16} /> 进化
-          </button>
-          <button type="button" className="tl-button" onClick={() => open('cards')}>
-            <Icon name="book" size={16} /> 图鉴
-          </button>
-          <button type="button" className="tl-button" onClick={() => open('help')}>
-            <Icon name="help" size={16} /> 玩法
-          </button>
-          <button type="button" className="tl-button" onClick={() => open('settings')}>
-            <Icon name="gear" size={16} /> 设置
-          </button>
-          <button
-            type="button"
-            className={`tl-button ${confirmQuit ? 'is-danger' : 'is-quiet'}`}
-            onClick={() => (confirmQuit ? toTitle() : setConfirmQuit(true))}
-          >
-            {confirmQuit ? '确认放弃' : '放弃本局'}
-          </button>
-        </Sheet>
-      )}
-    </div>
+    <Wearer value={{ partner, route: session?.route ?? null, found: save.found }}>
+      <div className="tl-app" data-partner={partner}>
+        {saveFailed && (
+          <p className="tl-warning" role="alert">
+            进度无法保存到本机
+          </p>
+        )}
+        {screen}
+        {sheet === 'evolution' && (
+          <Evolution
+            partner={partner}
+            session={session}
+            seen={save.seen}
+            found={save.found}
+            onClose={() => open(null)}
+          />
+        )}
+        {sheet === 'cards' && (
+          <Gallery
+            seen={save.seen}
+            pool={session?.route ? ROUTES[session.route].abilities[0] : undefined}
+            onClose={() => open(null)}
+          />
+        )}
+        {sheet === 'help' && (
+          <Sheet title="玩法" onClose={() => open(null)}>
+            <Help partner={partner} />
+          </Sheet>
+        )}
+        {sheet === 'settings' && (
+          <Sheet title="设置" onClose={() => open(null)}>
+            <SoundSwitch />
+            <OfflinePanel />
+          </Sheet>
+        )}
+        {sheet === 'deck' && session && (
+          <Sheet title="牌组" onClose={() => open(null)}>
+            <Deck session={session} />
+          </Sheet>
+        )}
+        {sheet === 'menu' && (
+          <Sheet title="菜单" onClose={() => open(null)}>
+            <button type="button" className="tl-button" onClick={() => open('evolution')}>
+              <Icon name="spark" size={16} /> 进化
+            </button>
+            <button type="button" className="tl-button" onClick={() => open('cards')}>
+              <Icon name="book" size={16} /> 图鉴
+            </button>
+            <button type="button" className="tl-button" onClick={() => open('help')}>
+              <Icon name="help" size={16} /> 玩法
+            </button>
+            <button type="button" className="tl-button" onClick={() => open('settings')}>
+              <Icon name="gear" size={16} /> 设置
+            </button>
+            <button
+              type="button"
+              className={`tl-button ${confirmQuit ? 'is-danger' : 'is-quiet'}`}
+              onClick={() => (confirmQuit ? toTitle() : setConfirmQuit(true))}
+            >
+              {confirmQuit ? '确认放弃' : '放弃本局'}
+            </button>
+          </Sheet>
+        )}
+      </div>
+    </Wearer>
   );
 }
 

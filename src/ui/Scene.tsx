@@ -1,8 +1,8 @@
 // 战斗场景：搭档在左，敌人在右。敌人的血量在最上面一行，自己的在最下面一行，中间只有数码兽。
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
-import { DELAY_LIMIT } from '../game/battle';
-import { FORM_NAMES, lootOf } from '../game/content';
+import { CHARGE_CAP, DELAY_LIMIT } from '../game/battle';
+import { FORM_NAMES, lootOf, usesCharge } from '../game/content';
 import type { Battle, BattleEvent, Enemy } from '../game/types';
 import { Burst } from './Burst';
 import { landsOn } from './cues';
@@ -28,7 +28,8 @@ export const backdrop = (stage: number) =>
     '--place': `url("${new URL(`${import.meta.env.BASE_URL}backgrounds/${PLACES[stage]}`, document.baseURI).href}")`,
   }) as CSSProperties;
 
-/** 生命条；after 为选中的牌打出后剩下的生命，将要失去的一段会闪。 */
+/** 生命条；after 为选中的牌打出后剩下的生命。底下的一条只跟真实生命走，将要失去的一段盖在上面闪：
+    要是预览时就缩短，打出的一刻会先涨回去再掉一次。 */
 function Bar({
   value,
   after = value,
@@ -45,7 +46,7 @@ function Bar({
   const high = Math.max(value, after);
   return (
     <span className={`tl-bar${block > 0 ? ' is-guarded' : ''}`}>
-      <i style={{ width: width(low) }} />
+      <i style={{ width: width(value) }} />
       {high > low && (
         <u
           className={after > value ? 'is-gain' : ''}
@@ -92,6 +93,21 @@ function Poise({ enemy, after }: { enemy: Enemy; after?: Enemy }) {
   );
 }
 
+/** 噬能：满格六点。选中的牌会用掉的先闪，会得到的亮起来。 */
+function Charge({ now, after = now }: { now: number; after?: number }) {
+  return (
+    <span className="tl-charge" role="img" aria-label={`噬能 ${now}/${CHARGE_CAP}`}>
+      <Icon name="charge" />
+      {Array.from({ length: CHARGE_CAP }, (_, i) => (
+        <i
+          key={i}
+          className={i < Math.min(now, after) ? 'is-on' : i < Math.max(now, after) ? 'is-next' : ''}
+        />
+      ))}
+    </span>
+  );
+}
+
 /** 一件事发生时飘出的字：谁头上、写什么、什么颜色。 */
 function popOf(e: BattleEvent): { who: 'ally' | number; text: string; tone: string } | null {
   const foe = e.enemy ?? 0;
@@ -111,7 +127,7 @@ function popOf(e: BattleEvent): { who: 'ally' | number; text: string; tone: stri
         tone: 'delay',
       };
     case 'drop':
-      return { who: foe, text: '掉落！', tone: 'big' };
+      return { who: foe, text: e.source === 'steal' ? '偷到！' : '掉落！', tone: 'big' };
     case 'attack':
       return {
         who: 'ally',
@@ -130,6 +146,8 @@ function popOf(e: BattleEvent): { who: 'ally' | number; text: string; tone: stri
       return { who: 'ally', text: '反击 ×2', tone: 'big' };
     case 'heal':
       return { who: 'ally', text: `＋${e.amount}`, tone: 'good' };
+    case 'energy':
+      return { who: 'ally', text: `＋${e.amount}`, tone: 'charge' };
     default:
       return null;
   }
@@ -367,6 +385,7 @@ export function Ally({
   down = false,
   figure,
   goals,
+  charge,
   children,
 }: {
   form: string;
@@ -380,6 +399,7 @@ export function Ally({
   /** 叠在立绘上的飘字与效果。 */
   figure?: ReactNode;
   goals?: ReactNode;
+  charge?: ReactNode;
   /** 名字后面的状态。 */
   children?: ReactNode;
 }) {
@@ -390,6 +410,7 @@ export function Ally({
         {figure}
       </Figure>
       {goals}
+      {charge}
       <span className="tl-plate">
         <strong>{FORM_NAMES[form]}</strong>
         {children}
@@ -477,6 +498,7 @@ export function Scene({
         body={body}
         down={b.hp <= 0}
         goals={goals}
+        charge={usesCharge(b.partner) && <Charge now={b.charge} after={after?.charge} />}
         figure={
           <>
             <Bursts who="ally" id={form} frames={frames} cast={cast} batch={batch} />

@@ -113,13 +113,13 @@
   }
 }
 /* 两只数码兽并排站着，一样大，选中的亮着。 */
-.tl-duo {
+.tl-trio {
   display: flex;
   width: 100%;
   margin-top: auto;
-  padding: 24px 4px 12px;
+  padding: 24px 2px 12px;
 }
-.tl-duo button {
+.tl-trio button {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -127,29 +127,28 @@
   justify-content: flex-end;
   gap: 12px;
 }
-.tl-duo .tl-plate,
+.tl-trio .tl-plate,
 .tl-stand .tl-plate {
   align-items: center;
   gap: 2px;
 }
-.tl-duo .tl-plate strong,
+.tl-trio .tl-plate strong,
 .tl-stand .tl-plate strong {
   font-size: 16px;
 }
-.tl-duo .tl-plate small,
 .tl-stand .tl-plate small {
   font-size: 12px;
 }
-.tl-duo button:not(.is-selected) .tl-figure > span {
+.tl-trio button:not(.is-selected) .tl-figure > span {
   filter: brightness(0.34) saturate(0.6);
 }
-.tl-duo button:not(.is-selected) .tl-plate {
+.tl-trio button:not(.is-selected) .tl-plate {
   opacity: 0.7;
 }
-.tl-duo .is-selected .tl-figure {
+.tl-trio .is-selected .tl-figure {
   animation: tl-step 0.2s steps(4);
 }
-.tl-duo .is-selected strong {
+.tl-trio .is-selected strong {
   color: var(--go);
 }
 @keyframes tl-step {
@@ -157,7 +156,7 @@
     transform: translateY(-14px);
   }
 }
-/* 选进化路线：两只一样亮，选中的站在黄圈里；没开放的只有剪影。 */
+/* 选进化路线：都一样亮，选中的站在黄圈里；没开放的只有剪影。 */
 .tl-heading {
   position: relative;
   z-index: 2;
@@ -187,7 +186,23 @@
   justify-content: flex-end;
   gap: 13px;
 }
+/* 三个并排站不下：各占各的宽度，中间叠一点，两头的不出画面。 */
+.tl-paths:has(> :nth-child(3)) > button {
+  flex: 1 1 auto;
+}
+.tl-paths:has(> :nth-child(3)) > :first-child {
+  align-items: flex-start;
+}
+.tl-paths:has(> :nth-child(3)) > :last-child {
+  align-items: flex-end;
+}
+.tl-paths > button.is-selected {
+  z-index: 1;
+}
 .tl-paths .tl-plate {
+  position: relative;
+  z-index: 1;
+  align-self: center;
   align-items: center;
   gap: 6px;
 }
@@ -216,6 +231,10 @@
 }
 .tl-paths .is-locked .tl-figure > span {
   filter: brightness(0) opacity(0.7);
+}
+/* 还没走过的隐藏路线：一团影子，边上泛着光。 */
+.tl-paths .is-unknown .tl-figure > span {
+  filter: brightness(0) drop-shadow(0 0 1px var(--evo)) drop-shadow(0 0 3px var(--evo));
 }
 .tl-paths .tl-icon-lock {
   position: absolute;
@@ -659,6 +678,16 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  white-space: nowrap;
+}
+@media (max-width: 350px) {
+  .tl-sheet > header > .tl-tabs {
+    margin-right: 6px;
+  }
+  .tl-sheet > header > .tl-tabs button {
+    gap: 3px;
+    font-size: 14px;
+  }
 }
 .tl-tabs button:not(.is-selected) .tl-head {
   opacity: 0.6;
@@ -855,6 +884,81 @@
 .tl-tier > .is-passed {
   opacity: 0.45;
 }
+/* 要选两次的搭档画成网：三列等宽，连线拉满整层，箭头汇到同一格。 */
+.tl-web {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.tl-web .tl-node {
+  --gap: 5px;
+  font-size: 14px;
+  line-height: 16px;
+}
+.tl-web-root {
+  display: flex;
+  justify-content: center;
+}
+.tl-web-secret {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  width: calc(100% / 3);
+}
+/* 从小妖兽身边横着连过去的虚线。 */
+.tl-web-secret::before {
+  position: absolute;
+  top: 46px;
+  right: 78%;
+  width: 74%;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--wire) 0 6px, transparent 6px 12px);
+  content: '';
+}
+.tl-web-secret.is-taken::before {
+  background: var(--evo);
+}
+.tl-web > section {
+  position: relative;
+  display: grid;
+  flex: 0.9 0 auto;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  padding-top: 26px;
+}
+.tl-web > section > svg {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 100%;
+  height: 20px;
+}
+.tl-web > section > svg path {
+  fill: none;
+  stroke: var(--wire);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.tl-web > section > svg path.is-taken {
+  stroke: var(--evo);
+}
+.tl-web > section > svg path.is-passed,
+.tl-web div.is-passed {
+  opacity: 0.45;
+}
+.tl-web section > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.tl-web .tl-goal {
+  padding: 0 5px;
+}
 /* 点开的一个形态：上面是场景，和战斗里一样大。 */
 .tl-form {
   position: absolute;
@@ -875,6 +979,9 @@
   margin: 0 -14px 6px;
   padding: 24px 0 22px;
 }
+.tl-form h2 small {
+  display: inline-block;
+}
 .tl-form > .tl-view > span {
   animation: tl-step 0.2s steps(4);
 }
@@ -882,6 +989,7 @@
   filter: brightness(0) opacity(0.7);
 }
 .tl-form h2 {
+  text-align: center;
   font-size: 24px;
   font-weight: 400;
   line-height: 28px;
@@ -1008,6 +1116,9 @@
 }
 .tl-lane.tl-rail > div {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tl-demo .tl-charge {
+  position: static;
 }
 .tl-demo .tl-poise {
   width: 90px;

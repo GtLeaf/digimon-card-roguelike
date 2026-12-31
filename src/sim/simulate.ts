@@ -11,7 +11,7 @@ import {
   usersOf,
 } from '../game/content';
 import { BOTS } from './bots';
-import { ALL_ROUTES, BUILDERS, CARD_VALUES, simulateRun } from './run';
+import { ALL_ROUTES, BUILDERS, CARD_VALUES, FORKS, simulateRun } from './run';
 import type { RunConfig, RunResult } from './run';
 
 export type { RunConfig, RunResult };
@@ -22,6 +22,7 @@ export {
   BUILDERS,
   CARDS,
   ENEMIES,
+  FORKS,
   GAUNTLET,
   PARTNERS,
   poolCards,

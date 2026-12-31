@@ -8,11 +8,18 @@ import {
   sessionAct,
   takeReward,
 } from '../src/game/session';
-import { loadSave, meet, storeSave } from '../src/ui/save';
+import { find, loadSave, meet, storeSave } from '../src/ui/save';
 
 const KEY = 'digimon-journey-v2';
 const starters = poolCards('starter');
-const empty = { session: null, partner: 'guilmon' as const, runs: 0, wins: 0, seen: starters };
+const empty = {
+  session: null,
+  partner: 'guilmon' as const,
+  runs: 0,
+  wins: 0,
+  seen: starters,
+  found: [],
+};
 let store: Record<string, string>;
 
 beforeEach(() => {
@@ -36,8 +43,9 @@ describe('本地存档', () => {
       runs: 3,
       wins: 1,
       seen: [...starters, 'roar'],
+      found: ['renamon', 'kyubimon', 'phantomon'],
     } as const;
-    expect(storeSave({ ...save, seen: [...save.seen] })).toBe(true);
+    expect(storeSave({ ...save, seen: [...save.seen], found: [...save.found] })).toBe(true);
     expect(loadSave()).toEqual(save);
   });
 
@@ -100,7 +108,45 @@ describe('本地存档', () => {
     // 打完的那场没数过，两条路线都开放。
     expect(growth(loaded.records, 'sakuya')).toBe(0);
     loaded.records[0].precise = 9;
+    loaded.index = 1;
     expect(openRoutes(loaded)).toEqual(['sakuya', 'kuzuha']);
+  });
+
+  it('v0.10.0 的对局没有噬能和走过的路线，按眼下的路线补上', () => {
+    const session = newSession(7, 'renamon');
+    Object.assign(session, { index: 1, phase: 'route', records: [session.battle!.stats] });
+    expect(chooseRoute(session, 'sakuya')).toBe(true);
+    takeReward(session, null);
+    const old = JSON.parse(JSON.stringify(session));
+    delete old.path;
+    delete old.battle.charge;
+    for (const key of ['spent', 'rushBond']) delete old.battle.stats[key];
+    store[KEY] = JSON.stringify({ version: 2, session: old, partner: 'renamon', runs: 1, wins: 0 });
+    session.battle!.stats.rushBond = 0;
+    expect(loadSave().session).toEqual(session);
+    // 从这一局走到的形态记起。
+    expect(loadSave().found).toEqual(['renamon', 'kyubimon', 'taomon']);
+  });
+
+  it('开放过的形态一直记着，走到哪一阶段记到哪一阶段', () => {
+    const session = newSession(7, 'impmon');
+    expect(find([], session)).toEqual(['impmon']);
+    // 第二战后选了路线，下一场是完全体。
+    Object.assign(session, { index: 1, phase: 'reward', path: ['sorcery', 'matador'] });
+    const met = ['impmon', 'sorcerymon', 'matadormon'];
+    expect(find([], session)).toEqual(met);
+    Object.assign(session, { index: 4, phase: 'battle' });
+    expect(find([], session)).toEqual([...met, 'beelzebumon']);
+    // 换一局走隐藏路线，之前的还在。
+    Object.assign(session, { index: 0, phase: 'reward', path: ['blaster'] });
+    expect(find(met, session)).toEqual([...met, 'beelzebumonblaster']);
+    // 认不得的不算。
+    store[KEY] = JSON.stringify({
+      version: 2,
+      ...empty,
+      found: ['removed-form', 'beelzebumonblaster'],
+    });
+    expect(loadSave().found).toEqual(['beelzebumonblaster']);
   });
 
   it('版本不符时放弃进行中的对局，但保留战绩', () => {
@@ -119,6 +165,7 @@ describe('本地存档', () => {
       { ...session, deck: ['removed-card'] },
       { ...session, loot: 'removed-card' },
       { ...session, plan: undefined },
+      { ...session, path: ['removed-route'] },
     ]) {
       store[KEY] = JSON.stringify({
         version: 2,

@@ -5,22 +5,24 @@ import type { CSSProperties, ReactNode } from 'react';
 import {
   baseId,
   cardDef,
+  cardsFor,
   ENEMIES,
   evolvedForm,
   FORM_NAMES,
   GAUNTLET,
+  nextRoutes,
   PARTNER_IDS,
   PARTNERS,
   poolCards,
+  routeForms,
   ROUTES,
-  STAGE_NAMES,
   upgradable,
 } from '../game/content';
-import { campHeal, gainOf, growth, openRoutes, openStage, sproutsOf } from '../game/session';
-import type { Session } from '../game/session';
+import { campHeal, choices, gainOf, growth, openRoutes } from '../game/session';
+import type { Gain, Session } from '../game/session';
 import type { PartnerId, RouteId } from '../game/types';
 import { Campfire } from './Campfire';
-import { Card, cardNames, CardText, DeckGrid, Head } from './Card';
+import { Card, cardNames, CardText, DeckGrid, Head, Wearer } from './Card';
 import { Perks } from './Evolution';
 import { GoalMeter, Goals } from './Goals';
 import { Icon } from './icons';
@@ -32,7 +34,7 @@ import { Sheet } from './Sheet';
 import { playSound } from './sound';
 import { Figure, spriteSize, useScale } from './Sprite';
 import { TopBar } from './TopBar';
-import { fightsOf } from './view';
+import { cardsAt, fightsOf } from './view';
 
 type OpenSheet = (sheet: 'menu' | 'deck' | 'evolution') => void;
 
@@ -99,28 +101,24 @@ function Ahead({
         hp={s.hp}
         after={s.hp + gain}
         max={s.maxHp}
-        // 选定路线之前，两条的进化条件一直摆着。
+        // 还要再选路线时，那几条的进化条件一直摆着。
         goals={
-          !s.route && (
-            <Goals partner={s.partner} records={s.records} onOpen={() => onOpen('evolution')} />
-          )
+          <Goals
+            partner={s.partner}
+            route={s.route}
+            records={s.records}
+            onOpen={() => onOpen('evolution')}
+          />
         }
       />
     </View>
   );
 }
 
-/** 这张牌还能长成什么，写成一句；长不成就不写。 */
-export const growText = (s: Session, id: string) => {
-  const into = sproutsOf(s, id);
-  return into.length ? `能长成${cardNames(into)}` : undefined;
-};
-
 /** 从牌组里挑一张：要换牌或升级时才升起来，平时不占地方。 */
 function PickSheet({
   title,
-  session: s,
-  deck = s.deck,
+  deck,
   tag,
   action,
   show,
@@ -128,9 +126,8 @@ function PickSheet({
   onClose,
 }: {
   title: string;
-  session: Session;
-  /** 能挑的牌，不给就是整副牌组。 */
-  deck?: string[];
+  /** 能挑的牌。 */
+  deck: string[];
   tag?: string;
   /** 按钮上的字。 */
   action: string;
@@ -142,17 +139,8 @@ function PickSheet({
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <Sheet title={title} onClose={onClose}>
-      <Note>
-        {picked && <CardText id={show ? show(picked) : picked} grow={growText(s, picked)} />}
-      </Note>
-      <DeckGrid
-        deck={deck}
-        selected={picked}
-        tag={tag}
-        show={show}
-        sprouts={(id) => sproutsOf(s, id)}
-        onPick={setPicked}
-      />
+      <Note>{picked && <CardText id={show ? show(picked) : picked} />}</Note>
+      <DeckGrid deck={deck} selected={picked} tag={tag} show={show} onPick={setPicked} />
       <button
         type="button"
         className="tl-button is-main"
@@ -183,8 +171,8 @@ export function TitlePage({
         <h1 className="tl-logo" data-text="数码旅途">
           数码旅途
         </h1>
-        {/* 两只并排，选中的亮着，另一只在暗处；点一下换。 */}
-        <div className="tl-duo" role="group" aria-label="搭档">
+        {/* 并排站着，选中的亮着，其余在暗处；点一下换。 */}
+        <div className="tl-trio" role="group" aria-label="搭档">
           {PARTNER_IDS.map((id) => (
             <button
               key={id}
@@ -193,10 +181,9 @@ export function TitlePage({
               aria-pressed={id === save.partner}
               onClick={() => onPartner(id)}
             >
-              <Figure id={id} zoom={1.8} flip />
+              <Figure id={id} zoom={1.4} flip />
               <span className="tl-plate">
                 <strong>{PARTNERS[id].name}</strong>
-                <small>{PARTNERS[id].tag}</small>
               </span>
             </button>
           ))}
@@ -296,7 +283,9 @@ export function LootPage({
   );
 }
 
-const GAIN_VERBS = { upgrade: '升级', grow: '长成', new: '换入' };
+/** 特殊牌会顶掉牌组里的底牌，按钮上写明是哪一张。 */
+const verbOf = ({ kind, from }: Gain) =>
+  kind === 'upgrade' ? '升级' : kind === 'grow' ? `换掉${cardNames([baseId(from!)])}` : '换入';
 
 export function RewardPage({
   session: s,
@@ -312,16 +301,7 @@ export function RewardPage({
   /** 正在挑换掉哪一张。 */
   const [swapping, setSwapping] = useState(false);
   const total = GAUNTLET[s.index].picks;
-  const stage = openStage(s);
-  const opened = s.picks === total && stage > GAUNTLET[s.index].tier;
   const gain = picked ? gainOf(s.deck, picked) : null;
-  const tagOf = (id: string) => {
-    const { kind, from } = gainOf(s.deck, id);
-    if (kind === 'upgrade') return '升级';
-    if (kind === 'grow') return `${cardNames([from!])}长成`;
-    // 说以后的事，点到这张牌才写。
-    return id === picked ? growText(s, id) : undefined;
-  };
   const take = (id: string | null, old?: string) => {
     setPicked(null);
     setSwapping(false);
@@ -339,7 +319,6 @@ export function RewardPage({
           <Note tone="title">
             选一张牌
             {total > 1 && <small>{`${total - s.picks + 1}/${total}`}</small>}
-            {opened && <small className="is-evolved">{STAGE_NAMES[stage]}的牌开放了</small>}
           </Note>
         )}
         <div className="tl-offers" role="group" aria-label="奖励">
@@ -350,9 +329,7 @@ export function RewardPage({
               size="l"
               selected={id === picked}
               dim={picked !== null && id !== picked}
-              tag={tagOf(id)}
-              growing={gainOf(s.deck, id).kind !== 'upgrade'}
-              sprout={sproutsOf(s, id).length > 0}
+              tag={gainOf(s.deck, id).kind === 'upgrade' ? '升级' : undefined}
               onClick={() => setPicked(id)}
             />
           ))}
@@ -367,14 +344,14 @@ export function RewardPage({
             disabled={!gain}
             onClick={() => (gain!.from ? take(picked) : setSwapping(true))}
           >
-            {GAIN_VERBS[gain?.kind ?? 'new']}
+            {gain ? verbOf(gain) : '换入'}
           </button>
         </footer>
       </section>
       {swapping && picked && (
         <PickSheet
           title={`「${cardDef(picked).name}」换掉哪一张`}
-          session={s}
+          deck={s.deck}
           tag="换掉"
           action="换掉"
           onPick={(old) => take(picked, old)}
@@ -385,28 +362,32 @@ export function RewardPage({
   );
 }
 
-/** 特殊牌由哪张牌长成。 */
-const sourceText = (id: string) => {
-  const { base } = cardDef(id);
-  return base && `由${cardNames([base])}长成`;
-};
-
-/** 选进化路线：两条并排，条件没做满的锁着。 */
+/** 选进化路线：并排摆着，条件没做满的锁着。隐藏的那条做满了才出现，没走过之前不说是谁。 */
 export function RoutePage({
   session: s,
+  found,
   onChoose,
   onOpen,
 }: {
   session: Session;
+  /** 开放过的形态。 */
+  found: string[];
   onChoose: (id: RouteId) => void;
   onOpen: OpenSheet;
 }) {
-  const { routes } = PARTNERS[s.partner];
   const open = openRoutes(s);
+  const routes = choices(s).filter((id) => !ROUTES[id].secret || open.includes(id));
+  const unknown = (id: RouteId) => !!ROUTES[id].secret && !found.includes(ROUTES[id].forms[0]);
+  const nameOf = (id: RouteId) => (unknown(id) ? '？？？' : FORM_NAMES[ROUTES[id].forms[0]]);
   const [picked, setPicked] = useState<RouteId>(open[0]);
   const [look, setLook] = useState<string | null>(null);
   const route = ROUTES[picked];
   const locked = !open.includes(picked);
+  const forms = routeForms(picked);
+  // 之后还要再选的，只说接下来开放的牌；走到底的，把能抽到的都摆出来，核心牌排在最前。
+  const cards = route.next
+    ? cardsAt(s.partner, forms[0])
+    : poolCards(route.abilities[0]).filter((id) => cardsFor(s.partner, picked, 3).includes(id));
   return (
     <div className="tl-page">
       <View stage={s.index + 1}>
@@ -417,7 +398,7 @@ export function RoutePage({
             <button
               key={id}
               type="button"
-              className={`${id === picked ? 'is-selected' : ''}${open.includes(id) ? '' : ' is-locked'}`}
+              className={`${id === picked ? 'is-selected' : ''}${open.includes(id) ? '' : ' is-locked'}${unknown(id) ? ' is-unknown' : ''}`}
               aria-pressed={id === picked}
               onClick={() => {
                 setPicked(id);
@@ -428,8 +409,10 @@ export function RoutePage({
                 {!open.includes(id) && <Icon name="lock" size={24} label="未开放" />}
               </Figure>
               <span className="tl-plate">
-                <strong>{FORM_NAMES[ROUTES[id].forms[0]]}</strong>
-                <GoalMeter id={id} done={growth(s.records, id)} />
+                <strong>{nameOf(id)}</strong>
+                {ROUTES[id].goal && !ROUTES[id].secret && (
+                  <GoalMeter id={id} done={growth(s.records, id)} />
+                )}
               </span>
             </button>
           ))}
@@ -439,45 +422,55 @@ export function RoutePage({
         <div className="tl-path">
           {look ? (
             <Note>
-              <CardText id={look} grow={sourceText(look)} />
+              <CardText id={look} />
             </Note>
           ) : (
             <div className="tl-route">
               <div className="tl-chain">
-                {route.forms.map((form, i) => (
-                  <span key={form}>
+                {forms.map((form, i) => (
+                  <span key={form.id}>
                     {i > 0 && <Icon name="next" />}
-                    <Head id={form} size={32} />
+                    {!unknown(picked) && <Head id={form.id} size={32} />}
                     <span>
-                      {FORM_NAMES[form]}
-                      <small>{fightsOf(i + 2)}</small>
+                      {i ? FORM_NAMES[form.id] : nameOf(picked)}
+                      <small>{fightsOf(s.partner, form)}</small>
                     </span>
                   </span>
                 ))}
+                {route.next && (
+                  <span>
+                    <Icon name="next" />
+                    {nextRoutes(s.partner, picked).map((id) => (
+                      <Head key={id} id={ROUTES[id].forms[0]} size={32} />
+                    ))}
+                  </span>
+                )}
               </div>
               {locked ? (
                 <p className="is-bad">
-                  <Icon name="lock" /> {route.goal.text(route.goal.count)}才开放
+                  <Icon name="lock" /> {route.goal!.text(route.goal!.count)}才开放
                 </p>
               ) : (
-                <Perks route={picked} tier={2} />
+                <Perks route={picked} tier={forms[0].tier} brief />
               )}
             </div>
           )}
         </div>
-        <div className="tl-grid">
-          {/* 核心牌排在最前，选定后直接入组。 */}
-          {poolCards(route.abilities[0]).map((id) => (
-            <Card
-              key={id}
-              id={id}
-              size="s"
-              dim={locked}
-              tag={route.core.includes(id) && !locked ? '获得' : undefined}
-              selected={id === look}
-              onClick={() => setLook(id === look ? null : id)}
-            />
-          ))}
+        <div className={`tl-grid${unknown(picked) ? ' is-veiled' : ''}`}>
+          {/* 特殊牌上画的是走上这条路线以后的样子。 */}
+          <Wearer value={{ partner: s.partner, route: picked, found }}>
+            {cards.map((id) => (
+              <Card
+                key={id}
+                id={id}
+                size="s"
+                dim={locked}
+                tag={route.core?.includes(id) && !locked ? '获得' : undefined}
+                selected={id === look}
+                onClick={() => setLook(id === look ? null : id)}
+              />
+            ))}
+          </Wearer>
         </div>
         <footer className="tl-bottom">
           <button
@@ -486,7 +479,7 @@ export function RoutePage({
             disabled={locked}
             onClick={() => onChoose(picked)}
           >
-            {locked ? '未开放' : `选择${FORM_NAMES[route.forms[0]]}`}
+            {locked ? '未开放' : `选择${nameOf(picked)}`}
           </button>
         </footer>
       </section>
@@ -555,7 +548,6 @@ export function CampPage({
       {training && (
         <PickSheet
           title="升级哪一张"
-          session={s}
           deck={s.deck.filter(upgradable)}
           show={(id) => `${id}+`}
           action="升级"

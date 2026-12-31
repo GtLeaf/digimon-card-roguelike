@@ -1,5 +1,5 @@
 // 图鉴：先是一整页牌，只有图案和名字；点一张，整页换成它，写明效果、怎么得到、由什么长成。
-// 没见过的牌只露出影子，点开写怎么得到。
+// 没见过的牌只露出影子，不说叫什么、怎么得到，也不会从别的牌那里露馅。
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -70,7 +70,7 @@ export function Gallery({
         id={id}
         size="tile"
         unmet={unmet}
-        aria-label={unmet ? `${CARDS[id].name}，还没见过` : undefined}
+        aria-label={unmet ? '还没见过的牌' : undefined}
         onClick={() => show(id)}
       />
     );
@@ -109,7 +109,7 @@ export function Gallery({
       {look && (
         <Entry
           id={look}
-          met={seen.includes(look)}
+          seen={seen}
           upgraded={upgraded}
           tile={tile}
           onUpgrade={() => setUpgraded(!upgraded)}
@@ -124,7 +124,7 @@ export function Gallery({
 /** 点开的一张。再点一下牌就回去。 */
 function Entry({
   id,
-  met,
+  seen,
   upgraded,
   tile,
   onUpgrade,
@@ -132,7 +132,7 @@ function Entry({
   onBack,
 }: {
   id: string;
-  met: boolean;
+  seen: string[];
   /** 看的是升级后的样子。 */
   upgraded: boolean;
   tile: (id: string) => ReactNode;
@@ -141,22 +141,25 @@ function Entry({
   onBack: () => void;
 }) {
   const { base } = CARDS[id];
+  const met = seen.includes(id);
   const face = met && upgraded ? `${id}+` : id;
   const { text, heads } = sourceOf(id);
-  const kin = base ? [base] : growsInto(id);
+  const kin = met ? (base ? [base] : growsInto(id)).filter((other) => seen.includes(other)) : [];
   return (
     <section className="tl-entry">
       <Card key={id} id={face} size="xl" unmet={!met} onClick={onBack} />
       <div className="tl-note" aria-live="polite">
         {met ? <CardText id={face} /> : <span>还没见过</span>}
       </div>
-      <p className="tl-source">
-        {text}
-        {heads.map((head) => (
-          <Head key={head} id={head} />
-        ))}
-        <span className="tl-unseen">{heads.map((head) => FORM_NAMES[head]).join('、')}</span>
-      </p>
+      {met && (
+        <p className="tl-source">
+          {text}
+          {heads.map((head) => (
+            <Head key={head} id={head} />
+          ))}
+          <span className="tl-unseen">{heads.map((head) => FORM_NAMES[head]).join('、')}</span>
+        </p>
+      )}
       {kin.length > 0 && (
         <div className="tl-kin">
           <Icon name="sprout" size={16} />

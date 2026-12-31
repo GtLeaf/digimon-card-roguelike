@@ -14,10 +14,10 @@ import {
   patternAt,
   preciseAt,
   sealsFrom,
+  spendsForHits,
 } from '../game/battle';
 import { cardDef, ROUTES } from '../game/content';
-import type { Goal } from '../game/content';
-import type { Action, Battle, CardDef, Enemy, Policy, RouteId } from '../game/types';
+import type { Action, Battle, CardDef, Enemy, Goal, Policy, RouteId } from '../game/types';
 
 type Play = Extract<Action, { type: 'play' }>;
 
@@ -83,7 +83,9 @@ export const casual: Policy = (b) => {
     const target = action.target === undefined ? null : b.enemies[action.target];
     const score =
       (exposed ? (effect.shield ?? 0) * 3 : 0) +
-      (effect.damage ?? 0) * (effect.hits ?? 1) +
+      (effect.damage ?? 0) *
+        ((effect.hits ?? 1) + (spendsForHits(effect) ? Math.min(b.charge, effect.spend!) : 0)) +
+      (effect.charge ?? 0) * 3 +
       (effect.burn ?? 0) * 2 +
       (effect.seal ?? 0) * (effect.sealSpan ?? 1) +
       (effect.detonate ?? 0) * (target?.burn ?? 0) +
@@ -108,6 +110,8 @@ export interface PlannerOptions {
 }
 /** 比每回合 1 点的收入略高：羁绊能换来一整回合的进化面。 */
 export const BOND_WEIGHT = 5;
+/** 每点噬能的估值：大约是它能换来的一段伤害。 */
+const CHARGE_WEIGHT = 4;
 /** 敌人牌每场只能用一次，收益低于这个值就先留着。 */
 const LOOT_WEIGHT = 8;
 /** 为了进化条件多做一次，愿意放弃多少收益。 */
@@ -139,8 +143,10 @@ function evaluate(root: Battle, b: Battle, { bondWeight = BOND_WEIGHT, aim }: Pl
   if (b.counter) score += 8;
   if (b.holdBlock) score += b.block * 0.8;
   if (b.hand.some(isLoot)) score += LOOT_WEIGHT;
-  if (aim) {
-    const { stat } = ROUTES[aim].goal;
+  score += b.charge * CHARGE_WEIGHT;
+  const goal = aim && ROUTES[aim].goal;
+  if (goal) {
+    const { stat } = goal;
     score += (b.stats[stat] - root.stats[stat]) * AIM_WEIGHT;
   }
   return score + b.bond * bondWeight;
@@ -157,6 +163,7 @@ const stateKey = (b: Battle) =>
     b.haste,
     b.dodge,
     b.fired,
+    b.charge,
     b.stats.precise,
     `${+b.evolved}${+b.counter}${+b.holdBlock}`,
     b.hand
@@ -240,11 +247,16 @@ const SERVES: Record<Goal['stat'], (def: CardDef) => boolean> = {
   burnCards: (def) => !!def.burn,
   sealCards: (def) => !!def.seal,
   delayCards: (def) => (def.delay ?? 0) > 0,
+  cancelled: (def) => (def.delay ?? 0) > 0 || (def.impact ?? 1) > 1 || !!def.steal,
+  spent: (def) => !!(def.spend || def.charge),
+  rushBond: (def) => def.kind === 'guard' && def.time > 0,
 };
 /** 有意往某条路线打时，回合结束优先留下用得上的牌。 */
 function keepFor(b: Battle, aim: RouteId) {
-  const serves = SERVES[ROUTES[aim].goal.stat];
-  const wanted = b.hand.filter((card) => !isLoot(card) && serves(cardDef(card.id)));
+  const { goal } = ROUTES[aim];
+  const wanted = b.hand.filter(
+    (card) => goal && !isLoot(card) && SERVES[goal.stat](cardDef(card.id)),
+  );
   return [...new Set([...wanted.map((card) => card.uid), ...defaultKeep(b)])].slice(0, KEEP_LIMIT);
 }
 

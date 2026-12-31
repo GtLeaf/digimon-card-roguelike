@@ -36,6 +36,9 @@ HELL = ('#3b0c2e', '#7d1238', '#d3262c', ORANGE, YELLOW)
 FOX = ('#27379c', '#4f6bea', '#8fb4ff', '#e6f2ff')
 HOLY = ('#e8a21c', YELLOW, CREAM, WHITE)
 CURSE = ('#3a1f7a', '#7d4fd6', '#c39bff', '#f6ecff')
+DUSK = ('#2b1147', '#5b2a86', '#a566d6')
+VENOM = ('#3a0d3f', '#8a1f7c', '#e0489f', '#ff8fd8', '#ffe3f6')
+GUN = ('#2a2f40', '#667089', '#c7d2e6')
 FROST = ('#2a78c8', '#7cc6f7', '#d6f0ff', WHITE)
 
 YY, XX = np.mgrid[0:SIZE, 0:SIZE]
@@ -574,36 +577,6 @@ def _() -> Art:
     return a
 
 
-@motif('bulwark')
-def _() -> Art:
-    a = Art()
-    a.solid(poly([(0, 45), (4, 37), (13, 40), (23, 36), (33, 40), (42, 37), (46, 45)]), STONE, 1)
-    tower = poly([(8, 5), (23, 1), (38, 5), (38, 36), (23, 43), (8, 36)])
-    a.solid(tower, GOLD)
-    a.solid(shrink(tower, 4), STEEL, 2)
-    a.fill(rect(20.5, 9, 5, 26) | rect(13, 17, 20, 5), RED)
-    return a
-
-
-@motif('royal')
-def _() -> Art:
-    a = Art()
-    beam = poly([(0, 38), (8, 46), (46, 17), (46, 0), (30, 0)])
-    a.glow(beam, (FROST[0], FROST[1], FROST[2], WHITE), 2)
-    for x, y, r in ((34, 11, 11), (24, 21, 9.5), (14, 31, 8)):
-        a.glow(ring(x, y, r, 3) & ~shift(beam, 3, 3), (GOLD[1], GOLD[2]), 1, edge=False)
-    a.glow(spark(6, 40, 9), (YELLOW, WHITE), 1)
-    return a
-
-
-@motif('bash')
-def _() -> Art:
-    a = Art()
-    burst(a, 13, 32, 16, count=9)
-    aegis(a, 28, 19, 18, 0.62, 45)
-    return a
-
-
 @motif('provoke')
 def _() -> Art:
     a = Art()
@@ -623,16 +596,6 @@ def _() -> Art:
     sword(a, (23, 45), (23, 0), 12)
     a.glow(spark(8, 20, 6), (WHITE,))
     a.glow(spark(39, 29, 5), (WHITE,))
-    return a
-
-
-@motif('holylight')
-def _() -> Art:
-    a = Art()
-    for i in range(12):
-        x, y = turned([(20, 26 - 26)], i * 30 + 8, (20, 26))[0]
-        a.glow(line((20, 26), (x, y), taper(7, 0.6)), (YELLOW, CREAM), 1)
-    a.glow(disc(20, 26, 14.5), HOLY, 2.4)
     return a
 
 
@@ -680,30 +643,6 @@ def _() -> Art:
     return a
 
 
-@motif('ember')
-def _() -> Art:
-    a = Art()
-    shield = kite(23, 23, 36, 42)
-    a.solid(shield, ('#2c1a22', '#55333a', '#8d5a55'), 3)
-    crack = stroke([*curve((23, 3), (17, 14)), *curve((17, 14), (26, 22)), *curve((26, 22), (20, 31)), *curve((20, 31), (24, 42))], 5)
-    for p, q in (((17, 14), (7, 12)), ((26, 22), (38, 17)), ((20, 31), (10, 27)), ((22, 33), (33, 30))):
-        crack |= line(p, q, taper(4.5, 1.5))
-    a.glow(crack & shrink(shield, 1), (ORANGE, YELLOW), 1, edge=False)
-    return a
-
-
-@motif('magma')
-def _() -> Art:
-    a = Art()
-    # 炮口在右上，喷出的炎核朝左下。
-    a.solid(poly([(24, 0), (46, 0), (46, 22), (38, 28), (18, 8)]), STEEL, 3)
-    a.solid(disc(28, 18, 14.5, 8, 45), ('#22222e', '#4a4a5e', '#8d8da6'), 2)
-    beam = stroke(curve((30, 16), (14, 32)), taper(12, 27))
-    a.glow(beam, FIRE[1:], 2.6)
-    a.fill(disc(14, 32, 6), WHITE)
-    return a
-
-
 @motif('overheat')
 def _() -> Art:
     a = Art()
@@ -715,34 +654,6 @@ def _() -> Art:
     a.fill(arc(23, 27, 10, 3, -215, -80), '#8d8da6')
     a.fill(line((23, 28), (32, 23), 3.2), INK)
     a.fill(disc(23, 28, 3), INK)
-    return a
-
-
-@motif('fangs')
-def _() -> Art:
-    a = Art()
-    a.glow(flame(12, 27, 25, -3) | flame(34, 27, 25, 3) | flame(23, 26, 27, 0), FIRE[1:], 2)
-    gum = ('#7d1238', '#c2274a', '#f0788a')
-    a.solid(poly([(2, 13), (44, 13), (44, 20), (2, 20)]), gum, 2)
-    a.solid(poly([(5, 45), (41, 45), (41, 38), (5, 38)]), gum, 2)
-    for i in range(4):
-        x = 2 + i * 10.5
-        long = 14 if i in (0, 3) else 10
-        a.solid(poly([(x, 19), (x + 10, 19), (x + 5, 19 + long)]), PAPER, 1)
-    for i in range(3):
-        x = 8 + i * 10.5
-        a.solid(poly([(x, 39), (x + 9.5, 39), (x + 4.8, 28)]), PAPER, 1)
-    return a
-
-
-@motif('doomsday')
-def _() -> Art:
-    a = Art()
-    a.glow(disc(23, 41, 21, 7), (CRIMSON, RED, ORANGE), 2)
-    a.glow(poly([(16, 43), (18, 22), (28, 22), (30, 43)]), (RED, ORANGE, YELLOW), 2)
-    cap = disc(23, 15, 18, 10) | disc(10, 17, 9, 8) | disc(36, 17, 9, 8) | disc(23, 9, 12, 8)
-    a.glow(cap, (HELL[0], CRIMSON, RED, ORANGE, YELLOW), 2)
-    a.glow(ring(23, 29, 14, 14) & disc(23, 29, 14, 3.4), (ORANGE, YELLOW), 1)
     return a
 
 
@@ -793,38 +704,12 @@ def _() -> Art:
     return a
 
 
-@motif('kagura')
-def _() -> Art:
-    a = Art()
-    for i, color in enumerate((RED, WHITE)):
-        a.glow(stroke(curve((30, 32), (38 + i * 4, 36), (32 + i * 3, 46)), 4), (color,))
-    a.solid(line((22, 26), (31, 45), 5), WOOD, 1)
-    for x, y, r in ((12, 23, 7), (23, 25, 7), (33, 20, 7), (15, 12, 6.5), (27, 11, 6.5), (20, 4, 5)):
-        a.solid(disc(x, y, r), GOLD, 2)
-        a.fill(rect(x - 2.6, y + r * 0.2, 5.2, 1.6), INK)
-    return a
-
-
 @motif('foxfire')
 def _() -> Art:
     a = Art()
     a.glow(flame(36, 22, 21, 3), FOX, 1.6)
     a.glow(flame(9, 21, 19, 2), FOX, 1.6)
     a.glow(flame(21, 45, 36, 4), FOX, 2.6)
-    return a
-
-
-@motif('diamond')
-def _() -> Art:
-    a = Art()
-    a.solid(disc(23, 23, 22), ('#8a4d0c', '#c97d18', GOLD[2]), 2)
-    a.solid(disc(23, 23, 17.5), ('#3a2a63', '#4b3a86', '#6d53ab'), 1)
-    for i in range(8):
-        x, y = turned([(23, 12.5)], i * 45, (23, 23))[0]
-        a.fill(disc(x, y, 3.4), GOLD[2])
-    a.solid(star(23, 23, 10.5, 7.4, 4), GOLD, 2)
-    a.fill(disc(23, 23, 4), WHITE)
-    a.fill(disc(23, 23, 2), RED)
     return a
 
 
@@ -852,20 +737,6 @@ def _() -> Art:
     return a
 
 
-@motif('paper')
-def _() -> Art:
-    a = Art()
-
-    def doll(x: float, y: float, s: float, turn: float, ramp) -> None:
-        pts = [(-3.6, -10), (3.6, -10), (4.6, -3.6), (13, -2.4), (13, 3.6), (4.6, 3.6), (8, 14), (-8, 14), (-4.6, 3.6), (-13, 3.6), (-13, -2.4), (-4.6, -3.6)]
-        a.solid(poly(turned([(x + px * s, y + py * s) for px, py in pts], turn, (x, y))) | disc(*turned([(x, y - 11 * s)], turn, (x, y))[0], 5 * s), ramp, 1)
-
-    doll(33, 15, 0.86, 18, (VIOLET[1], VIOLET[2], WHITE))
-    doll(18, 25, 1.25, -10, PAPER)
-    a.fill(rect(15.5, 24, 6, 7, -10, (18, 25)), RED)
-    return a
-
-
 @motif('purify')
 def _() -> Art:
     a = Art()
@@ -876,19 +747,6 @@ def _() -> Art:
         a.solid(blade(x, y, long, 9, turn), pink, 2)
     a.solid(blade(23, 23, 30, 11, 0), pink, 2)
     a.solid(disc(23, 38, 7, 3.4), JADE, 1)
-    return a
-
-
-@motif('spear')
-def _() -> Art:
-    a = Art()
-    a.glow(poly([(4, 42), (46, 22), (46, 0), (24, 0)]), CURSE[:3], 3)
-    a.solid(line((8, 38), (43, 3), 4), WOOD, 1)
-    a.solid(poly([(0, 46), (5, 28), (11, 35), (18, 41)]), STEEL, 2)
-    for i in range(3):
-        x, y = 30 + i * 6, 16 - i * 6
-        for dx, dy in ((9, 3), (-3, -9)):
-            a.solid(line((x, y), (x + dx, y + dy), 4.2), (CRIMSON, RED, '#ff8f7d') if i % 2 else PAPER, 1)
     return a
 
 
@@ -968,33 +826,6 @@ def _() -> Art:
     return a
 
 
-@motif('pipefox')
-def _() -> Art:
-    a = Art()
-    body = stroke(curve((14, 38), (30, 40), (42, 26), (30, 16)), taper(10, 13))
-    a.solid(body, (VIOLET[2], '#f6ecff', WHITE), 2)
-    a.solid(fox_head(24, 15, 12), (VIOLET[2], '#f6ecff', WHITE), 2)
-    for side in (-1, 1):
-        a.fill(blade(24 + side * 4.6, 14, 6, 2.6, 90 - side * 28), VIOLET[0])
-    a.solid(rect(1, 32, 19, 12, -28), JADE, 2)
-    a.solid(disc(18.5, 33.5, 3.6, 6.6, -28), ('#0b4a33', '#13754f', JADE[1]), 1)
-    return a
-
-
-@motif('slumber')
-def _() -> Art:
-    a = Art()
-    a.solid(disc(19, 26, 18.5) & ~disc(28, 19, 15.5), GOLD, 2)
-
-    def zed(x: float, y: float, s: float) -> None:
-        w = max(2.4, s * 0.28)
-        a.glow(rect(x, y, s, w) | rect(x, y + s - w, s, w) | line((x + s - w / 2, y + w / 2), (x + w / 2, y + s - w / 2), w), (WHITE,))
-
-    zed(24, 20, 13)
-    zed(35, 7, 9)
-    return a
-
-
 @motif('mirage')
 def _() -> Art:
     a = Art()
@@ -1005,29 +836,6 @@ def _() -> Art:
     a.solid(poly([(0, 24), (34, 24), (17, 45)]), solid, 2)
     a.glow(poly([(34, 34), (46, 34), (40, 41)]) | rect(37.6, 27, 4.8, 9), (WHITE,))
     a.glow(poly([(0, 12), (12, 12), (6, 5)]) | rect(3.6, 10, 4.8, 9), (WHITE,))
-    return a
-
-
-@motif('izuna')
-def _() -> Art:
-    a = Art()
-    for p, q, r in (((14, 24), (28, 10), (45, 2)), ((18, 30), (34, 22), (46, 16)), ((22, 34), (36, 34), (46, 31))):
-        a.glow(stroke(curve(p, q, r), taper(15, 1)), CURSE[:3], 2)
-    a.solid(poly(turned([(16 + px * 14, 29 + py * 14) for px, py in ((-1, -1.2), (-0.4, -0.45), (0.4, -0.45), (1, -1.2), (0.95, 0), (0.4, 0.55), (0, 1.15), (-0.4, 0.55), (-0.95, 0))], 35, (16, 29))), (CURSE[1], CURSE[3], WHITE), 2)
-    for px in (-6, 5):
-        x, y = turned([(16 + px, 28)], 35, (16, 29))[0]
-        a.fill(blade(x, y, 7, 3, 125 if px > 0 else 65), RED)
-    return a
-
-
-@motif('barrier')
-def _() -> Art:
-    a = Art()
-    for i in range(8):
-        x, y = turned([(23, 9.5)], i * 45, (23, 23))[0]
-        a.solid(blade(x, y, 20, 9, i * 45), VIOLET if i % 2 else ('#a8307f', '#ee7fc4', '#ffd9f0'), 1)
-    a.solid(disc(23, 23, 9), GOLD, 2)
-    a.fill(disc(23, 23, 4.5), WHITE)
     return a
 
 
@@ -1148,4 +956,106 @@ def _() -> Art:
     a = Art()
     burst(a, 21, 25, 23, (CRIMSON, RED, ORANGE), count=12)
     fist(a, 24, 23, 15, ('#1f6b2e', '#57c84d', '#c9f59a'))
+    return a
+
+
+# ---------- 小妖兽与噬能：等画好的图替换 ----------
+@motif('prank')
+def _() -> Art:
+    """咧嘴笑的小炸弹。"""
+    a = Art()
+    a.solid(rect(27, 6, 9, 8, 35), GUN, 1)
+    a.fill(stroke(curve((33, 8), (38, 0), (42, 9)), 2.4), PAPER[0])
+    burst(a, 41, 10, 5, (ORANGE, YELLOW), 6)
+    a.solid(disc(20, 27, 17.5), DUSK, 3)
+    a.fill(disc(12, 18, 3.4, 2.2, -40), '#ead2ff')
+    for x in (13, 25):
+        a.fill(poly([(x - 4, 21), (x + 4, 23 if x < 20 else 20), (x, 28)]), YELLOW)
+    grin = poly([(8, 31), (32, 31), (27, 39), (20, 41), (12, 38)])
+    a.fill(grin, INK)
+    for x in (10, 15, 20, 25):
+        a.fill(poly([(x, 31), (x + 5, 31), (x + 2.5, 36)]), WHITE)
+    return a
+
+
+@motif('night')
+def _() -> Art:
+    a = Art()
+    a.glow(flame(23, 43, 41, 4), VENOM[:4], 3)
+    a.fill(flame(22, 41, 14, 1), VENOM[4])
+    return a
+
+
+@motif('trick')
+def _() -> Art:
+    """倒过来的礼帽，里面冒着噬能。"""
+    a = Art()
+    a.glow(flame(22, 21, 18, -3) | flame(31, 21, 14, 4), VENOM[2:], 2)
+    a.solid(poly(turned([(10, 21), (35, 21), (32, 43), (13, 43)], 10, (23, 24))), DUSK, 3)
+    a.solid(disc(24, 21, 20, 5.5, 10), DUSK, 2)
+    a.fill(disc(24, 20.5, 13, 3, 10), VENOM[2])
+    a.fill(poly(turned([(10.8, 25), (34.4, 25), (33.7, 30), (11.4, 30)], 10, (23, 24))), CRIMSON)
+    return a
+
+
+@motif('finale')
+def _() -> Art:
+    """往里收紧的黑球。"""
+    a = Art()
+    for i in range(3):
+        a.solid(arc(23, 23, 19, swell(7), i * 120 + 10, i * 120 + 95), (VENOM[1], VENOM[2], VENOM[3]), 1)
+    a.solid(disc(23, 23, 12), (INK, '#30164a', '#7d45ad'), 3)
+    a.fill(spark(23, 23, 7), VENOM[4])
+    return a
+
+
+@motif('reap')
+def _() -> Art:
+    a = Art()
+    a.solid(line((37, 11), (13, 44), 4.6), WOOD, 1)
+    edge = curve((40, 13), (24, -5), (3, 19), steps=40) + curve((3, 19), (22, 7), (36, 19), steps=40)
+    a.solid(poly(edge), STEEL, 2)
+    a.solid(disc(36, 13, 4.4), GOLD, 1)
+    a.solid(disc(36, 13, 1.8), VENOM[1:4], 1, False)
+    return a
+
+
+@motif('veil')
+def _() -> Art:
+    """嵌着星纹的六角水晶盾。"""
+    a = Art()
+    hexagon = [(23 + math.cos(math.radians(i * 60 + 38)) * 21, 23 + math.sin(math.radians(i * 60 + 38)) * 21) for i in range(6)]
+    a.solid(poly(hexagon), GOLD, 2)
+    inner = poly([(23 + (x - 23) * 0.8, 23 + (y - 23) * 0.8) for x, y in hexagon])
+    a.solid(inner, VIOLET, 3)
+    a.solid(star(23, 23, 11, 4.6, 5, 8), VENOM[2:5], 1)
+    return a
+
+
+@motif('feast')
+def _() -> Art:
+    """咬过一口的带骨肉。"""
+    a = Art()
+    a.solid(line((28, 18), (41, 5), 5), PAPER, 1)
+    a.solid(disc(39, 4.5, 4) | disc(42, 9, 4), PAPER, 1)
+    meat = disc(18, 27, 17, 14, -40)
+    bite = disc(4, 24, 7) | disc(8, 34, 6.4) | disc(4, 40, 6)
+    a.solid(meat & ~bite, (VENOM[0], VENOM[1], VENOM[2]), 3)
+    a.fill(shrink(meat, 2) & (disc(5, 25, 9.5) | disc(9, 35, 9)) & ~bite, VENOM[4])
+    a.fill(disc(20, 18, 5, 2, -40), VENOM[3])
+    return a
+
+
+@motif('banquet')
+def _() -> Art:
+    """张开的一副獠牙。"""
+    a = Art()
+    jaw = disc(23, 23, 21, 19)
+    a.solid(jaw, (VENOM[0], VENOM[1], VENOM[2]), 3)
+    mouth = disc(23, 23, 16, 13)
+    a.fill(mouth, INK)
+    a.fill(mouth & disc(23, 35, 11, 7), VENOM[2])
+    for x, size in ((10, 7), (17, 10), (29, 10), (36, 7)):
+        a.fill(poly([(x - 4, 11), (x + 4, 11), (x, 13 + size)]) & jaw, WHITE)
+        a.fill(poly([(x - 3.4, 36), (x + 3.4, 36), (x, 35 - size * 0.8)]) & jaw, PAPER[0])
     return a

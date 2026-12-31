@@ -2,6 +2,7 @@
 // 黄色方块就是时间，和卡面左上角的方块一一对应。空着的格子不画框，只有会发生的事才显眼。
 import type { CSSProperties } from 'react';
 import { ROUND_TICKS, STEP_RATE } from '../game/battle';
+import { PARTNERS } from '../game/content';
 import type { Battle, Enemy, EnemyAction, EnemyActionDef, Seal } from '../game/types';
 import { Head, Pips } from './Card';
 import { Icon } from './icons';
@@ -205,7 +206,8 @@ export function Rail({
           );
         })}
       </div>
-      {b.partner === 'renamon' && (
+      {/* 会用符印的搭档才要看下一轮：符印能放到那里去。 */}
+      {PARTNERS[b.partner].abilities.includes('seal') && (
         <div className="tl-row-next">
           <span>下轮</span>
           {TICKS.map((tick) => {

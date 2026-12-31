@@ -1,0 +1,2270 @@
+{
+  "count": 300,
+  "offset": 100000,
+  "rules": [
+    {
+      "name": "从不拿牌",
+      "winRate": 0.37444444444444447
+    },
+    {
+      "name": "随机拿牌",
+      "winRate": 0.822962962962963
+    },
+    {
+      "name": "按价值拿牌（基准）",
+      "winRate": 0.9244444444444444
+    },
+    {
+      "name": "营地选特训",
+      "winRate": 0.9155555555555556
+    },
+    {
+      "name": "够羁绊就进化",
+      "winRate": 0.8711111111111111
+    },
+    {
+      "name": "从不进化",
+      "winRate": 0.19407407407407407
+    },
+    {
+      "name": "羁绊估值 3",
+      "winRate": 0.9085185185185185
+    },
+    {
+      "name": "羁绊估值 8",
+      "winRate": 0.9285185185185185
+    }
+  ],
+  "routes": [
+    {
+      "partner": "guilmon",
+      "path": [
+        "duke"
+      ],
+      "route": "duke",
+      "name": "防守反击",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 3.21,
+      "rounds": 0
+    },
+    {
+      "partner": "guilmon",
+      "path": [
+        "duke"
+      ],
+      "route": "duke",
+      "name": "防守反击",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.383,
+      "cleared": 8.04,
+      "rounds": 58.315926892950394
+    },
+    {
+      "partner": "guilmon",
+      "path": [
+        "duke"
+      ],
+      "route": "duke",
+      "name": "防守反击",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.614,
+      "cleared": 9.551,
+      "rounds": 57.5928338762215
+    },
+    {
+      "partner": "guilmon",
+      "path": [
+        "duke"
+      ],
+      "route": "duke",
+      "name": "防守反击",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.972,
+      "cleared": 10.547,
+      "rounds": 50.15843621399177
+    },
+    {
+      "partner": "guilmon",
+      "path": [
+        "megidra"
+      ],
+      "route": "megidra",
+      "name": "灼烧引爆",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0.002,
+      "cleared": 3.066,
+      "rounds": 50.5
+    },
+    {
+      "partner": "guilmon",
+      "path": [
+        "megidra"
+      ],
+      "route": "megidra",
+      "name": "灼烧引爆",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.223,
+      "cleared": 6.885,
+      "rounds": 46.33183856502242
+    },
+    {
+      "partner": "guilmon",
+      "path": [
+        "megidra"
+      ],
+      "route": "megidra",
+      "name": "灼烧引爆",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.339,
+      "cleared": 8.544,
+      "rounds": 46.39823008849557
+    },
+    {
+      "partner": "guilmon",
+      "path": [
+        "megidra"
+      ],
+      "route": "megidra",
+      "name": "灼烧引爆",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.919,
+      "cleared": 10.303,
+      "rounds": 41.822633297062026
+    },
+    {
+      "partner": "renamon",
+      "path": [
+        "sakuya"
+      ],
+      "route": "sakuya",
+      "name": "符印连锁",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0.003,
+      "cleared": 3.449,
+      "rounds": 65.33333333333333
+    },
+    {
+      "partner": "renamon",
+      "path": [
+        "sakuya"
+      ],
+      "route": "sakuya",
+      "name": "符印连锁",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.327,
+      "cleared": 7.686,
+      "rounds": 54.99694189602447
+    },
+    {
+      "partner": "renamon",
+      "path": [
+        "sakuya"
+      ],
+      "route": "sakuya",
+      "name": "符印连锁",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.394,
+      "cleared": 9.132,
+      "rounds": 54.68781725888325
+    },
+    {
+      "partner": "renamon",
+      "path": [
+        "sakuya"
+      ],
+      "route": "sakuya",
+      "name": "符印连锁",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.879,
+      "cleared": 10.392,
+      "rounds": 47.62457337883959
+    },
+    {
+      "partner": "renamon",
+      "path": [
+        "kuzuha"
+      ],
+      "route": "kuzuha",
+      "name": "推迟行动",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 3.309,
+      "rounds": 0
+    },
+    {
+      "partner": "renamon",
+      "path": [
+        "kuzuha"
+      ],
+      "route": "kuzuha",
+      "name": "推迟行动",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.422,
+      "cleared": 7.93,
+      "rounds": 73.84834123222748
+    },
+    {
+      "partner": "renamon",
+      "path": [
+        "kuzuha"
+      ],
+      "route": "kuzuha",
+      "name": "推迟行动",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.486,
+      "cleared": 9.343,
+      "rounds": 70.62962962962963
+    },
+    {
+      "partner": "renamon",
+      "path": [
+        "kuzuha"
+      ],
+      "route": "kuzuha",
+      "name": "推迟行动",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.935,
+      "cleared": 10.526,
+      "rounds": 64.98823529411764
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery",
+        "phantom"
+      ],
+      "route": "phantom",
+      "name": "推迟攒噬能",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 3.134,
+      "rounds": 0
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery",
+        "phantom"
+      ],
+      "route": "phantom",
+      "name": "推迟攒噬能",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.229,
+      "cleared": 7.508,
+      "rounds": 66.79039301310044
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery",
+        "phantom"
+      ],
+      "route": "phantom",
+      "name": "推迟攒噬能",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.46,
+      "cleared": 9.304,
+      "rounds": 64.48478260869565
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery",
+        "phantom"
+      ],
+      "route": "phantom",
+      "name": "推迟攒噬能",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.945,
+      "cleared": 10.566,
+      "rounds": 61.18835978835979
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery",
+        "matador"
+      ],
+      "route": "matador",
+      "name": "噬能与推迟→噬能连击",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 3.185,
+      "rounds": 0
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery",
+        "matador"
+      ],
+      "route": "matador",
+      "name": "噬能与推迟→噬能连击",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.313,
+      "cleared": 7.646,
+      "rounds": 62.70607028753994
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery",
+        "matador"
+      ],
+      "route": "matador",
+      "name": "噬能与推迟→噬能连击",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.529,
+      "cleared": 9.39,
+      "rounds": 60.71077504725898
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery",
+        "matador"
+      ],
+      "route": "matador",
+      "name": "噬能与推迟→噬能连击",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.976,
+      "cleared": 10.604,
+      "rounds": 57.78483606557377
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil",
+        "matador"
+      ],
+      "route": "matador",
+      "name": "噬能与灼烧→噬能连击",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 3.456,
+      "rounds": 0
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil",
+        "matador"
+      ],
+      "route": "matador",
+      "name": "噬能与灼烧→噬能连击",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.309,
+      "cleared": 7.723,
+      "rounds": 55.372168284789645
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil",
+        "matador"
+      ],
+      "route": "matador",
+      "name": "噬能与灼烧→噬能连击",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.447,
+      "cleared": 9.322,
+      "rounds": 54.06711409395973
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil",
+        "matador"
+      ],
+      "route": "matador",
+      "name": "噬能与灼烧→噬能连击",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.946,
+      "cleared": 10.519,
+      "rounds": 50.12262156448203
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil",
+        "vamdemon"
+      ],
+      "route": "vamdemon",
+      "name": "灼烧吸血",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 3.278,
+      "rounds": 0
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil",
+        "vamdemon"
+      ],
+      "route": "vamdemon",
+      "name": "灼烧吸血",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.28,
+      "cleared": 7.031,
+      "rounds": 55.635714285714286
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil",
+        "vamdemon"
+      ],
+      "route": "vamdemon",
+      "name": "灼烧吸血",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.506,
+      "cleared": 9.253,
+      "rounds": 55.23913043478261
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil",
+        "vamdemon"
+      ],
+      "route": "vamdemon",
+      "name": "灼烧吸血",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.942,
+      "cleared": 10.512,
+      "rounds": 50.561571125265395
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "blaster"
+      ],
+      "route": "blaster",
+      "name": "噬能不减",
+      "bot": "casual",
+      "builder": "smart",
+      "winRate": 0,
+      "cleared": 3.92,
+      "rounds": 0
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "blaster"
+      ],
+      "route": "blaster",
+      "name": "噬能不减",
+      "bot": "pair",
+      "builder": "smart",
+      "winRate": 0.261,
+      "cleared": 7.922,
+      "rounds": 50.724137931034484
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "blaster"
+      ],
+      "route": "blaster",
+      "name": "噬能不减",
+      "bot": "lapse",
+      "builder": "smart",
+      "winRate": 0.243,
+      "cleared": 8.754,
+      "rounds": 49.748971193415635
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "blaster"
+      ],
+      "route": "blaster",
+      "name": "噬能不减",
+      "bot": "planner",
+      "builder": "smart",
+      "winRate": 0.827,
+      "cleared": 10.224,
+      "rounds": 47.205562273276904
+    }
+  ],
+  "goals": [
+    {
+      "partner": "guilmon",
+      "path": [],
+      "aim": null,
+      "open": {
+        "duke": 0.7843137254901961,
+        "megidra": 0.8274509803921568
+      }
+    },
+    {
+      "partner": "guilmon",
+      "path": [],
+      "aim": "duke",
+      "open": {
+        "duke": 0.8962655601659751,
+        "megidra": 0.8008298755186722
+      }
+    },
+    {
+      "partner": "guilmon",
+      "path": [],
+      "aim": "megidra",
+      "open": {
+        "duke": 0.7448559670781894,
+        "megidra": 0.9176954732510288
+      }
+    },
+    {
+      "partner": "renamon",
+      "path": [],
+      "aim": null,
+      "open": {
+        "sakuya": 0.8464566929133859,
+        "kuzuha": 0.8070866141732284
+      }
+    },
+    {
+      "partner": "renamon",
+      "path": [],
+      "aim": "sakuya",
+      "open": {
+        "sakuya": 0.8764478764478765,
+        "kuzuha": 0.7799227799227799
+      }
+    },
+    {
+      "partner": "renamon",
+      "path": [],
+      "aim": "kuzuha",
+      "open": {
+        "sakuya": 0.7834645669291339,
+        "kuzuha": 0.9921259842519685
+      }
+    },
+    {
+      "partner": "impmon",
+      "path": [],
+      "aim": null,
+      "open": {
+        "sorcery": 1,
+        "devil": 1,
+        "blaster": 0.19
+      }
+    },
+    {
+      "partner": "impmon",
+      "path": [],
+      "aim": "sorcery",
+      "open": {
+        "sorcery": 1,
+        "devil": 1,
+        "blaster": 0.19
+      }
+    },
+    {
+      "partner": "impmon",
+      "path": [],
+      "aim": "devil",
+      "open": {
+        "sorcery": 1,
+        "devil": 1,
+        "blaster": 0.19
+      }
+    },
+    {
+      "partner": "impmon",
+      "path": [],
+      "aim": "blaster",
+      "open": {
+        "sorcery": 1,
+        "devil": 1,
+        "blaster": 0.25
+      }
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery"
+      ],
+      "aim": null,
+      "open": {
+        "phantom": 0.8468468468468469,
+        "matador": 0.9864864864864865
+      }
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery"
+      ],
+      "aim": "phantom",
+      "open": {
+        "phantom": 0.9267241379310345,
+        "matador": 0.978448275862069
+      }
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "sorcery"
+      ],
+      "aim": "matador",
+      "open": {
+        "phantom": 0.8529411764705882,
+        "matador": 0.9950980392156863
+      }
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil"
+      ],
+      "aim": null,
+      "open": {
+        "matador": 0.7914893617021277,
+        "vamdemon": 0.8765957446808511
+      }
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil"
+      ],
+      "aim": "matador",
+      "open": {
+        "matador": 0.8931623931623932,
+        "vamdemon": 0.8974358974358975
+      }
+    },
+    {
+      "partner": "impmon",
+      "path": [
+        "devil"
+      ],
+      "aim": "vamdemon",
+      "open": {
+        "matador": 0.7950819672131147,
+        "vamdemon": 0.9180327868852459
+      }
+    }
+  ],
+  "loot": [
+    {
+      "id": "club",
+      "from": 1,
+      "rates": [
+        0.32,
+        0.21333333333333335,
+        0.23333333333333334,
+        0.47,
+        0.19,
+        0.2733333333333333,
+        0.26666666666666666,
+        0.2733333333333333,
+        0.26666666666666666
+      ],
+      "lift": 0.10592592592592592,
+      "bossLift": 0.004444444444444445
+    },
+    {
+      "id": "vanish",
+      "from": 1,
+      "rates": [
+        0.52,
+        0.34,
+        0.5033333333333333,
+        0.54,
+        0.3,
+        0.41,
+        0.4066666666666667,
+        0.36666666666666664,
+        0.3
+      ],
+      "lift": 0.23703703703703705,
+      "bossLift": 0.031111111111111145
+    },
+    {
+      "id": "scale",
+      "from": 1,
+      "rates": [
+        0.43666666666666665,
+        0.21666666666666667,
+        0.38,
+        0.49333333333333335,
+        0.21,
+        0.29333333333333333,
+        0.31,
+        0.24333333333333335,
+        0.24
+      ],
+      "lift": 0.14111111111111113,
+      "bossLift": 0.019629629629629636
+    },
+    {
+      "id": "nibble",
+      "from": 2,
+      "rates": [
+        0.3466666666666667,
+        0.16,
+        0.17333333333333334,
+        0.4266666666666667,
+        0.16,
+        0.21,
+        0.18,
+        0.22333333333333333,
+        0.17
+      ],
+      "lift": 0.05518518518518517,
+      "bossLift": -0.002222222222222181
+    },
+    {
+      "id": "bastion",
+      "from": 6,
+      "rates": [
+        0.42,
+        0.21333333333333335,
+        0.36666666666666664,
+        0.44,
+        0.23,
+        0.2833333333333333,
+        0.3233333333333333,
+        0.31,
+        0.21333333333333335
+      ],
+      "lift": 0.13851851851851854,
+      "bossLift": 0.020370370370370372
+    },
+    {
+      "id": "windup",
+      "from": 2,
+      "rates": [
+        0.30666666666666664,
+        0.10666666666666667,
+        0.20333333333333334,
+        0.32,
+        0.16,
+        0.21333333333333335,
+        0.18,
+        0.15333333333333332,
+        0.13
+      ],
+      "lift": 0.024444444444444463,
+      "bossLift": 0.009629629629629655
+    },
+    {
+      "id": "web",
+      "from": 6,
+      "rates": [
+        0.37666666666666665,
+        0.25,
+        0.31333333333333335,
+        0.4633333333333333,
+        0.16666666666666666,
+        0.22,
+        0.25666666666666665,
+        0.23666666666666666,
+        0.17666666666666667
+      ],
+      "lift": 0.1007407407407408,
+      "bossLift": 0.020000000000000018
+    },
+    {
+      "id": "spore",
+      "from": 1,
+      "rates": [
+        0.4266666666666667,
+        0.2866666666666667,
+        0.3433333333333333,
+        0.45,
+        0.2,
+        0.2633333333333333,
+        0.2633333333333333,
+        0.30666666666666664,
+        0.23333333333333334
+      ],
+      "lift": 0.13555555555555554,
+      "bossLift": 0.007407407407407446
+    },
+    {
+      "id": "chime",
+      "from": 7,
+      "rates": [
+        0.43666666666666665,
+        0.31333333333333335,
+        0.37333333333333335,
+        0.4633333333333333,
+        0.21666666666666667,
+        0.33666666666666667,
+        0.38,
+        0.3566666666666667,
+        0.3
+      ],
+      "lift": 0.1803703703703703,
+      "bossLift": 0.047407407407407426
+    },
+    {
+      "id": "glare",
+      "from": 3,
+      "rates": [
+        0.28,
+        0.19333333333333333,
+        0.25666666666666665,
+        0.37,
+        0.11,
+        0.2733333333333333,
+        0.22666666666666666,
+        0.27666666666666667,
+        0.24
+      ],
+      "lift": 0.07481481481481483,
+      "bossLift": 0.003333333333333355
+    },
+    {
+      "id": "deathclaw",
+      "from": 8,
+      "rates": [
+        0.4533333333333333,
+        0.21666666666666667,
+        0.33666666666666667,
+        0.44666666666666666,
+        0.22333333333333333,
+        0.2633333333333333,
+        0.27666666666666667,
+        0.25333333333333335,
+        0.17333333333333334
+      ],
+      "lift": 0.12111111111111117,
+      "bossLift": 0.019629629629629608
+    },
+    {
+      "id": "overlord",
+      "from": 5,
+      "rates": [
+        0.36333333333333334,
+        0.33666666666666667,
+        0.33,
+        0.51,
+        0.25,
+        0.36,
+        0.38,
+        0.3566666666666667,
+        0.27
+      ],
+      "lift": 0.17814814814814817,
+      "bossLift": 0.025555555555555554
+    }
+  ],
+  "cards": [
+    {
+      "id": "gale",
+      "group": "噬能不减",
+      "name": "疾风加农",
+      "taken": 226,
+      "lift": 0.12196932961571105,
+      "error": 0.027911928773763507
+    },
+    {
+      "id": "snatch",
+      "group": "噬能不减",
+      "name": "偷招",
+      "taken": 235,
+      "lift": 0.1132454300269704,
+      "error": 0.02641696151437078
+    },
+    {
+      "id": "deathshot",
+      "group": "噬能不减",
+      "name": "死亡加农",
+      "taken": 132,
+      "lift": 0.08585858585858586,
+      "error": 0.039100457127096616
+    },
+    {
+      "id": "fangs",
+      "group": "噬能不减",
+      "name": "焚牙",
+      "taken": 183,
+      "lift": 0.06446836023860181,
+      "error": 0.03476288152769018
+    },
+    {
+      "id": "ember",
+      "group": "噬能不减",
+      "name": "余烬护甲",
+      "taken": 602,
+      "lift": 0.05025254571482596,
+      "error": 0.017925833119282353
+    },
+    {
+      "id": "devour",
+      "group": "噬能不减",
+      "name": "吞焰",
+      "taken": 102,
+      "lift": 0.0467736185383244,
+      "error": 0.04343201024941371
+    },
+    {
+      "id": "feast",
+      "group": "噬能不减",
+      "name": "噬能饱食",
+      "taken": 965,
+      "lift": 0.04339395349792263,
+      "error": 0.014198848517842144
+    },
+    {
+      "id": "veil",
+      "group": "噬能不减",
+      "name": "魔术屏障",
+      "taken": 1289,
+      "lift": 0.027352508895457595,
+      "error": 0.01286372523277694
+    },
+    {
+      "id": "finale",
+      "group": "噬能不减",
+      "name": "绝望收束",
+      "taken": 524,
+      "lift": 0.02509498864078763,
+      "error": 0.02086480779041781
+    },
+    {
+      "id": "magma",
+      "group": "噬能不减",
+      "name": "炎核重炮",
+      "taken": 519,
+      "lift": 0.003201930694521904,
+      "error": 0.020573192811040315
+    },
+    {
+      "id": "darkclaw",
+      "group": "噬能不减",
+      "name": "暗黑之爪",
+      "taken": 218,
+      "lift": 0.0019850850367508777,
+      "error": 0.030422359246345048
+    },
+    {
+      "id": "trick",
+      "group": "噬能不减",
+      "name": "噬能戏法",
+      "taken": 711,
+      "lift": -0.0031941828898247593,
+      "error": 0.01799908185349266
+    },
+    {
+      "id": "heatwave",
+      "group": "噬能不减",
+      "name": "热浪",
+      "taken": 707,
+      "lift": -0.007596332431052288,
+      "error": 0.017964271387737048
+    },
+    {
+      "id": "banquet",
+      "group": "噬能不减",
+      "name": "暴食掠宴",
+      "taken": 540,
+      "lift": -0.016906983319197044,
+      "error": 0.019641790501373525
+    },
+    {
+      "id": "reap",
+      "group": "噬能不减",
+      "name": "灵魂收割",
+      "taken": 1357,
+      "lift": -0.01721678162124962,
+      "error": 0.013020335095650853
+    },
+    {
+      "id": "overheat",
+      "group": "噬能不减",
+      "name": "过载",
+      "taken": 751,
+      "lift": -0.04443362872491852,
+      "error": 0.01829818270906349
+    },
+    {
+      "id": "hellfire",
+      "group": "噬能不减",
+      "name": "地狱火",
+      "taken": 243,
+      "lift": -0.05032036255664951,
+      "error": 0.030826361329323954
+    },
+    {
+      "id": "detonate",
+      "group": "噬能不减",
+      "name": "引爆",
+      "taken": 204,
+      "lift": -0.0786893704850361,
+      "error": 0.03423829659645925
+    },
+    {
+      "id": "amplify",
+      "group": "噬能不减",
+      "name": "助燃",
+      "taken": 212,
+      "lift": -0.1101239087580963,
+      "error": 0.03441984189567938
+    },
+    {
+      "id": "gale",
+      "group": "噬能与推迟→噬能连击",
+      "name": "疾风加农",
+      "taken": 298,
+      "lift": 0.0602461613639661,
+      "error": 0.017997044981937195
+    },
+    {
+      "id": "snatch",
+      "group": "噬能与推迟→噬能连击",
+      "name": "偷招",
+      "taken": 352,
+      "lift": 0.02710938178345057,
+      "error": 0.01333614124877966
+    },
+    {
+      "id": "finale",
+      "group": "噬能与推迟→噬能连击",
+      "name": "绝望收束",
+      "taken": 730,
+      "lift": 0.025478189508238103,
+      "error": 0.01096393769956651
+    },
+    {
+      "id": "banquet",
+      "group": "噬能与推迟→噬能连击",
+      "name": "暴食掠宴",
+      "taken": 725,
+      "lift": 0.02160813161212083,
+      "error": 0.009783453816647225
+    },
+    {
+      "id": "feast",
+      "group": "噬能与推迟→噬能连击",
+      "name": "噬能饱食",
+      "taken": 1199,
+      "lift": 0.019388299904336104,
+      "error": 0.008620366843968719
+    },
+    {
+      "id": "veil",
+      "group": "噬能与推迟→噬能连击",
+      "name": "魔术屏障",
+      "taken": 1466,
+      "lift": 0.019165694521128374,
+      "error": 0.00837579984727921
+    },
+    {
+      "id": "deathshot",
+      "group": "噬能与推迟→噬能连击",
+      "name": "死亡加农",
+      "taken": 271,
+      "lift": 0.013761607396293729,
+      "error": 0.01725461787546301
+    },
+    {
+      "id": "snare",
+      "group": "噬能与推迟→噬能连击",
+      "name": "绊符",
+      "taken": 527,
+      "lift": 0.008813904243324178,
+      "error": 0.014297002435519051
+    },
+    {
+      "id": "reap",
+      "group": "噬能与推迟→噬能连击",
+      "name": "灵魂收割",
+      "taken": 1502,
+      "lift": -0.0024651486337825546,
+      "error": 0.00858401066552657
+    },
+    {
+      "id": "trick",
+      "group": "噬能与推迟→噬能连击",
+      "name": "噬能戏法",
+      "taken": 812,
+      "lift": -0.006430111510551173,
+      "error": 0.011134081613663334
+    },
+    {
+      "id": "darkclaw",
+      "group": "噬能与推迟→噬能连击",
+      "name": "暗黑之爪",
+      "taken": 198,
+      "lift": -0.030108780108780042,
+      "error": 0.02143090051274425
+    },
+    {
+      "id": "mirage",
+      "group": "噬能与推迟→噬能连击",
+      "name": "错位",
+      "taken": 565,
+      "lift": -0.053526551496292485,
+      "error": 0.016320968239631025
+    },
+    {
+      "id": "devour",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "吞焰",
+      "taken": 106,
+      "lift": 0.040298833024321135,
+      "error": 0.0234627145744887
+    },
+    {
+      "id": "feast",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "噬能饱食",
+      "taken": 1191,
+      "lift": 0.032399044668484756,
+      "error": 0.009600143851134122
+    },
+    {
+      "id": "snatch",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "偷招",
+      "taken": 270,
+      "lift": 0.025916192144838646,
+      "error": 0.01710750321191868
+    },
+    {
+      "id": "magma",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "炎核重炮",
+      "taken": 101,
+      "lift": 0.022830901511203705,
+      "error": 0.02831088018131059
+    },
+    {
+      "id": "gale",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "疾风加农",
+      "taken": 257,
+      "lift": 0.014948428981691464,
+      "error": 0.019850973570160437
+    },
+    {
+      "id": "ember",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "余烬护甲",
+      "taken": 106,
+      "lift": 0.013810172896190576,
+      "error": 0.029346519677603898
+    },
+    {
+      "id": "trick",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "噬能戏法",
+      "taken": 803,
+      "lift": 0.012755610392150785,
+      "error": 0.011552613089658359
+    },
+    {
+      "id": "finale",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "绝望收束",
+      "taken": 740,
+      "lift": 0.011206405468700553,
+      "error": 0.012572507075346953
+    },
+    {
+      "id": "fangs",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "焚牙",
+      "taken": 38,
+      "lift": 0.011004784688995128,
+      "error": 0.04305627246925537
+    },
+    {
+      "id": "darkclaw",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "暗黑之爪",
+      "taken": 194,
+      "lift": 0.009472865201322733,
+      "error": 0.02274389521889213
+    },
+    {
+      "id": "veil",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "魔术屏障",
+      "taken": 1475,
+      "lift": 0.005194878179185625,
+      "error": 0.00926630153537802
+    },
+    {
+      "id": "banquet",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "暴食掠宴",
+      "taken": 758,
+      "lift": 0.0037048070284940726,
+      "error": 0.011324649234165506
+    },
+    {
+      "id": "reap",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "灵魂收割",
+      "taken": 1494,
+      "lift": 0.000543284760539664,
+      "error": 0.009174419376996588
+    },
+    {
+      "id": "deathshot",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "死亡加农",
+      "taken": 197,
+      "lift": -0.015514016969607636,
+      "error": 0.022794908250212482
+    },
+    {
+      "id": "heatwave",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "热浪",
+      "taken": 738,
+      "lift": -0.019375107100017108,
+      "error": 0.013718979712834598
+    },
+    {
+      "id": "detonate",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "引爆",
+      "taken": 222,
+      "lift": -0.02607665468937148,
+      "error": 0.024194066722120933
+    },
+    {
+      "id": "hellfire",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "地狱火",
+      "taken": 228,
+      "lift": -0.03262639721667038,
+      "error": 0.02383692003211385
+    },
+    {
+      "id": "amplify",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "助燃",
+      "taken": 213,
+      "lift": -0.03802014365394646,
+      "error": 0.02475451768315486
+    },
+    {
+      "id": "overheat",
+      "group": "噬能与灼烧→噬能连击",
+      "name": "过载",
+      "taken": 770,
+      "lift": -0.046009267114794805,
+      "error": 0.014106125871616094
+    },
+    {
+      "id": "mist",
+      "group": "推迟攒噬能",
+      "name": "迷雾",
+      "taken": 275,
+      "lift": 0.06511363636363643,
+      "error": 0.016519923293414656
+    },
+    {
+      "id": "pipefox",
+      "group": "推迟攒噬能",
+      "name": "管狐",
+      "taken": 210,
+      "lift": 0.04470504619758342,
+      "error": 0.02609105090464795
+    },
+    {
+      "id": "snatch",
+      "group": "推迟攒噬能",
+      "name": "偷招",
+      "taken": 301,
+      "lift": 0.03743690460894633,
+      "error": 0.01684605776101889
+    },
+    {
+      "id": "bind",
+      "group": "推迟攒噬能",
+      "name": "缚咒",
+      "taken": 241,
+      "lift": 0.029168504939602324,
+      "error": 0.01932641238500773
+    },
+    {
+      "id": "finale",
+      "group": "推迟攒噬能",
+      "name": "绝望收束",
+      "taken": 790,
+      "lift": 0.02630836090175226,
+      "error": 0.011980910825280279
+    },
+    {
+      "id": "gale",
+      "group": "推迟攒噬能",
+      "name": "疾风加农",
+      "taken": 254,
+      "lift": 0.02302584239633232,
+      "error": 0.021345998149822378
+    },
+    {
+      "id": "snare",
+      "group": "推迟攒噬能",
+      "name": "绊符",
+      "taken": 780,
+      "lift": 0.013715913715913741,
+      "error": 0.012572501714293999
+    },
+    {
+      "id": "reap",
+      "group": "推迟攒噬能",
+      "name": "灵魂收割",
+      "taken": 1585,
+      "lift": 0.007408206066381706,
+      "error": 0.009099242257709389
+    },
+    {
+      "id": "mirage",
+      "group": "推迟攒噬能",
+      "name": "错位",
+      "taken": 818,
+      "lift": 0.004967032234685531,
+      "error": 0.01276902783644409
+    },
+    {
+      "id": "feast",
+      "group": "推迟攒噬能",
+      "name": "噬能饱食",
+      "taken": 1343,
+      "lift": 0.00001740080869783167,
+      "error": 0.009357079257235307
+    },
+    {
+      "id": "veil",
+      "group": "推迟攒噬能",
+      "name": "魔术屏障",
+      "taken": 1490,
+      "lift": -0.0010074521830599759,
+      "error": 0.009312447782840247
+    },
+    {
+      "id": "trick",
+      "group": "推迟攒噬能",
+      "name": "噬能戏法",
+      "taken": 1283,
+      "lift": -0.01342987684872643,
+      "error": 0.009569575453416765
+    },
+    {
+      "id": "ambush",
+      "group": "推迟攒噬能",
+      "name": "伏击",
+      "taken": 276,
+      "lift": -0.10238560495033389,
+      "error": 0.02530180870353401
+    },
+    {
+      "id": "mist",
+      "group": "推迟行动",
+      "name": "迷雾",
+      "taken": 919,
+      "lift": 0.075005557700633,
+      "error": 0.012804661472922623
+    },
+    {
+      "id": "slumber",
+      "group": "推迟行动",
+      "name": "沉睡咒",
+      "taken": 933,
+      "lift": 0.07072032959329966,
+      "error": 0.012455272669343728
+    },
+    {
+      "id": "barrier",
+      "group": "推迟行动",
+      "name": "胎藏界",
+      "taken": 762,
+      "lift": 0.06363028150892902,
+      "error": 0.01370632224098391
+    },
+    {
+      "id": "foxfire",
+      "group": "推迟行动",
+      "name": "狐火",
+      "taken": 356,
+      "lift": 0.03214521309383478,
+      "error": 0.022491268947831915
+    },
+    {
+      "id": "ambush",
+      "group": "推迟行动",
+      "name": "伏击",
+      "taken": 718,
+      "lift": 0.012361423409515515,
+      "error": 0.01625757204684399
+    },
+    {
+      "id": "mirage",
+      "group": "推迟行动",
+      "name": "错位",
+      "taken": 1202,
+      "lift": 0.008708690607856173,
+      "error": 0.012821672427268645
+    },
+    {
+      "id": "bind",
+      "group": "推迟行动",
+      "name": "缚咒",
+      "taken": 633,
+      "lift": 0.007146195029113511,
+      "error": 0.01701782605263436
+    },
+    {
+      "id": "izuna",
+      "group": "推迟行动",
+      "name": "饭纲",
+      "taken": 242,
+      "lift": 0.006237726695159984,
+      "error": 0.028438151848996545
+    },
+    {
+      "id": "snare",
+      "group": "推迟行动",
+      "name": "绊符",
+      "taken": 1180,
+      "lift": -0.005240681895201105,
+      "error": 0.012884345888357102
+    },
+    {
+      "id": "heatwave",
+      "group": "推迟行动",
+      "name": "热浪",
+      "taken": 323,
+      "lift": -0.006813479893668872,
+      "error": 0.025253147801595894
+    },
+    {
+      "id": "purify",
+      "group": "推迟行动",
+      "name": "净化之印",
+      "taken": 345,
+      "lift": -0.015713625363678374,
+      "error": 0.023878665716028567
+    },
+    {
+      "id": "pipefox",
+      "group": "推迟行动",
+      "name": "管狐",
+      "taken": 280,
+      "lift": -0.017484766418415676,
+      "error": 0.026770206916907895
+    },
+    {
+      "id": "drain",
+      "group": "推迟行动",
+      "name": "摄魂",
+      "taken": 474,
+      "lift": -0.041719806930936354,
+      "error": 0.020085124284688078
+    },
+    {
+      "id": "overheat",
+      "group": "推迟行动",
+      "name": "过载",
+      "taken": 358,
+      "lift": -0.04797541019663043,
+      "error": 0.02596226201397401
+    },
+    {
+      "id": "devour",
+      "group": "灼烧吸血",
+      "name": "吞焰",
+      "taken": 590,
+      "lift": 0.058606533341153066,
+      "error": 0.013430691005415713
+    },
+    {
+      "id": "hellfire",
+      "group": "灼烧吸血",
+      "name": "地狱火",
+      "taken": 727,
+      "lift": 0.04069574988031821,
+      "error": 0.014729228478788449
+    },
+    {
+      "id": "amplify",
+      "group": "灼烧吸血",
+      "name": "助燃",
+      "taken": 757,
+      "lift": 0.03302509907529727,
+      "error": 0.014449830392758382
+    },
+    {
+      "id": "ember",
+      "group": "灼烧吸血",
+      "name": "余烬护甲",
+      "taken": 784,
+      "lift": 0.0327467048861767,
+      "error": 0.012660526955753952
+    },
+    {
+      "id": "magma",
+      "group": "灼烧吸血",
+      "name": "炎核重炮",
+      "taken": 762,
+      "lift": 0.023753051008729043,
+      "error": 0.014150858694552118
+    },
+    {
+      "id": "detonate",
+      "group": "灼烧吸血",
+      "name": "引爆",
+      "taken": 1015,
+      "lift": 0.009678121352404645,
+      "error": 0.012656677847566649
+    },
+    {
+      "id": "overheat",
+      "group": "灼烧吸血",
+      "name": "过载",
+      "taken": 1407,
+      "lift": 0.002047736971771519,
+      "error": 0.011247145191183968
+    },
+    {
+      "id": "heatwave",
+      "group": "灼烧吸血",
+      "name": "热浪",
+      "taken": 1306,
+      "lift": -0.012298499326695023,
+      "error": 0.011759552107416563
+    },
+    {
+      "id": "reap",
+      "group": "灼烧吸血",
+      "name": "灵魂收割",
+      "taken": 548,
+      "lift": -0.014319280473008122,
+      "error": 0.019391327547165313
+    },
+    {
+      "id": "fangs",
+      "group": "灼烧吸血",
+      "name": "焚牙",
+      "taken": 336,
+      "lift": -0.016945996275605224,
+      "error": 0.023571154652550205
+    },
+    {
+      "id": "veil",
+      "group": "灼烧吸血",
+      "name": "魔术屏障",
+      "taken": 496,
+      "lift": -0.03843915884034299,
+      "error": 0.020352491532593206
+    },
+    {
+      "id": "ember",
+      "group": "灼烧引爆",
+      "name": "余烬护甲",
+      "taken": 651,
+      "lift": 0.04519179440250132,
+      "error": 0.014442694958211114
+    },
+    {
+      "id": "overheat",
+      "group": "灼烧引爆",
+      "name": "过载",
+      "taken": 1166,
+      "lift": 0.015074661058765426,
+      "error": 0.013525739152521485
+    },
+    {
+      "id": "magma",
+      "group": "灼烧引爆",
+      "name": "炎核重炮",
+      "taken": 953,
+      "lift": 0.009453199520509381,
+      "error": 0.014476302484785576
+    },
+    {
+      "id": "riposte",
+      "group": "灼烧引爆",
+      "name": "盾反",
+      "taken": 492,
+      "lift": 0.006047602520009576,
+      "error": 0.0216159359067755
+    },
+    {
+      "id": "hellfire",
+      "group": "灼烧引爆",
+      "name": "地狱火",
+      "taken": 614,
+      "lift": 0.0048060377043652736,
+      "error": 0.018185889642969057
+    },
+    {
+      "id": "fangs",
+      "group": "灼烧引爆",
+      "name": "焚牙",
+      "taken": 256,
+      "lift": 0.003412356321839116,
+      "error": 0.027635045088314002
+    },
+    {
+      "id": "heatwave",
+      "group": "灼烧引爆",
+      "name": "热浪",
+      "taken": 1108,
+      "lift": 0.00005528414440003626,
+      "error": 0.013865442539503045
+    },
+    {
+      "id": "detonate",
+      "group": "灼烧引爆",
+      "name": "引爆",
+      "taken": 612,
+      "lift": -0.005893252451450226,
+      "error": 0.01811394415643464
+    },
+    {
+      "id": "amplify",
+      "group": "灼烧引爆",
+      "name": "助燃",
+      "taken": 829,
+      "lift": -0.01208676508838391,
+      "error": 0.0158278958264731
+    },
+    {
+      "id": "doomsday",
+      "group": "灼烧引爆",
+      "name": "末日",
+      "taken": 319,
+      "lift": -0.012208270026579982,
+      "error": 0.022083661999534095
+    },
+    {
+      "id": "devour",
+      "group": "灼烧引爆",
+      "name": "吞焰",
+      "taken": 386,
+      "lift": -0.013527375584374779,
+      "error": 0.020117933611430588
+    },
+    {
+      "id": "provoke",
+      "group": "灼烧引爆",
+      "name": "挑衅",
+      "taken": 572,
+      "lift": -0.023966816593544715,
+      "error": 0.021097819313084364
+    },
+    {
+      "id": "devour",
+      "group": "符印连锁",
+      "name": "吞焰",
+      "taken": 81,
+      "lift": 0.10559603319166155,
+      "error": 0.05600448056589935
+    },
+    {
+      "id": "diamond",
+      "group": "符印连锁",
+      "name": "金刚界",
+      "taken": 546,
+      "lift": 0.08674913089174541,
+      "error": 0.021362712686350073
+    },
+    {
+      "id": "spear",
+      "group": "符印连锁",
+      "name": "破魔矢",
+      "taken": 231,
+      "lift": 0.07590140815424451,
+      "error": 0.030117325966638745
+    },
+    {
+      "id": "ember",
+      "group": "符印连锁",
+      "name": "余烬护甲",
+      "taken": 509,
+      "lift": 0.07173730002806622,
+      "error": 0.023614456102538785
+    },
+    {
+      "id": "release",
+      "group": "符印连锁",
+      "name": "解印",
+      "taken": 649,
+      "lift": 0.06440577966185035,
+      "error": 0.02093411164884462
+    },
+    {
+      "id": "kagura",
+      "group": "符印连锁",
+      "name": "神乐铃",
+      "taken": 188,
+      "lift": 0.054552201880257334,
+      "error": 0.041901809174172085
+    },
+    {
+      "id": "array",
+      "group": "符印连锁",
+      "name": "符阵",
+      "taken": 867,
+      "lift": 0.05244531196088287,
+      "error": 0.018034248510847613
+    },
+    {
+      "id": "fangs",
+      "group": "符印连锁",
+      "name": "焚牙",
+      "taken": 153,
+      "lift": 0.05170844709191691,
+      "error": 0.04617816730669435
+    },
+    {
+      "id": "paper",
+      "group": "符印连锁",
+      "name": "纸人",
+      "taken": 899,
+      "lift": 0.05027605078817676,
+      "error": 0.017482352419735316
+    },
+    {
+      "id": "twinseal",
+      "group": "符印连锁",
+      "name": "双符",
+      "taken": 586,
+      "lift": 0.047185488701075196,
+      "error": 0.02211826568838933
+    },
+    {
+      "id": "foxfire",
+      "group": "符印连锁",
+      "name": "狐火",
+      "taken": 1045,
+      "lift": 0.03676042301176563,
+      "error": 0.01684185510309178
+    },
+    {
+      "id": "purify",
+      "group": "符印连锁",
+      "name": "净化之印",
+      "taken": 1028,
+      "lift": 0.02527051389299051,
+      "error": 0.01675760138158117
+    },
+    {
+      "id": "snare",
+      "group": "符印连锁",
+      "name": "绊符",
+      "taken": 358,
+      "lift": 0.021113038385294658,
+      "error": 0.029330912132065214
+    },
+    {
+      "id": "yinyang",
+      "group": "符印连锁",
+      "name": "阴阳术",
+      "taken": 393,
+      "lift": -0.04195655660602271,
+      "error": 0.027548300243430402
+    },
+    {
+      "id": "overheat",
+      "group": "符印连锁",
+      "name": "过载",
+      "taken": 558,
+      "lift": -0.05760431605545302,
+      "error": 0.02370792088245655
+    },
+    {
+      "id": "hellfire",
+      "group": "符印连锁",
+      "name": "地狱火",
+      "taken": 215,
+      "lift": -0.06393503137689183,
+      "error": 0.03796442856859585
+    },
+    {
+      "id": "mirage",
+      "group": "符印连锁",
+      "name": "错位",
+      "taken": 350,
+      "lift": -0.06862385321100917,
+      "error": 0.03008475718556517
+    },
+    {
+      "id": "heatwave",
+      "group": "符印连锁",
+      "name": "热浪",
+      "taken": 538,
+      "lift": -0.09376772807058531,
+      "error": 0.0243006450250742
+    },
+    {
+      "id": "amplify",
+      "group": "符印连锁",
+      "name": "助燃",
+      "taken": 174,
+      "lift": -0.10449882585588932,
+      "error": 0.042369482438799365
+    },
+    {
+      "id": "detonate",
+      "group": "符印连锁",
+      "name": "引爆",
+      "taken": 169,
+      "lift": -0.14003944773175536,
+      "error": 0.0434090272937386
+    },
+    {
+      "id": "wall",
+      "group": "通用",
+      "name": "铁壁",
+      "taken": 3513,
+      "lift": 0.05623626956864358,
+      "error": 0.006058056049360587
+    },
+    {
+      "id": "mend",
+      "group": "通用",
+      "name": "修复",
+      "taken": 3624,
+      "lift": 0.0041671026863797644,
+      "error": 0.00675310797345821
+    },
+    {
+      "id": "cannon",
+      "group": "通用",
+      "name": "全力一击",
+      "taken": 3493,
+      "lift": -0.0017050008296037866,
+      "error": 0.00693143279994484
+    },
+    {
+      "id": "flurry",
+      "group": "通用",
+      "name": "连击",
+      "taken": 3758,
+      "lift": -0.011848590350492572,
+      "error": 0.006806616361924403
+    },
+    {
+      "id": "ram",
+      "group": "通用",
+      "name": "破势",
+      "taken": 3759,
+      "lift": -0.013098787806697487,
+      "error": 0.006957204191761987
+    },
+    {
+      "id": "brace",
+      "group": "通用",
+      "name": "攻守一体",
+      "taken": 3621,
+      "lift": -0.022889684648993658,
+      "error": 0.00714174465585389
+    },
+    {
+      "id": "sweep",
+      "group": "通用",
+      "name": "横扫",
+      "taken": 3578,
+      "lift": -0.04624406259577496,
+      "error": 0.007437730132524898
+    },
+    {
+      "id": "roar",
+      "group": "通用",
+      "name": "咆哮",
+      "taken": 3485,
+      "lift": -0.04728588939080469,
+      "error": 0.007517518508088257
+    },
+    {
+      "id": "step",
+      "group": "通用",
+      "name": "疾步",
+      "taken": 3479,
+      "lift": -0.05607927250614708,
+      "error": 0.00761030273501695
+    },
+    {
+      "id": "rush",
+      "group": "通用",
+      "name": "提速",
+      "taken": 3530,
+      "lift": -0.06543419947072526,
+      "error": 0.007630344936573004
+    },
+    {
+      "id": "royal",
+      "group": "防守反击",
+      "name": "皇家枪击",
+      "taken": 557,
+      "lift": 0.03717553224976611,
+      "error": 0.009343857954590917
+    },
+    {
+      "id": "verdict",
+      "group": "防守反击",
+      "name": "审判",
+      "taken": 668,
+      "lift": 0.016319947663481105,
+      "error": 0.012432737822903554
+    },
+    {
+      "id": "bash",
+      "group": "防守反击",
+      "name": "盾击",
+      "taken": 315,
+      "lift": 0.013295142618450884,
+      "error": 0.019704276260962526
+    },
+    {
+      "id": "bulwark",
+      "group": "防守反击",
+      "name": "不动之盾",
+      "taken": 189,
+      "lift": 0.01251656461894124,
+      "error": 0.01758532344612878
+    },
+    {
+      "id": "provoke",
+      "group": "防守反击",
+      "name": "挑衅",
+      "taken": 1373,
+      "lift": 0.011533782887846455,
+      "error": 0.009163680191606632
+    },
+    {
+      "id": "aegis",
+      "group": "防守反击",
+      "name": "圣盾",
+      "taken": 663,
+      "lift": 0.004022369093003575,
+      "error": 0.012798205382242129
+    },
+    {
+      "id": "holylight",
+      "group": "防守反击",
+      "name": "神圣光束",
+      "taken": 1168,
+      "lift": -0.0035607881574136746,
+      "error": 0.009402776336498424
+    },
+    {
+      "id": "riposte",
+      "group": "防守反击",
+      "name": "盾反",
+      "taken": 1277,
+      "lift": -0.007607172053496258,
+      "error": 0.009830581874701273
+    },
+    {
+      "id": "stance",
+      "group": "防守反击",
+      "name": "架势",
+      "taken": 954,
+      "lift": -0.00764264659852687,
+      "error": 0.010968419303600405
+    },
+    {
+      "id": "lance",
+      "group": "防守反击",
+      "name": "圣枪",
+      "taken": 535,
+      "lift": -0.013135321981820547,
+      "error": 0.014505318111926919
+    },
+    {
+      "id": "overheat",
+      "group": "防守反击",
+      "name": "过载",
+      "taken": 508,
+      "lift": -0.01756423338765445,
+      "error": 0.016349672159145862
+    },
+    {
+      "id": "heatwave",
+      "group": "防守反击",
+      "name": "热浪",
+      "taken": 493,
+      "lift": -0.02668382656795676,
+      "error": 0.017289073778564316
+    }
+  ],
+  "grow": [
+    {
+      "route": "防守反击",
+      "id": "bash",
+      "base": "ram",
+      "before": 0.48,
+      "after": 0.7066666666666667
+    },
+    {
+      "route": "防守反击",
+      "id": "holylight",
+      "base": "fireball",
+      "before": 0.27,
+      "after": 0.37666666666666665
+    },
+    {
+      "route": "防守反击",
+      "id": "bulwark",
+      "base": "wall",
+      "before": 0.27666666666666667,
+      "after": 0.65
+    },
+    {
+      "route": "防守反击",
+      "id": "royal",
+      "base": "rock",
+      "before": 0.31666666666666665,
+      "after": 0.55
+    },
+    {
+      "route": "灼烧引爆",
+      "id": "magma",
+      "base": "fireball",
+      "before": 0.1,
+      "after": 0.20333333333333334
+    },
+    {
+      "route": "灼烧引爆",
+      "id": "fangs",
+      "base": "flurry",
+      "before": 0.26666666666666666,
+      "after": 0.3333333333333333
+    },
+    {
+      "route": "灼烧引爆",
+      "id": "ember",
+      "base": "guard",
+      "before": 0.18333333333333332,
+      "after": 0.28
+    },
+    {
+      "route": "灼烧引爆",
+      "id": "doomsday",
+      "base": "rock",
+      "before": 0.20333333333333334,
+      "after": 0.12666666666666668
+    },
+    {
+      "route": "符印连锁",
+      "id": "kagura",
+      "base": "roar",
+      "before": 0.31666666666666665,
+      "after": 0.5433333333333333
+    },
+    {
+      "route": "符印连锁",
+      "id": "paper",
+      "base": "shade",
+      "before": 0.6066666666666667,
+      "after": 0.75
+    },
+    {
+      "route": "符印连锁",
+      "id": "diamond",
+      "base": "block",
+      "before": 0.3433333333333333,
+      "after": 0.5833333333333334
+    },
+    {
+      "route": "符印连锁",
+      "id": "spear",
+      "base": "charm",
+      "before": 0.4033333333333333,
+      "after": 0.5233333333333333
+    },
+    {
+      "route": "推迟行动",
+      "id": "pipefox",
+      "base": "brace",
+      "before": 0.21333333333333335,
+      "after": 0.28
+    },
+    {
+      "route": "推迟行动",
+      "id": "slumber",
+      "base": "shade",
+      "before": 0.5,
+      "after": 0.5833333333333334
+    },
+    {
+      "route": "推迟行动",
+      "id": "izuna",
+      "base": "charm",
+      "before": 0.17333333333333334,
+      "after": 0.27666666666666667
+    },
+    {
+      "route": "推迟行动",
+      "id": "barrier",
+      "base": "block",
+      "before": 0.08666666666666667,
+      "after": 0.5766666666666667
+    },
+    {
+      "route": "推迟攒噬能",
+      "id": "gale",
+      "base": "sweep",
+      "before": 0.44333333333333336,
+      "after": 0.5433333333333333
+    },
+    {
+      "route": "推迟攒噬能",
+      "id": "snatch",
+      "base": "ram",
+      "before": 0.48333333333333334,
+      "after": 0.5466666666666666
+    },
+    {
+      "route": "噬能与推迟→噬能连击",
+      "id": "gale",
+      "base": "sweep",
+      "before": 0.49,
+      "after": 0.7566666666666667
+    },
+    {
+      "route": "噬能与推迟→噬能连击",
+      "id": "snatch",
+      "base": "ram",
+      "before": 0.6366666666666667,
+      "after": 0.6333333333333333
+    },
+    {
+      "route": "噬能与推迟→噬能连击",
+      "id": "deathshot",
+      "base": "cannon",
+      "before": 0.6133333333333333,
+      "after": 0.66
+    },
+    {
+      "route": "噬能与推迟→噬能连击",
+      "id": "darkclaw",
+      "base": "claw",
+      "before": 0.4666666666666667,
+      "after": 0.5866666666666667
+    },
+    {
+      "route": "噬能与灼烧→噬能连击",
+      "id": "gale",
+      "base": "sweep",
+      "before": 0.49333333333333335,
+      "after": 0.75
+    },
+    {
+      "route": "噬能与灼烧→噬能连击",
+      "id": "snatch",
+      "base": "ram",
+      "before": 0.6266666666666667,
+      "after": 0.6366666666666667
+    },
+    {
+      "route": "噬能与灼烧→噬能连击",
+      "id": "deathshot",
+      "base": "cannon",
+      "before": 0.6233333333333333,
+      "after": 0.6933333333333334
+    },
+    {
+      "route": "噬能与灼烧→噬能连击",
+      "id": "darkclaw",
+      "base": "claw",
+      "before": 0.49,
+      "after": 0.6033333333333334
+    },
+    {
+      "route": "灼烧吸血",
+      "id": "magma",
+      "base": "fireball",
+      "before": 0.6966666666666667,
+      "after": 0.7366666666666667
+    },
+    {
+      "route": "灼烧吸血",
+      "id": "fangs",
+      "base": "flurry",
+      "before": 0.76,
+      "after": 0.81
+    },
+    {
+      "route": "灼烧吸血",
+      "id": "ember",
+      "base": "guard",
+      "before": 0.6466666666666666,
+      "after": 0.91
+    },
+    {
+      "route": "灼烧吸血",
+      "id": "doomsday",
+      "base": "rock",
+      "before": 0.8333333333333334,
+      "after": 0.8466666666666667
+    },
+    {
+      "route": "噬能不减",
+      "id": "gale",
+      "base": "sweep",
+      "before": 0.27,
+      "after": 0.47
+    },
+    {
+      "route": "噬能不减",
+      "id": "snatch",
+      "base": "ram",
+      "before": 0.39666666666666667,
+      "after": 0.5066666666666667
+    },
+    {
+      "route": "噬能不减",
+      "id": "deathshot",
+      "base": "cannon",
+      "before": 0.21666666666666667,
+      "after": 0.39
+    },
+    {
+      "route": "噬能不减",
+      "id": "darkclaw",
+      "base": "claw",
+      "before": 0.23,
+      "after": 0.31666666666666665
+    }
+  ]
+}

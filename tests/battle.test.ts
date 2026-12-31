@@ -272,12 +272,12 @@ describe('灭世魔龙兽：灼烧引爆', () => {
     expect(evolved.enemies[0]).toMatchObject({ hp: 70, burn: 5 });
   });
 
-  it('余烬护甲按场上全部灼烧加护盾，每 2 层加 1，不足 2 层不算', () => {
+  it('余烬护甲按场上全部灼烧加护盾，每 3 层加 1，不足 3 层不算', () => {
     const b = setup([foe([]), foe([])], ['ember']);
     b.enemies[0].burn = 4;
-    b.enemies[1].burn = 3;
+    b.enemies[1].burn = 4;
     play(b, 0);
-    expect(b.block).toBe(6 + 3);
+    expect(b.block).toBe(6 + 2);
   });
 });
 
@@ -539,7 +539,7 @@ describe('噬能', () => {
   it('不多打一段的消耗牌：加伤害或回血', () => {
     const b = imp(['deathshot', 'feast'], 4, { hp: 50 });
     play(b, 0);
-    expect(b.enemies[0].hp).toBe(100 - 24 - 4 * 6);
+    expect(b.enemies[0].hp).toBe(100 - 24 - 4 * 7);
     b.charge = 6;
     play(b, 1);
     expect(b).toMatchObject({ hp: 56, charge: 0 });

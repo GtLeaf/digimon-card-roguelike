@@ -67,7 +67,8 @@ export const common: CardDef[] = [
     time: 0,
     kind: 'skill',
     haste: 1,
-    evo: { haste: 2 },
+    shield: 4,
+    evo: { haste: 2, shield: 6 },
   },
   {
     id: 'ram',

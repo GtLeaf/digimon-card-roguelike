@@ -106,8 +106,8 @@ export const charge: CardDef[] = [
     damage: 24,
     impact: 3,
     spend: 6,
-    spendDamage: 6,
-    evo: { time: 2, damage: 30, spendDamage: 7 },
+    spendDamage: 7,
+    evo: { time: 2, damage: 30, spendDamage: 8 },
   },
   {
     id: 'darkclaw',

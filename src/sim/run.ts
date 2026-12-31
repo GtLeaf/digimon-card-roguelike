@@ -38,13 +38,13 @@ export interface Builder {
  */
 // prettier-ignore
 export const CARD_VALUES: Record<string, number> = {
-  wall: 1, flurry: 1, brace: 0, mend: 0, ram: 0, cannon: -1, sweep: -2, step: -4, roar: -5, rush: -6,
+  wall: 1, flurry: 1, brace: 0, mend: 0, ram: 0, cannon: -1, sweep: -2, step: -4, roar: -5, rush: -3,
   royal: 5, bulwark: 5, holylight: 1, aegis: 1, verdict: 1, lance: 0, bash: -2, riposte: -3, provoke: -3, stance: -3,
-  ember: 12, magma: 8, doomsday: 5, devour: 2, heatwave: 2, fangs: 1, hellfire: 1, detonate: 1, amplify: 0, overheat: -1,
+  ember: 7, magma: 7, doomsday: 5, devour: 2, heatwave: 2, fangs: 1, hellfire: 1, detonate: 1, amplify: 0, overheat: 1,
   spear: 6, paper: 6, diamond: 4, twinseal: 4, foxfire: 3, purify: 3, array: 3, kagura: 2, release: 0, yinyang: -1,
   barrier: 7, slumber: 4, izuna: 3, bind: 2, snare: 0, mist: -1, mirage: -1, pipefox: -1, ambush: -2, drain: -2,
-  trick: 4, finale: 4, gale: 4, snatch: 4, darkclaw: 3, deathshot: 2, feast: 2, banquet: 1, veil: 0, reap: -1,
-  'sakuya:ember': 4, 'sakuya:fangs': 2, 'sakuya:devour': 1, 'sakuya:amplify': 0, 'sakuya:hellfire': -2, 'sakuya:detonate': -3, 'sakuya:heatwave': -5, 'sakuya:overheat': -11,
+  trick: 4, finale: 4, gale: 4, snatch: 4, darkclaw: 3, deathshot: 3, feast: 2, banquet: 1, veil: 0, reap: -1,
+  'sakuya:ember': 2, 'sakuya:fangs': 2, 'sakuya:devour': 1, 'sakuya:amplify': 0, 'sakuya:hellfire': -2, 'sakuya:detonate': -3, 'sakuya:heatwave': -5, 'sakuya:overheat': -6, 'matador:overheat': -5, 'matador:ember': 0,
 };
 
 /**
@@ -53,7 +53,7 @@ export const CARD_VALUES: Record<string, number> = {
  */
 // prettier-ignore
 export const LOOT_VALUES: Record<string, [run: number, boss: number]> = {
-  club: [12, 3], vanish: [18, 5], scale: [14, 3], nibble: [11, 2], bastion: [12, 4], windup: [9, 1], web: [13, 3], deathclaw: [5, 5], overlord: [3, 3],
+  club: [12, 3], vanish: [18, 5], scale: [14, 3], nibble: [11, 2], bastion: [12, 4], windup: [9, 1], web: [13, 3], deathclaw: [5, 5], overlord: [5, 5],
 };
 
 /** 每局对每张牌的个人偏好（±10），让脚本不会永远拿同一套牌。 */

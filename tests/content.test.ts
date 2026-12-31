@@ -367,8 +367,8 @@ describe('卡面文字', () => {
     expect(effectText(CARDS.fireball)).toBe('9 伤害，3 灼烧');
     expect(evolvedText('fireball')).toBe('全体 12 伤害，5 灼烧');
     expect(evolvedText('cannon')).toBe('耗时 2，34 伤害');
-    expect(evolvedText('overheat')).toBe('不失去生命，8 灼烧');
-    expect(effectText(CARDS.ember)).toBe('6 护盾，场上每 2 层灼烧＋1 护盾');
+    expect(evolvedText('overheat')).toBe('不失去生命，9 灼烧');
+    expect(effectText(CARDS.ember)).toBe('6 护盾，场上每 3 层灼烧＋1 护盾');
     expect(effectText(CARDS.mend, CARDS.mend.exhaust)).toBe('回复 3 生命，每场一次');
   });
 

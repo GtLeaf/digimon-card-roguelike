@@ -108,10 +108,14 @@ async function main() {
       const bots = arg('--bots', 'casual,pair,lapse,planner').split(',');
       const builder = arg('--builder', 'smart');
       const configs = routes.flatMap((entry) => bots.map((bot) => ({ ...entry, bot, builder })));
-      const results = await run(configs);
+      // 300 局的误差有近 3 个百分点，几条路线之间比不出高下。
+      const samples = Math.max(count, 1000);
+      const results = await run(configs, samples);
       const names = bots.map((id) => sim.BOTS.find((bot) => bot.id === id).name);
       lines.push(
         '## 各路线通关率',
+        '',
+        `每条路线 ${samples} 局。`,
         '',
         `| 路线 | ${names.join(' | ')} |`,
         `| --- |${bots.map(() => ' --- |').join('')}`,

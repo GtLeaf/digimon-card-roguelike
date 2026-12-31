@@ -43,9 +43,9 @@ export const burn: CardDef[] = [
     stage: 1,
     time: 0,
     kind: 'skill',
-    cost: 2,
-    burn: 5,
-    evo: { cost: 0, burn: 8 },
+    cost: 1,
+    burn: 6,
+    evo: { cost: 0, burn: 9 },
   },
   {
     id: 'amplify',
@@ -102,7 +102,7 @@ export const burn: CardDef[] = [
     time: 1,
     kind: 'guard',
     shield: 6,
-    burnShield: 0.5,
+    burnShield: 1 / 3,
     evo: { shield: 10 },
   },
   {

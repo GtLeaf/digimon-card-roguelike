@@ -175,6 +175,33 @@ describe('奖励', () => {
     }
   });
 
+  it('上一段带过来的能力只混在第三张里，它的特殊牌也一样', () => {
+    const seen = new Set<string>();
+    /** 打完或跳过，一直走到这一步为止；途中看一眼每次给的牌。 */
+    const pass = (s: Session, until: Session['phase'], look?: () => void) => {
+      while (s.phase !== until) {
+        if (s.phase === 'battle') win(s);
+        else {
+          look?.();
+          takeReward(s, null);
+        }
+      }
+    };
+    for (let seed = 0; seed < 60; seed++) {
+      const s = newSession(seed, 'impmon');
+      pass(s, 'route');
+      enterRoute(s, 'devil');
+      pass(s, 'route');
+      enterRoute(s, 'matador');
+      pass(s, 'camp', () => {
+        expect(pools(s).slice(0, 2)).toEqual(['charge', 'charge']);
+        if (pools(s)[2] === 'burn') seen.add(s.offers[2]);
+      });
+    }
+    // 直接抽得到的和由起始牌长成的都还拿得到。
+    expect([...seen]).toEqual(expect.arrayContaining(['heatwave', 'magma', 'ember']));
+  });
+
   it('同一场连抽两次不重复', () => {
     const s = advance('sakuya', 'route');
     chooseRoute(s, 'sakuya');

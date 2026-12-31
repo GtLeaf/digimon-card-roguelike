@@ -107,7 +107,8 @@ export const loot: CardDef[] = [
     kind: 'attack',
     damage: 38,
     impact: 6,
+    shield: 12,
     exhaust: true,
-    evo: { time: 2, damage: 46, impact: 8 },
+    evo: { time: 2, damage: 46, impact: 8, shield: 16 },
   },
 ];

@@ -187,6 +187,7 @@ export const openStage = (s: Session) =>
  * 抽取奖励：两张能力牌、一张通用牌。牌组里有牌能长成特殊牌时，其中一张能力牌就是它。
  * 成熟期会好几种能力，两张来自不同的能力，好让人各试一点；
  * 之后以主要能力为主，会另一种能力的，它的牌和通用牌混在一起抽。
+ * 上一段带过来的能力不占前两张：它的特殊牌也只混在第三张里。
  * 已升级的牌不再出现；同一场连抽两次时，第二次不重复第一次给过的牌。
  */
 function drawOffers(s: Session) {
@@ -212,9 +213,15 @@ function drawOffers(s: Session) {
   const abilities = skillsOf(s);
   if (s.route && openStage(s) > 1) {
     const [main, ...also] = abilities;
-    offers.push(...draw(abilities.flatMap(open).filter(growing), 1));
+    const own = abilitiesOf(s.partner, s.route);
+    offers.push(...draw(own.flatMap(open).filter(growing), 1));
     offers.push(...draw(direct(main), count - offers.length));
-    spare.push(...also.flatMap(direct));
+    for (const ability of also)
+      spare.push(
+        ...open(ability).filter(
+          (id) => direct(ability).includes(id) || (!own.includes(ability) && growing(id)),
+        ),
+      );
   } else for (const ability of draw(abilities, count)) offers.push(...draw(direct(ability), 1));
   return [...offers, ...draw(spare, REWARD_CHOICES - offers.length)];
 }

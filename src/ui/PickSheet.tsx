@@ -9,7 +9,7 @@ export function PickSheet({
   deck,
   tag,
   action,
-  show,
+  upgrade,
   onPick,
   onClose,
 }: {
@@ -19,16 +19,19 @@ export function PickSheet({
   tag?: string;
   /** 按钮上的字。 */
   action: string;
-  /** 每张换成另一张来显示，例如升级后的样子。 */
-  show?: (id: string) => string;
+  /** 挑的是升级哪一张：写明从几变成几。 */
+  upgrade?: boolean;
   onPick: (id: string) => void;
   onClose: () => void;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <Sheet title={title} onClose={onClose}>
-      <Note>{picked && <CardText id={show ? show(picked) : picked} />}</Note>
-      <DeckGrid deck={deck} selected={picked} tag={tag} show={show} onPick={setPicked} />
+      <Note>
+        {picked &&
+          (upgrade ? <CardText id={`${picked}+`} from={picked} /> : <CardText id={picked} />)}
+      </Note>
+      <DeckGrid deck={deck} selected={picked} tag={tag} upgrade={upgrade} onPick={setPicked} />
       <button
         type="button"
         className="tl-button is-main"

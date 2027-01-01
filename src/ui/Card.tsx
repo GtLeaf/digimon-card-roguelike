@@ -8,7 +8,7 @@ import { baseId, cardDef, isUpgraded } from '../game/content';
 import type { Effect, PartnerId, RouteId } from '../game/types';
 import { Icon } from './icons';
 import type { IconName } from './icons';
-import { effectText, evolvedText, summarize, wearerOf } from './view';
+import { comparedParts, comparedText, effectText, evolvedText, summarize, wearerOf } from './view';
 import type { Part, PartIcon } from './view';
 
 const PART_ICONS: Record<PartIcon, IconName> = {
@@ -107,6 +107,7 @@ function PartLabel({ part, size = 12 }: { part: Part; size?: number }) {
       <Icon name={PART_ICONS[part.icon]} size={size} />
       <span>
         {part.pre && <small>{part.pre}</small>}
+        {part.was && <s>{part.was}</s>}
         <b>{part.value}</b>
         {part.post && <small>{part.post}</small>}
       </span>
@@ -124,10 +125,16 @@ function splitParts(kind: string, parts: Part[]) {
         : undefined) ?? parts[0];
   return { main, rest: parts.filter((part) => part !== main) };
 }
+/** 小牌只放得下一项：要比较升级时，放变了的那一项。 */
+const changedPart = (parts: Part[], main: Part) =>
+  main.was ? main : (parts.find((part) => part.was) ?? main);
 
 /** 放大的一项占几个半角字宽。太长时缩小一档，免得顶出卡面；牌叠得多时更早缩小。 */
-function widthClass(part: Part) {
-  const width = [...part.text].reduce((total, char) => total + (char > '\u00ff' ? 2 : 1), 0);
+function widthClass(part: Part, size: string) {
+  // 比较升级时，小牌上只写两个数字。
+  const now = part.was && size === 's' ? part.value : part.text;
+  const text = part.was ? `${part.was} ${now}` : now;
+  const width = [...text].reduce((total, char) => total + (char > '\u00ff' ? 2 : 1), 0);
   return width > 4 ? ' is-long' : width > 3 ? ' is-wide' : '';
 }
 
@@ -138,6 +145,8 @@ export interface CardProps extends Omit<ComponentProps<'button'>, 'id'> {
   /** 实际耗时，默认为牌面耗时。 */
   time?: number;
   parts?: Part[];
+  /** 正要从这一张升级过来：变了的数字旁边写上原来的。 */
+  from?: string;
   /** 最后两种只用在图鉴：tile 只有图案和名字，xl 是点开的一张。 */
   size?: 's' | 'm' | 'l' | 'tile' | 'xl';
   selected?: boolean;
@@ -158,7 +167,8 @@ export function Card({
   evolved = false,
   face = cardFace(id, evolved),
   time = face.time,
-  parts = summarize(face),
+  from,
+  parts = from ? comparedParts(cardFace(from, evolved), face) : summarize(face),
   size = 'm',
   selected = false,
   dim = false,
@@ -170,7 +180,9 @@ export function Card({
   ...rest
 }: CardProps) {
   const def = cardDef(id);
-  const { main, rest: more } = splitParts(def.kind, parts);
+  const split = splitParts(def.kind, parts);
+  const main = size === 's' ? changedPart(parts, split.main) : split.main;
+  const more = split.rest;
   const bare = unmet || size === 'tile';
   return (
     <button
@@ -187,7 +199,7 @@ export function Card({
         </span>
         <strong>{unmet ? '？？？' : def.name.replace('＋', '')}</strong>
         {!bare && (
-          <span className={`tl-card-main${widthClass(main)}`}>
+          <span className={`tl-card-main${widthClass(main, size)}`}>
             <PartLabel part={main} size={16} />
           </span>
         )}
@@ -212,33 +224,59 @@ export const cardNames = (ids: string[]) => ids.map((id) => cardDef(id).name).jo
 /** 折行时数字和它说的东西不分开，只在逗号后面断。 */
 const unbroken = (text: string) => text.replace(/ /g, '\u00a0');
 
-/** 一张牌两面的文字说明，各占一行。牌名和耗时卡面上已经有了。 */
-export function CardText({ id }: { id: string }) {
-  const def = cardDef(id);
+/** 一句说明；有升级前的那一句时，变了的地方写成「6→8」。 */
+function Wording({ text, was }: { text: string; was?: string }) {
+  if (was === undefined) return unbroken(text);
+  return (
+    <span>
+      {comparedText(was, text).map((part, i) =>
+        part.was || part.fresh ? (
+          <span key={i} className="tl-change">
+            {part.was && <s>{part.was}→</s>}
+            {unbroken(part.text)}
+          </span>
+        ) : (
+          unbroken(part.text)
+        ),
+      )}
+    </span>
+  );
+}
+
+/** 一张牌两面的文字说明，各占一行。牌名和耗时卡面上已经有了。from 是升级前的那一张。 */
+export function CardText({ id, from }: { id: string; from?: string }) {
+  const sides = (card: string) => [
+    effectText(cardDef(card), cardDef(card).exhaust),
+    evolvedText(card),
+  ];
+  const [plain, evolved] = sides(id);
+  const was = from ? sides(from) : [];
   return (
     <>
-      <span>{unbroken(effectText(def, def.exhaust))}</span>
+      <span>
+        <Wording text={plain} was={was[0]} />
+      </span>
       <span className="is-evolved">
-        <Icon name="spark" label="进化后" /> {unbroken(evolvedText(id))}
+        <Icon name="spark" label="进化后" /> <Wording text={evolved} was={was[1]} />
       </span>
     </>
   );
 }
 
-/** 牌组：同名牌合成一张并标数量。show 可以把每张换成另一张来显示（例如升级后的样子）。 */
+/** 牌组：同名牌合成一张并标数量。upgrade 表示在挑升级哪一张，每张都画成升级后的样子，写明从几变成几。 */
 export function DeckGrid({
   deck,
   selected,
   tag,
   onPick,
-  show = (id) => id,
+  upgrade = false,
 }: {
   deck: string[];
   selected?: string | null;
   /** 选中的那张上写的短标签。 */
   tag?: string;
   onPick: (id: string) => void;
-  show?: (id: string) => string;
+  upgrade?: boolean;
 }) {
   const counts = new Map<string, number>();
   for (const id of deck) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -247,7 +285,8 @@ export function DeckGrid({
       {[...counts].map(([id, count]) => (
         <Card
           key={id}
-          id={show(id)}
+          id={upgrade ? `${id}+` : id}
+          from={upgrade ? id : undefined}
           size="s"
           count={count}
           selected={id === selected}

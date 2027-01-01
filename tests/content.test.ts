@@ -43,6 +43,8 @@ import {
   defaultTick,
   describeEnemyAction,
   describeSelection,
+  comparedParts,
+  comparedText,
   effectText,
   evolvedText,
   keptCards,
@@ -403,6 +405,51 @@ describe('卡面文字', () => {
     expect(summarize(CARDS.detonate, b)[0].text).toBe('45');
     b.counter = true;
     expect(summarize(CARDS.claw, b)[0].text).toBe('12');
+  });
+});
+
+describe('升级前后的数字', () => {
+  const ids = Object.keys(CARDS);
+
+  it('每张牌升级后，卡面和两面的说明上都看得出变化', () => {
+    for (const id of ids) {
+      const up = `${id}+`;
+      const parts = comparedParts(cardFace(id, false), cardFace(up, false));
+      expect(
+        parts.some((part) => part.was && part.was !== part.value),
+        id,
+      ).toBe(true);
+      const sides = [id, up].map((card) => [
+        effectText(cardDef(card), cardDef(card).exhaust),
+        evolvedText(card),
+      ]);
+      for (const side of [0, 1]) {
+        const changes = comparedText(sides[0][side], sides[1][side]);
+        expect(
+          changes.some((part) => part.was || part.fresh),
+          id,
+        ).toBe(true);
+        // 去掉原来的数字，剩下的就是升级后的那一句。
+        expect(changes.map((part) => part.text).join('')).toBe(sides[1][side]);
+      }
+    }
+  });
+
+  it('主要数字、次要数字、上限和新添的一项都写对', () => {
+    const shown = (id: string) =>
+      comparedParts(cardFace(id, false), cardFace(`${id}+`, false))
+        .filter((part) => part.was)
+        .map((part) => `${part.was}→${part.value}`);
+    expect(shown('claw')).toEqual(['6→8']);
+    expect(shown('shade')).toEqual(['2→3']);
+    expect(shown('amplify')).toEqual(['6→8']);
+    expect(shown('mirage')).toEqual(['0→3']);
+    expect(comparedText('6 伤害', '3 护盾，8 伤害')).toEqual([
+      { text: '3 护盾', fresh: true },
+      { text: '，' },
+      { text: '8', was: '6' },
+      { text: ' 伤害' },
+    ]);
   });
 });
 

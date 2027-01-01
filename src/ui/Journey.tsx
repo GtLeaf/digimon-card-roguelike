@@ -260,7 +260,7 @@ export function EventPage({
         <PickSheet
           title={gift ? `「${cardDef(gift).name}」换掉哪一张` : `${verb}哪一张`}
           deck={option.pick === 'train' ? s.deck.filter(upgradable) : s.deck}
-          show={option.pick === 'train' ? (card) => `${card}+` : undefined}
+          upgrade={option.pick === 'train'}
           tag={option.pick === 'train' ? undefined : verb}
           action={verb}
           onPick={(card) => onChoose(picked!, card)}

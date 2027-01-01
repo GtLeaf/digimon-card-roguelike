@@ -196,7 +196,7 @@ export function RewardPage({
       <section className="tl-body">
         {gain ? (
           <Note>
-            <CardText id={gain.id} />
+            <CardText id={gain.id} from={gain.kind === 'upgrade' ? gain.from : undefined} />
           </Note>
         ) : (
           <Note tone="title">
@@ -205,17 +205,22 @@ export function RewardPage({
           </Note>
         )}
         <div className="tl-offers" role="group" aria-label="奖励">
-          {s.offers.map((id) => (
-            <Card
-              key={id}
-              id={gainOf(s.deck, id).id}
-              size="l"
-              selected={id === picked}
-              dim={picked !== null && id !== picked}
-              tag={gainOf(s.deck, id).kind === 'upgrade' ? '升级' : undefined}
-              onClick={() => setPicked(id)}
-            />
-          ))}
+          {s.offers.map((id) => {
+            const got = gainOf(s.deck, id);
+            const better = got.kind === 'upgrade';
+            return (
+              <Card
+                key={id}
+                id={got.id}
+                from={better ? got.from : undefined}
+                size="l"
+                selected={id === picked}
+                dim={picked !== null && id !== picked}
+                tag={better ? '升级' : undefined}
+                onClick={() => setPicked(id)}
+              />
+            );
+          })}
         </div>
         <footer className="tl-bottom">
           <button type="button" className="tl-button" onClick={() => take(null)}>
@@ -435,7 +440,7 @@ export function CampPage({
         <PickSheet
           title="升级哪一张"
           deck={s.deck.filter(upgradable)}
-          show={(id) => `${id}+`}
+          upgrade
           action="升级"
           onPick={onTrain}
           onClose={() => setChoice('rest')}

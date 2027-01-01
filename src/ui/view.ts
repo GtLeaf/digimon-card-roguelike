@@ -290,6 +290,8 @@ export interface Part {
   pre: string;
   value: string;
   post: string;
+  /** 升级前的数字，只在它变了的时候有；升级才添上的一项是 0。 */
+  was?: string;
 }
 
 /** 随战况成长的首段伤害；目标不唯一时，取决于目标的部分无法确定。 */
@@ -361,6 +363,48 @@ export function summarize(e: Effect, b?: Battle): Part[] {
   add(e.bond, 'bond', e.bond!, '＋');
   add(e.cost, 'cost', e.cost!, '－');
   return parts;
+}
+
+/** 升级后的卡面摘要，变了的几项带上原来的数字。 */
+export function comparedParts(before: Effect, after: Effect): Part[] {
+  const old = summarize(before);
+  const parts = summarize(after).map((part) => {
+    const index = old.findIndex((was) => was.icon === part.icon && was.pre === part.pre);
+    const was = index < 0 ? '0' : old.splice(index, 1)[0].value;
+    return was === part.value ? part : { ...part, was };
+  });
+  if (parts.some((part) => part.was)) return parts;
+  // 助燃升级的是上限，卡面上平时不写。
+  return parts.map((part) =>
+    part.icon === 'burn' && after.burnDouble
+      ? { ...part, pre: '＋', value: `${after.burnDouble}`, was: `${before.burnDouble}` }
+      : part,
+  );
+}
+
+/** 升级说明里的一小段：was 是原来的数字，fresh 是升级才有的。 */
+export interface Change {
+  text: string;
+  was?: string;
+  fresh?: boolean;
+}
+/** 把升级前后的两句说明合成一句，只在变了的地方写出两个数字。 */
+export function comparedText(before: string, after: string): Change[] {
+  const shape = (text: string) => text.replace(/\d+(\.\d+)?/g, '#');
+  const split = (text: string) => text.split(/(\d+(?:\.\d+)?)/);
+  const old = before.split('，');
+  return after.split('，').flatMap((clause, i): Change[] => {
+    const comma = i ? [{ text: '，' }] : [];
+    const index = old.findIndex((was) => shape(was) === shape(clause));
+    if (index < 0) return [...comma, { text: clause, fresh: true }];
+    const was = split(old.splice(index, 1)[0]);
+    return [
+      ...comma,
+      ...split(clause)
+        .map((text, k) => (text === was[k] ? { text } : { text, was: was[k] }))
+        .filter(({ text }) => text),
+    ];
+  });
 }
 
 export const actionDamage = (e: Enemy, a: EnemyActionDef) =>

@@ -2,6 +2,8 @@
 import {
   affords,
   applyAction,
+  barred,
+  braveBonus,
   canEvolve,
   cardEffect,
   bonusShield,
@@ -12,7 +14,7 @@ import {
   evolveCost,
   finishRound,
   hasEvolution,
-  KEEP_LIMIT,
+  keepLimit,
   needsTarget,
   patternAt,
   ROUND_TICKS,
@@ -94,6 +96,7 @@ export function describeSelection(b: Battle, selection: Selection): Choice | nul
   const targets = needsTarget(effect) ? targetsAt(b, landing) : null;
   const inTime = landing <= ROUND_TICKS;
   const paid = affords(b, effect);
+  const bar = barred(b, card.uid, landing);
   const { name, exhaust } = cardDef(card.id);
   return {
     title: name,
@@ -101,8 +104,14 @@ export function describeSelection(b: Battle, selection: Selection): Choice | nul
     effect,
     time,
     landing,
-    playable: inTime && paid && targets?.length !== 0,
-    blocked: !inTime ? '时间不够' : paid ? '没有可选目标' : '生命不够付',
+    playable: inTime && paid && !bar && targets?.length !== 0,
+    blocked: bar
+      ? { glare: '被红瞳定住了', ice: '不能停在冰上' }[bar]
+      : !inTime
+        ? '时间不够'
+        : paid
+          ? '没有可选目标'
+          : '生命不够付',
     targets,
     needsTick: !!effect.seal,
   };
@@ -168,9 +177,10 @@ export function keptCards(b: Battle, pins: [uid: number, keep: boolean][]) {
   const { hand } = b;
   const inHand = (uid: number) => hand.some((card) => card.uid === uid);
   const pinned = pins.filter(([uid, keep]) => keep && inHand(uid)).map(([uid]) => uid);
-  const chosen = pinned.slice(-KEEP_LIMIT);
+  const limit = keepLimit(b);
+  const chosen = pinned.slice(-limit);
   const free = hand.filter((card) => !pins.some(([uid]) => uid === card.uid));
-  const auto = defaultKeep({ ...b, hand: free }).slice(0, KEEP_LIMIT - chosen.length);
+  const auto = defaultKeep({ ...b, hand: free }).slice(0, limit - chosen.length);
   return [...chosen, ...auto];
 }
 
@@ -322,6 +332,8 @@ function currentBonus(e: Effect, b: Battle) {
     (e.firedDamage ?? 0) * b.fired +
     (e.bloodDamage ?? 0) * b.paid +
     (e.spendDamage ?? 0) * Math.min(b.charge, e.spend ?? 0) +
+    // 连打的只有第一段加，写不进「每段几点」里。
+    ((e.hits ?? 1) + (spendsForHits(e) ? b.charge : 0) === 1 ? braveBonus(b) : 0) +
     (only
       ? ((e.detonate ?? 0) + (e.burnDamage ?? 0)) * only.burn + (e.delayDamage ?? 0) * only.delayed
       : 0);

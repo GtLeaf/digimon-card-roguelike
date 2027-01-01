@@ -10,6 +10,7 @@ import {
   ROUTE_IDS,
   ROUTES,
 } from '../src/game/content';
+import { BADGE, BADGE_IDS } from '../src/game/badges';
 import { EVENTS, eventOf, NEST, THANKS } from '../src/game/events';
 import {
   CHAPTER_STOPS,
@@ -43,6 +44,7 @@ import {
   sessionAct,
   sproutsOf,
   stopOf,
+  takeBadge,
   takeReward,
   travel,
   waysOn,
@@ -87,6 +89,7 @@ const ORDER: StopKind[] = ['camp', 'fight', 'elite', 'boss', 'event'];
 /** 不用选路线的一步：打赢、跳过奖励、休息、上路，遇到事件就走开。 */
 function step(s: Session, order = ORDER) {
   if (s.phase === 'battle') win(s);
+  else if (s.phase === 'badge') takeBadge(s, s.medals[0]);
   else if (s.phase === 'reward') takeReward(s, null);
   else if (s.phase === 'camp') campRest(s);
   else if (s.phase === 'map') {
@@ -622,6 +625,16 @@ describe('地图', () => {
     expect(s).toMatchObject({ index: 1, col: 1 });
   });
 
+  it('每章有两只精英，各有各的规矩，都单独出场', () => {
+    const elites = CHAPTERS.flatMap((chapter) => chapter.elites);
+    expect(elites.every((foes) => foes.length === 1)).toBe(true);
+    const rules = elites.map(([id]) => ENEMIES[id].rule);
+    expect(new Set(rules).size).toBe(6);
+    expect(elites.every(([id]) => ENEMIES[id].trait)).toBe(true);
+    // 规矩只属于精英。
+    expect(Object.values(ENEMIES).filter((def) => def.rule)).toHaveLength(6);
+  });
+
   it('敌人按所在的章和种类调整强弱，编号不变', () => {
     const { fight } = CHAPTERS[2].scale;
     const def = scaled(ENEMIES.goblimon, fight);
@@ -922,5 +935,49 @@ describe('整局模拟', () => {
       expect(run.deck.every((id) => cardDef(id))).toBe(true);
     }
     expect(PARTNERS.renamon.deck).toHaveLength(12);
+  });
+});
+
+describe('徽章', () => {
+  /** 走到打赢第一只精英、正要选徽章的时候。 */
+  const won = (seed = 42) =>
+    (function go(s: Session) {
+      while (s.phase !== 'badge') {
+        if (s.phase === 'route') enterRoute(s, openRoutes(s)[0]);
+        else step(s, ['elite', 'fight', 'camp', 'boss', 'event']);
+      }
+      return s;
+    })(newSession(seed, 'guilmon'));
+
+  it('打赢精英先从两枚里选一枚，再抽一次牌；选过的不会再摆出来', () => {
+    const s = won();
+    expect(stopOf(s).kind).toBe('elite');
+    expect(new Set(s.medals).size).toBe(2);
+    expect(takeReward(s, null)).toBe(false);
+    const other = BADGE_IDS.find((id) => !s.medals.includes(id))!;
+    expect(takeBadge(s, other)).toBe(false);
+    const first = s.medals[0];
+    expect(takeBadge(s, first)).toBe(true);
+    expect(s).toMatchObject({ phase: 'reward', badges: [first], medals: [], picks: 1 });
+    pass(s, 'route');
+    enterRoute(s, openRoutes(s)[0]);
+    while (s.phase !== 'badge') step(s, ['elite', 'fight', 'camp', 'boss', 'event']);
+    expect(s.medals).not.toContain(first);
+  });
+
+  it('带着的徽章跟进下一场；爱心在打赢后回复，希望用过就不再有', () => {
+    const s = newSession(42, 'guilmon');
+    s.badges = ['love', 'hope', 'friendship'];
+    s.hp = s.battle!.hp = 40;
+    s.battle!.hope = true;
+    win(s);
+    expect(s.hp).toBe(40 + BADGE.love);
+    pass(s, 'battle');
+    expect(s.battle).toMatchObject({ badges: s.badges, hope: true });
+    s.battle!.hope = false;
+    win(s);
+    expect(s.hope).toBe(false);
+    pass(s, 'battle');
+    expect(s.battle!.hope).toBe(false);
   });
 });

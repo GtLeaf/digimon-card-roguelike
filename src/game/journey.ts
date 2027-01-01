@@ -40,7 +40,7 @@ export const CHAPTERS: Chapter[] = [
       ['monodramon', 'kuramon'],
       ['mushmon', 'kuramon'],
     ],
-    elites: [['devidramon'], ['goblimon', 'mushmon']],
+    elites: [['devidramon'], ['icedevimon']],
     bosses: [['leomon'], ['ogremon']],
     chase: { foes: ['goblimon', 'monodramon', 'mushmon'], rounds: 4 },
     scale: {
@@ -62,7 +62,7 @@ export const CHAPTERS: Chapter[] = [
       ['dokugumon', 'hagurumon'],
       ['clockmon', 'mushmon'],
     ],
-    elites: [['devimon'], ['devidramon', 'bakemon']],
+    elites: [['devimon'], ['rookchessmon']],
     bosses: [['skullgreymon'], ['andromon']],
     chase: { foes: ['knightmon', 'dokugumon', 'clockmon'], rounds: 3 },
     scale: {
@@ -90,7 +90,7 @@ export const CHAPTERS: Chapter[] = [
     scale: {
       fight: { hp: 1.75, damage: 1.62 },
       elite: { hp: 1.08, damage: 1.02 },
-      boss: { hp: 1.08, damage: 1.14 },
+      boss: { hp: 1.1, damage: 1.16 },
     },
   },
 ];
@@ -109,9 +109,9 @@ export const CHAPTER_LABELS = ['第一章', '第二章', '第三章'];
 /** 选路线的时候：打完第一场，或者打败第一章的首领，对应第几站。 */
 export const FORKS_AT = { fight: 0, boss: CHAPTER_STOPS - 1 };
 
-/** 打赢以后抽几次奖励，每次三张里选一张。最后的首领打完就通关，没有奖励。 */
+/** 打赢以后抽几次奖励，每次三张里选一张。精英另给一枚徽章；最后的首领打完就通关，没有奖励。 */
 export const picksAt = (index: number, kind: StopKind) =>
-  index === LAST_STOP ? 0 : kind === 'fight' ? 1 : 2;
+  index === LAST_STOP ? 0 : kind === 'boss' ? 2 : 1;
 /** 打败一章的首领，回复最大生命的多少。 */
 export const BOSS_HEAL = 0.5;
 /** 营地里各种选择回复多少；特训另外升级一张牌，移除另外拿掉一张。 */

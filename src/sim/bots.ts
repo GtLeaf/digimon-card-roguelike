@@ -9,7 +9,7 @@ import {
   defaultKeep,
   finishRound,
   isBlood,
-  KEEP_LIMIT,
+  keepLimit,
   legalActions,
   patternAt,
   preciseAt,
@@ -163,6 +163,9 @@ const stateKey = (b: Battle) =>
     b.charge,
     b.paid,
     +b.twinned,
+    +b.struck,
+    +b.hope,
+    b.locked,
     b.stats.precise,
     `${+b.evolved}${+b.counter}${+b.holdBlock}`,
     b.hand
@@ -176,7 +179,7 @@ const stateKey = (b: Battle) =>
     b.enemies
       .map(
         (e) =>
-          `${e.hp}/${e.block}/${e.poise}/${e.burn}/${e.strength}/${+e.broken}${+e.guarding}${e.delayed}/${e.actions.map((a) => a.state[0] + a.at).join('')}`,
+          `${e.hp}/${e.block}/${e.poise}/${e.burn}/${e.strength}/${+e.broken}${+e.guarding}${e.delayed}${e.skip ?? 0}/${e.actions.map((a) => a.state[0] + a.at).join('')}`,
       )
       .join(';'),
   ].join('|');
@@ -255,7 +258,10 @@ const SERVES: Record<Goal['stat'], (def: CardDef) => boolean> = {
 function keepFor(b: Battle, aim: RouteId) {
   const { goal } = ROUTES[aim];
   const wanted = b.hand.filter((card) => goal && SERVES[goal.stat](cardDef(card.id)));
-  return [...new Set([...wanted.map((card) => card.uid), ...defaultKeep(b)])].slice(0, KEEP_LIMIT);
+  return [...new Set([...wanted.map((card) => card.uid), ...defaultKeep(b)])].slice(
+    0,
+    keepLimit(b),
+  );
 }
 
 /**

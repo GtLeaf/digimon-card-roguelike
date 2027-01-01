@@ -91,6 +91,8 @@ export function cueOf(e: BattleEvent, battle: Battle, strike: Cue): Cue {
       return battle.enemies[e.enemy!].actions[e.action!].strength ? 'rage' : 'brace';
     case 'seal':
       return 'charge';
+    case 'endure':
+      return 'counter';
     default:
       return e.kind;
   }
@@ -110,6 +112,8 @@ const ON_ALLY: Cue[] = [
 ];
 /** 这件事的效果画不画在 who 身上。敌人倒下时让同伴变强，画在还站着的同伴身上。 */
 export function landsOn({ event, battle, cue }: Frame, who: 'ally' | number) {
+  // 敌人吸走的生命，回复在它自己身上。
+  if (event.kind === 'heal' && event.enemy !== undefined) return event.enemy === who;
   if (ON_ALLY.includes(cue)) return who === 'ally';
   if (who === 'ally') return false;
   return event.kind === 'rage' ? battle.enemies[who].hp > 0 : event.enemy === who;

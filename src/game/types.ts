@@ -1,5 +1,7 @@
 // 时间轴战斗的类型定义。规则层不依赖界面，可在 Node 里直接跑模拟。
 
+import type { BadgeId } from './badges';
+
 export type PartnerId = 'guilmon' | 'renamon' | 'impmon';
 export type RouteId =
   | 'duke'
@@ -173,7 +175,23 @@ export interface EnemyDef {
   onDeathStrength?: number;
   /** 点开敌人时显示的特殊能力，一句话；没有特殊能力就不写。 */
   trait?: string;
+  /** 精英独有的规矩，每只一条。 */
+  rule?: EliteRule;
 }
+/** 精英的规矩。 */
+export type EliteRule =
+  /** 每回合定住一张手牌，精准防御解开。 */
+  | 'glare'
+  /** 每回合冻住一格，牌不能停在上面。 */
+  | 'ice'
+  /** 让你失去多少生命，就回复多少。 */
+  | 'drain'
+  /** 露出破绽之前，受到的伤害减半。 */
+  | 'armor'
+  /** 倒数，数到 0 就开炮；打出破绽重新数。 */
+  | 'count'
+  /** 被它的护盾挡下的伤害弹回来。 */
+  | 'mirror';
 
 export interface EnemyAction extends EnemyActionDef {
   state: 'pending' | 'done' | 'cancelled';
@@ -191,6 +209,8 @@ export interface Enemy {
   guarding: boolean;
   /** 本回合被推迟的总格数。 */
   delayed: number;
+  /** 倒数重来以后，时间轴模板往后错开几回合。 */
+  skip?: number;
   actions: EnemyAction[];
 }
 
@@ -329,7 +349,9 @@ export type EventKind =
   | 'heal'
   | 'cost'
   | 'evolve'
-  | 'energy';
+  | 'energy'
+  /** 希望徽章留住了最后一点生命。 */
+  | 'endure';
 
 /** 供界面播放的结算记录；每次行动前清空。 */
 export interface BattleEvent {
@@ -378,6 +400,15 @@ export interface Battle {
   paid: number;
   /** 本回合已经补过一轮攻击。 */
   twinned: boolean;
+  /** 带着的徽章。 */
+  badges: BadgeId[];
+  /** 希望徽章还没用过。 */
+  hope: boolean;
+  /** 本回合已经攻击过，勇气徽章不再加伤害。 */
+  struck: boolean;
+  /** 被红瞳定住的手牌，和结了冰的那一格；没有就是 null。 */
+  locked: number | null;
+  ice: number | null;
   seals: Seal[];
   /** 本回合触发过的符印枚数。 */
   fired: number;

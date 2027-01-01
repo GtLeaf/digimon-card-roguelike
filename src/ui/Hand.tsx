@@ -1,6 +1,6 @@
 // 手牌：点一下预览、再点一下打出；也可以按住往上拖，拖到敌人身上或时间轴的某一格松手。
 import type { CSSProperties } from 'react';
-import { cardFace, ROUND_TICKS } from '../game/battle';
+import { barred, cardFace, ROUND_TICKS } from '../game/battle';
 import type { Battle, Card as HandCard } from '../game/types';
 import { Card } from './Card';
 import { Icon } from './icons';
@@ -66,11 +66,18 @@ export function Hand({
               time={time}
               parts={summarize(face, b)}
               selected={selected === uid}
-              dim={kept ? !stays : b.cursor + time > ROUND_TICKS}
+              dim={
+                kept ? !stays : b.cursor + time > ROUND_TICKS || !!barred(b, uid, b.cursor + time)
+              }
               tag={kept ? (stays ? '留下' : undefined) : selected === uid ? hint : undefined}
               foot={ready && selected === uid && !offset ? '打出' : undefined}
               {...bind(uid)}
             />
+            {b.locked === uid && !kept && (
+              <span className="tl-glare">
+                <Icon name="eye" size={36} label="被红瞳定住" />
+              </span>
+            )}
           </span>
         );
       })}

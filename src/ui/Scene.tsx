@@ -1,7 +1,7 @@
 // 战斗场景：搭档在左，敌人在右。敌人的血量在它头顶，首领的横在最上面；自己的在最下面一行。
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
-import { CHARGE_CAP, DELAY_LIMIT } from '../game/battle';
+import { CHARGE_CAP, countOf, DELAY_LIMIT } from '../game/battle';
 import { FORM_NAMES, lootOf, usesCharge } from '../game/content';
 import { chapterAt, CHAPTERS, LAST_STOP } from '../game/journey';
 import type { Battle, BattleEvent, Enemy } from '../game/types';
@@ -146,7 +146,9 @@ function popOf(e: BattleEvent): { who: 'ally' | number; text: string; tone: stri
     case 'counter':
       return { who: 'ally', text: '反击 ×2', tone: 'big' };
     case 'heal':
-      return { who: 'ally', text: `＋${e.amount}`, tone: 'good' };
+      return { who: e.enemy ?? 'ally', text: `＋${e.amount}`, tone: 'good' };
+    case 'endure':
+      return { who: 'ally', text: '挺住！', tone: 'big' };
     case 'energy':
       return { who: 'ally', text: `＋${e.amount}`, tone: 'charge' };
     default:
@@ -240,7 +242,7 @@ function useMove(ref: RefObject<HTMLElement | null>, who: 'ally' | number, frame
     if (!e || !element || calm()) return;
     const mine = who !== 'ally' && e.enemy === who;
     const move =
-      who === 'ally'
+      who === 'ally' && !(e.kind === 'heal' && e.enemy !== undefined)
         ? e.kind === 'attack'
           ? e.player
             ? 'hit'
@@ -260,7 +262,7 @@ function useMove(ref: RefObject<HTMLElement | null>, who: 'ally' | number, frame
             ? 'hit'
             : e.kind === 'attack' || e.kind === 'dodge'
               ? 'lunge'
-              : e.kind === 'act' || e.kind === 'rage'
+              : e.kind === 'act' || e.kind === 'rage' || e.kind === 'heal'
                 ? 'brace'
                 : null;
     if (move)
@@ -285,6 +287,7 @@ function Foe({
   batch,
   boss,
   alone,
+  count,
   onTap,
 }: {
   enemy: Enemy;
@@ -300,6 +303,8 @@ function Foe({
   boss: boolean;
   /** 只有它一个敌人，不用箭头指。 */
   alone: boolean;
+  /** 会倒数的，还有几回合开炮。 */
+  count: number | null;
   onTap: () => void;
 }) {
   const size = spriteSize(enemy.def.id, useScale());
@@ -336,6 +341,7 @@ function Foe({
           {enemy.delayed}/{DELAY_LIMIT}
         </Status>
       )}
+      {enemy.def.rule === 'armor' && !enemy.broken && <Status>伤害减半</Status>}
       {enemy.guarding && !enemy.broken && <Status>举盾</Status>}
       {hidden && <Status>隐身</Status>}
     </span>
@@ -354,8 +360,16 @@ function Foe({
     >
       <span className="tl-plate">
         {!boss && !alone && aim}
-        <span className="tl-plate-name">
-          <strong>{enemy.def.name}</strong>
+        {count !== null && (
+          <b className={`tl-count${count ? '' : ' is-now'}`} aria-label={`还有 ${count} 回合开炮`}>
+            {count}
+          </b>
+        )}
+        <span className={`tl-plate-name${enemy.def.rule ? ' is-elite' : ''}`}>
+          <strong>
+            {enemy.def.rule && <Icon name="horns" label="精英" />}
+            {enemy.def.name}
+          </strong>
           <span>
             {loss > 0 && <em>－{loss}</em>}
             {Math.max(0, enemy.hp)}
@@ -528,6 +542,7 @@ export function Scene({
             frames={frames}
             cast={cast}
             batch={batch}
+            count={countOf(b, enemy)}
             boss={boss}
             alone={b.enemies.length === 1}
             onTap={() => onFoe(index)}

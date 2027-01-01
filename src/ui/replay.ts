@@ -41,6 +41,7 @@ const PACE: Record<EventKind, number> = {
   cost: 260,
   evolve: 1150,
   energy: 260,
+  endure: 620,
 };
 
 /** 玩家在系统里开启「减弱动态效果」时不逐条播放。 */

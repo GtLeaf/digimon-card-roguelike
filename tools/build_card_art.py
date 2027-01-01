@@ -78,6 +78,8 @@ FORMS: dict[str, tuple[str, tuple[int, int] | None, tuple[int, int]]] = {
     'machinedramon': ('Machinedramon', None, (4, -8)),
     'chaosdukemon': ('ChaosDukemon', None, (8, -16)),
     'terriermon': ('Terriermon', None, (0, -2)),
+    'icedevimon': ('IceDevimon', None, (0, -6)),
+    'rookchessmon': ('RookChessmon', None, (0, -4)),
 }
 #: 特殊牌从完全体起才有，画的是拿到它时的形态。
 EVOLVED = [

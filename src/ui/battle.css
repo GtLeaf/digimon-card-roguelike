@@ -52,6 +52,48 @@
   background: rgb(23 19 33 / 0.55);
   color: #fff;
 }
+/* 带着的徽章，竖着排在菜单按钮下面；点开的一句话浮在旁边。 */
+.tl-badges {
+  position: absolute;
+  top: calc(50px + env(safe-area-inset-top));
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+}
+.tl-badges button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+}
+.tl-crest {
+  filter: drop-shadow(0 2px 0 var(--ink));
+}
+.tl-badges .is-spent .tl-crest {
+  filter: grayscale(1) brightness(0.5);
+}
+.tl-badges button > span {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 2px);
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  padding: 7px 9px;
+  background: var(--ink);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: left;
+}
+.tl-badges strong {
+  color: var(--go);
+}
 /* 赶着救谁，还剩几回合。 */
 .tl-rescue {
   display: flex;
@@ -223,6 +265,31 @@
 }
 .tl-statuses:empty {
   display: none;
+}
+/* 精英的名字是金色的，前面有一对角。 */
+.tl-plate-name.is-elite strong {
+  color: var(--go);
+}
+.tl-plate-name.is-elite .tl-icon {
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+/* 还有几回合开炮，贴在血条左边。 */
+.tl-count {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 8px);
+  width: 32px;
+  background: #3a3350;
+  color: #fff;
+  font-size: 24px;
+  line-height: 32px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.tl-count.is-now {
+  background: var(--attack);
+  box-shadow: 0 0 0 2px var(--go);
 }
 /* 韧性：打空一条就露出破绽。 */
 .tl-poise {
@@ -713,6 +780,17 @@
   background: #8b2b20;
   color: #fff;
 }
+/* 结了冰的一格：牌不能停在上面。盖住预览，停不住时看得见是哪一格。 */
+.tl-row-you > .tl-ice {
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin: 0 1px 0 2px;
+  background: repeating-linear-gradient(135deg, #c9f6ff 0 4px, #93dff7 4px 8px);
+  color: #0d4a66;
+  font-size: 12px;
+}
 .tl-mark {
   z-index: 3;
   display: flex;
@@ -875,6 +953,18 @@
   transition: transform 0.1s steps(3);
   animation: tl-deal 0.24s steps(6) backwards;
   animation-delay: calc(var(--i) * 40ms);
+}
+/* 被红瞳定住的牌。 */
+.tl-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding-top: 22%;
+  color: var(--foe);
+  pointer-events: none;
 }
 .tl-slot + .tl-slot {
   margin-left: min(6px, calc((100% - var(--n) * var(--cw-m)) / (var(--n) - 1)));

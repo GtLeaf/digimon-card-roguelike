@@ -1,5 +1,6 @@
 // 本地存档：进行中的一局、上次选的搭档、历史战绩与见过的牌。
 // 旧版（v0.3 及以前）的存档键是 digimon-journey-v1，规则完全不同，这里不读取也不删除。
+import { BADGES } from '../game/badges';
 import { baseId, CARDS, ENEMIES, FORM_NAMES, PARTNERS, poolCards, ROUTES } from '../game/content';
 import { isEvent } from '../game/events';
 import { LAST_STOP } from '../game/journey';
@@ -74,6 +75,7 @@ function validSession(value: unknown): value is Session {
     !!s.map[s.index!][s.col!] &&
     (s.phase !== 'event' || isEvent(s.event?.id)) &&
     (s.ahead ?? []).every(({ id }) => isEvent(id)) &&
+    [...(s.badges ?? []), ...(s.medals ?? [])].every((id) => Object.hasOwn(BADGES, id)) &&
     Array.isArray(s.offers) &&
     Array.isArray(s.records) &&
     (s.phase !== 'battle' || (typeof s.battle === 'object' && s.battle !== null))
@@ -91,12 +93,20 @@ function complete(s: Session): Session {
     ...s,
     fed: s.fed ?? null,
     ahead: s.ahead ?? [],
+    badges: s.badges ?? [],
+    medals: s.medals ?? [],
+    hope: s.hope ?? true,
     event: event && { ...event, gift: event.gift ?? giftOf(event.id) },
     records: s.records.map(fill),
     battle: battle && {
       ...battle,
       paid: battle.paid ?? 0,
       twinned: battle.twinned ?? false,
+      badges: battle.badges ?? [],
+      hope: battle.hope ?? false,
+      struck: battle.struck ?? false,
+      locked: battle.locked ?? null,
+      ice: battle.ice ?? null,
       stats: fill(battle.stats),
     },
   };

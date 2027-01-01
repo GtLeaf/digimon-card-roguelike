@@ -1,5 +1,7 @@
 // 一局旅途的流程状态：在地图上选下一站、战斗、进化路线、抽牌奖励、事件、营地、结算。界面与模拟脚本共用。
 // 牌组从 12 张起，新牌直接加进来，特殊牌由指定的牌长成，抽到已有的牌则升级它；营地和回收站能移除一张。
+import { BADGE, BADGE_CHOICES, BADGE_IDS } from './badges';
+import type { BadgeId } from './badges';
 import { applyAction, BOND_CARRY, startBattle } from './battle';
 import type { Trace } from './battle';
 import {
@@ -52,7 +54,8 @@ export interface BattleRecord extends BattleStats {
   hpBefore: number;
 }
 
-export type Phase = 'map' | 'camp' | 'event' | 'battle' | 'reward' | 'route' | 'won' | 'lost';
+export type Phase =
+  'map' | 'camp' | 'event' | 'battle' | 'badge' | 'reward' | 'route' | 'won' | 'lost';
 
 export interface Session {
   seed: number;
@@ -72,6 +75,11 @@ export interface Session {
   maxHp: number;
   /** 带入下一场的羁绊。 */
   bond: number;
+  /** 带着的徽章，和刚打赢精英时摆出来的两枚。 */
+  badges: BadgeId[];
+  medals: BadgeId[];
+  /** 希望徽章还没用过。 */
+  hope: boolean;
   /** 整张地图，开局时按种子一次画完。 */
   map: Stop[][];
   /** 当前可选的奖励牌。 */
@@ -130,6 +138,8 @@ function beginBattle(s: Session) {
     route: s.route,
     tier: tierAt(s.index),
     bond: s.bond,
+    badges: s.badges,
+    hope: s.hope,
   });
 }
 
@@ -162,6 +172,9 @@ export function newSession(seed: number, partner: PartnerId): Session {
     hp: PLAYER_MAX_HP,
     maxHp: PLAYER_MAX_HP,
     bond: 0,
+    badges: [],
+    medals: [],
+    hope: true,
     map: drawMap(randomFrom(seed, 1)),
     offers: [],
     picks: 0,
@@ -329,26 +342,45 @@ function closeBattle(s: Session, won: boolean) {
     return;
   }
   s.bond = Math.min(BOND_CARRY, battle.bond);
+  if (s.badges.includes('hope')) s.hope = battle.hope;
   if (s.index === LAST_STOP) {
     s.phase = 'won';
     return;
   }
+  if (s.badges.includes('love')) s.hp = Math.min(s.maxHp, s.hp + BADGE.love);
   // 最后击败的排在前面；已经升级过的不再给。
   s.drops = [...new Set([...battle.drops].reverse().map((enemy) => lootOf(enemy)!))].filter(
     (id) => !s.deck.includes(`${id}+`),
   );
   // 先选进化路线再抽奖励，刚开放的牌马上就抽得到。
   if (choices(s).length) s.phase = 'route';
+  else if (stopOf(s).kind === 'elite') openMedals(s);
   else openRewards(s, spoils(s));
 }
 
 /** 打完这一场该选的路线，还不看条件。 */
 export const choices = (s: Session) =>
   nextRoutes(s.partner, s.route).filter((id) => FORKS_AT[ROUTES[id].after] <= s.index);
-/** 刚打赢的这一场抽几次奖励；事件里的精英多一次。 */
+/** 打赢精英：还没有的徽章里摆出两枚，选一枚，再抽牌。 */
+function openMedals(s: Session) {
+  s.phase = 'badge';
+  s.medals = deal(
+    BADGE_IDS.filter((id) => !s.badges.includes(id)),
+    BADGE_CHOICES,
+    randomFrom(s.seed, 800 + s.index),
+  );
+}
+export function takeBadge(s: Session, id: BadgeId): boolean {
+  if (s.phase !== 'badge' || !s.medals.includes(id)) return false;
+  s.badges = [...s.badges, id];
+  s.medals = [];
+  openRewards(s, spoils(s));
+  return true;
+}
+/** 刚打赢的这一场抽几次奖励；事件里的精英不给徽章，多抽两次。 */
 const spoils = (s: Session) => {
   const { kind } = s.records[s.records.length - 1];
-  return picksAt(s.index, kind) + (stopOf(s).kind === 'event' && kind === 'elite' ? 1 : 0);
+  return picksAt(s.index, kind) + (stopOf(s).kind === 'event' && kind === 'elite' ? 2 : 0);
 };
 
 function openRewards(s: Session, count: number) {
@@ -444,7 +476,7 @@ export const progress = (s: Session, id: RouteId) =>
 export const reached = (s: Session, id: RouteId) =>
   progress(s, id) >= (ROUTES[id].goal?.count ?? 0);
 /** 一站的事做完以后，看的是下一站的进化阶段。 */
-const between = (s: Session) => ['reward', 'route', 'map'].includes(s.phase);
+const between = (s: Session) => ['badge', 'reward', 'route', 'map'].includes(s.phase);
 const tierNow = (s: Session) => tierAt(between(s) ? s.index + 1 : s.index);
 /** 这一局已经开放的形态：选路线之前的，和走过的路线到眼下这一阶段为止的。 */
 export const unlockedForms = (s: Session) => [

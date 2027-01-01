@@ -54,6 +54,9 @@ describe('本地存档', () => {
     const old = saved.session.battle as Partial<Battle>;
     delete old.paid;
     delete old.twinned;
+    for (const key of ['badges', 'hope', 'struck', 'locked', 'ice'] as const) delete old[key];
+    for (const key of ['badges', 'medals', 'hope'] as const)
+      delete (saved.session as Partial<Session>)[key];
     delete (old.stats as Partial<BattleStats>).bloodCards;
     store[KEY] = JSON.stringify(saved);
     expect(loadSave().session).toEqual(session);

@@ -146,7 +146,7 @@ describe('内容完整性', () => {
       }
   });
 
-  it('敌人牌各来自一种敌人，只有隐身和霸王拳每场用一次；后面几章的首领和精英没有牌', () => {
+  it('敌人牌各来自一种敌人，只有隐身和霸王拳每场用一次；多数首领和后来的精英没有牌', () => {
     const cards = Object.values(CARDS);
     const loot = cards.filter((card) => card.pool === 'loot');
     expect(loot.filter((card) => card.exhaust).map((card) => card.id)).toEqual([
@@ -160,6 +160,8 @@ describe('内容完整性', () => {
       'machinedramon',
       'chaosdukemon',
       'beelzebumon',
+      'icedevimon',
+      'rookchessmon',
     ];
     const others = Object.keys(ENEMIES).filter((id) => !cardless.includes(id));
     expect(loot.map((card) => card.from).sort()).toEqual(others.sort());

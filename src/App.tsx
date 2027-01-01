@@ -14,12 +14,14 @@ import {
   newSession,
   rescueOf,
   sessionAct,
+  takeBadge,
   takeReward,
   stopOf,
   travel,
 } from './game/session';
 import type { Session } from './game/session';
 import type { Action } from './game/types';
+import { Worn } from './ui/Badges';
 import { BattleView } from './ui/BattleView';
 import { CardText, DeckGrid, preloadCards, Wearer } from './ui/Card';
 import { castOf, cueOf, strikeCue } from './ui/cues';
@@ -30,7 +32,7 @@ import { Icon } from './ui/icons';
 import { EventPage, MapPage } from './ui/Journey';
 import { Note } from './ui/Note';
 import { OfflinePanel } from './ui/OfflinePanel';
-import { CampPage, ResultPage, RewardPage, RoutePage, TitlePage } from './ui/pages';
+import { BadgePage, CampPage, ResultPage, RewardPage, RoutePage, TitlePage } from './ui/pages';
 import type { Frame, Replay } from './ui/replay';
 import { face, find, loadSave, meet, storeSave } from './ui/save';
 import type { SaveData } from './ui/save';
@@ -211,6 +213,17 @@ function Game() {
         onOpen={open}
       />
     );
+  else if (session.phase === 'badge')
+    screen = (
+      <BadgePage
+        session={session}
+        onTake={(id) => {
+          playSound('gain');
+          mutate((s) => void takeBadge(s, id));
+        }}
+        onOpen={open}
+      />
+    );
   else if (session.phase === 'reward')
     screen = (
       <RewardPage
@@ -264,7 +277,14 @@ function Game() {
             进度无法保存到本机
           </p>
         )}
-        <DeckSize.Provider value={session?.deck.length ?? 0}>{screen}</DeckSize.Provider>
+        <Worn.Provider
+          value={{
+            badges: session?.badges ?? [],
+            spent: session && !(session.battle?.hope ?? session.hope) ? ['hope'] : [],
+          }}
+        >
+          <DeckSize.Provider value={session?.deck.length ?? 0}>{screen}</DeckSize.Provider>
+        </Worn.Provider>
         {sheet === 'evolution' && (
           <Evolution
             partner={partner}

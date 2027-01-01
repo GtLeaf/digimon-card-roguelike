@@ -16,6 +16,7 @@ import {
   ROUND_CAP,
   sessionAct,
   sproutsOf,
+  takeBadge,
   takeReward,
   travel,
   waysOn,
@@ -175,6 +176,7 @@ export interface RunResult {
   cleared: number;
   hpEnd: number;
   deck: string[];
+  badges: string[];
   /** 每次奖励给了哪些牌、拿了哪张。 */
   choices: { index: number; offers: string[]; taken: string | null }[];
   /** 每次选路线时，按进化条件开放了哪几条。 */
@@ -215,6 +217,9 @@ export function simulateRun(seed: number, config: RunConfig): RunResult {
       open.push(openRoutes(s));
       // 每条路线都要量到，所以不看进化条件。
       enterRoute(s, config.path[s.path.length]);
+    } else if (s.phase === 'badge') {
+      // 抽签似的挑，每一枚都量得到；不动用局内随机数，别的选择因此不变。
+      takeBadge(s, s.medals[(seed + s.index) % s.medals.length]);
     } else if (s.phase === 'reward') {
       const pick = builder.reward(s, rand);
       choices.push({ index: s.index, offers: [...s.offers], taken: pick });
@@ -232,6 +237,7 @@ export function simulateRun(seed: number, config: RunConfig): RunResult {
     cleared,
     hpEnd: s.hp,
     deck: s.deck,
+    badges: s.badges,
     choices,
     open,
     battles: s.records,

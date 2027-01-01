@@ -9,7 +9,7 @@ import {
   evolveCost,
   HAND_SIZE,
   hasEvolution,
-  KEEP_LIMIT,
+  keepLimit,
   patternAt,
   sealsFrom,
 } from '../game/battle';
@@ -293,7 +293,7 @@ export function BattleView({
   };
   const endTurn = () => {
     // 手牌多于能留的张数时，先让玩家看清留下哪几张；连点两次就按默认的留。
-    if (!keeping && b.hand.length > KEEP_LIMIT) {
+    if (!keeping && b.hand.length > keepLimit(b)) {
       clear();
       setKeeping(true);
       return;
@@ -319,10 +319,12 @@ export function BattleView({
 
   const evolving = selection?.kind === 'evolve';
 
+  const rule = b.enemies.find((e) => e.def.rule && e.hp > 0);
+
   // 手牌上方的一行字。出牌的经过由飘字、动作和音效表现，不再写一遍。
   let note;
   if (playing || over) note = <Note />;
-  else if (keeping) note = <Note tone="tip">留下 {KEEP_LIMIT} 张</Note>;
+  else if (keeping) note = <Note tone="tip">留下 {keepLimit(b)} 张</Note>;
   else if (choice && !choice.playable) note = <Note tone="bad">{choice.blocked}</Note>;
   else if (choice)
     note = (
@@ -348,7 +350,8 @@ export function BattleView({
         ))}
       </Note>
     );
-  else note = <Note tone="tip">{tip?.text}</Note>;
+  // 精英的规矩在第一回合说一遍，之后点开它再看。
+  else note = <Note tone="tip">{tip?.text ?? (b.round === 1 && rule?.def.trait)}</Note>;
 
   return (
     <div

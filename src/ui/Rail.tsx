@@ -212,6 +212,15 @@ export function Rail({
       )}
       <div className="tl-row-you">
         <Pips time={1} label="你的时间" />
+        {b.ice && (
+          <span
+            className="tl-ice"
+            style={{ gridColumn: b.ice + 1 }}
+            aria-label={`时刻 ${b.ice} 结冰`}
+          >
+            冰
+          </span>
+        )}
         {TICKS.map((tick) => (
           <small key={tick} style={{ gridColumn: tick + 1 }}>
             {tick}

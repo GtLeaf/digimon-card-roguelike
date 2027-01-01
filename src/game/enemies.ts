@@ -159,39 +159,80 @@ export const enemies: EnemyDef[] = [
     ],
   },
   {
-    // 第一章的精英：连抓、瞪眼、俯冲，一回合比一回合重。
+    // 第一章的精英：红瞳每回合定住一张手牌，挡准一次才解得开。
     id: 'devidramon',
     name: '邪龙兽',
-    hp: 170,
+    trait: '每回合定住一张手牌，精准防御能解开。',
+    rule: 'glare',
+    hp: 190,
     poise: 7,
     pattern: [
       [
-        { at: 2, name: '深红之爪', damage: 9 },
-        { at: 4, name: '深红之爪', damage: 9 },
+        { at: 2, name: '深红之爪', damage: 11 },
+        { at: 4, name: '深红之爪', damage: 11 },
       ],
       [
-        { at: 1, name: '红瞳', strength: 1, swift: true },
-        { at: 6, name: '噬咬', damage: 14 },
+        { at: 3, name: '黑翼', damage: 9 },
+        { at: 6, name: '噬咬', damage: 15 },
       ],
-      [{ at: 5, name: '黑翼俯冲', damage: 25, chargeFrom: 2 }],
+      [{ at: 5, name: '黑翼俯冲', damage: 29, chargeFrom: 2 }],
     ],
   },
   {
-    // 第二章的精英：连击回合与蓄力大招交替。
+    // 第一章的精英：冻住自己要出手的一格，牌停不上去，就没法在那里挡准。
+    id: 'icedevimon',
+    name: '冰恶魔兽',
+    trait: '每回合有一格结冰，牌不能停在上面。',
+    rule: 'ice',
+    hp: 175,
+    poise: 7,
+    pattern: [
+      [
+        { at: 3, name: '冰爪', damage: 10 },
+        { at: 5, name: '冰爪', damage: 10 },
+      ],
+      [{ at: 4, name: '霜翼', damage: 21, chargeFrom: 2 }],
+      [
+        { at: 2, name: '寒气', damage: 6 },
+        { at: 6, name: '寒气', damage: 10 },
+      ],
+    ],
+  },
+  {
+    // 第二章的精英：你失去多少生命，它就回复多少，挡不满就打不完。
     id: 'devimon',
     name: '恶魔兽',
+    trait: '你失去多少生命，它就回复多少。',
+    rule: 'drain',
     hp: 300,
     poise: 8,
     pattern: [
       [
-        { at: 2, name: '爪击', damage: 15 },
-        { at: 6, name: '爪击', damage: 15 },
+        { at: 2, name: '爪击', damage: 16 },
+        { at: 6, name: '爪击', damage: 16 },
       ],
       [
-        { at: 1, name: '恶意', strength: 2, swift: true },
-        { at: 4, name: '邪翼', shield: 10 },
+        { at: 3, name: '恶意之触', damage: 13 },
+        { at: 5, name: '恶意之触', damage: 13 },
       ],
       [{ at: 5, name: '死亡之爪', damage: 43, chargeFrom: 2 }],
+    ],
+  },
+  {
+    // 第二章的精英：不打出破绽就啃不动，拳头慢而重。
+    id: 'rookchessmon',
+    name: '城堡棋兽',
+    trait: '露出破绽之前，受到的伤害减半。',
+    rule: 'armor',
+    hp: 240,
+    poise: 8,
+    pattern: [
+      [{ at: 4, name: '城墙', damage: 30, chargeFrom: 2 }],
+      [
+        { at: 2, name: '炮击', damage: 7, hits: 2 },
+        { at: 5, name: '炮击', damage: 7, hits: 2 },
+      ],
+      [{ at: 6, name: '王车易位', damage: 37, chargeFrom: 3 }],
     ],
   },
   {
@@ -258,36 +299,46 @@ export const enemies: EnemyDef[] = [
     ],
   },
   {
-    // 第三章的精英：瞄准的回合不还手，下一回合就是无限炮。
+    // 第三章的精英：数到 0 就是无限炮，打出破绽能让它重新数。
     id: 'machinedramon',
     name: '机械邪龙兽',
+    trait: '数到 0 就开炮，打出破绽会重新数。',
+    rule: 'count',
     hp: 400,
-    poise: 11,
-    pattern: [
-      [
-        { at: 2, name: '激光', damage: 7, hits: 2 },
-        { at: 5, name: '激光', damage: 7, hits: 2 },
-      ],
-      [{ at: 3, name: '瞄准', shield: 14, strength: 2 }],
-      [{ at: 6, name: '无限炮', damage: 50, chargeFrom: 3 }],
-    ],
-  },
-  {
-    // 第三章的精英：盾与枪轮流来，没有整回合的空当。
-    id: 'chaosdukemon',
-    name: '混沌公爵兽',
-    hp: 370,
     poise: 10,
     pattern: [
       [
-        { at: 1, name: '魔盾', shield: 14, swift: true },
-        { at: 4, name: '魔枪', damage: 20 },
+        { at: 2, name: '激光', damage: 8, hits: 2 },
+        { at: 5, name: '激光', damage: 8, hits: 2 },
+      ],
+      [
+        { at: 1, name: '瞄准', shield: 10, swift: true },
+        { at: 4, name: '巨爪', damage: 22 },
+      ],
+      [{ at: 6, name: '无限炮', damage: 66, chargeFrom: 2 }],
+    ],
+  },
+  {
+    // 第三章的精英：魔盾挡下的伤害会弹回来，先等等，或者先举盾再打。
+    id: 'chaosdukemon',
+    name: '混沌公爵兽',
+    trait: '打在它护盾上的伤害会弹回来。',
+    rule: 'mirror',
+    hp: 360,
+    poise: 10,
+    pattern: [
+      [
+        { at: 1, name: '魔盾', shield: 16, swift: true },
+        { at: 4, name: '魔枪', damage: 22 },
       ],
       [
         { at: 2, name: '突刺', damage: 9, hits: 2 },
         { at: 5, name: '突刺', damage: 9, hits: 2 },
       ],
-      [{ at: 5, name: '审判射击', damage: 46, chargeFrom: 2 }],
+      [
+        { at: 2, name: '魔盾', shield: 16 },
+        { at: 5, name: '审判射击', damage: 39, chargeFrom: 3 },
+      ],
     ],
   },
   {

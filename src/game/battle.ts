@@ -1,4 +1,6 @@
 // 时间轴战斗引擎：纯函数式状态变更，不依赖界面。回合内没有随机，界面预览与实际结果一致。
+import { BADGE } from './badges';
+import type { BadgeId } from './badges';
 import {
   cardDef,
   ENEMIES,
@@ -74,9 +76,14 @@ export interface BattleSetup {
   route?: RouteId | null;
   tier?: number;
   bond?: number;
+  badges?: BadgeId[];
+  /** 希望徽章还能不能用；不写就是还没用过。 */
+  hope?: boolean;
 }
 
 export function startBattle(setup: BattleSetup): Battle {
+  const badges = setup.badges ?? [];
+  const softer = badges.includes('honesty') ? BADGE.honesty : 0;
   const b: Battle = {
     rng: setup.seed >>> 0,
     seq: 0,
@@ -90,7 +97,9 @@ export function startBattle(setup: BattleSetup): Battle {
     block: 0,
     parried: 0,
     holdBlock: false,
-    bond: Math.min(BOND_CARRY, setup.bond ?? 0),
+    bond:
+      Math.min(BOND_CARRY, setup.bond ?? 0) +
+      (badges.includes('friendship') ? BADGE.friendship : 0),
     evolved: false,
     rally: 0,
     haste: 0,
@@ -99,6 +108,11 @@ export function startBattle(setup: BattleSetup): Battle {
     charge: 0,
     paid: 0,
     twinned: false,
+    badges,
+    hope: badges.includes('hope') && setup.hope !== false,
+    struck: false,
+    locked: null,
+    ice: null,
     seals: [],
     fired: 0,
     draw: [],
@@ -111,8 +125,8 @@ export function startBattle(setup: BattleSetup): Battle {
         def,
         hp: Math.round(def.hp * RULES.enemyHp),
         block: 0,
-        poise: def.poise,
-        poiseMax: def.poise,
+        poise: def.poise - softer,
+        poiseMax: def.poise - softer,
         burn: 0,
         strength: 0,
         broken: false,
@@ -162,6 +176,7 @@ export function cloneBattle(b: Battle): Battle {
     discard: [...b.discard],
     exhausted: [...b.exhausted],
     enemies: b.enemies.map((e) => ({ ...e, actions: e.actions.map((a) => ({ ...a })) })),
+    badges: [...b.badges],
     drops: [...b.drops],
     stats: { ...b.stats },
     events: [],
@@ -192,7 +207,15 @@ const passive = (b: Battle, kind: PerkKind) =>
 
 /** 敌人在某回合的时间轴模板。 */
 export const patternAt = (e: Enemy, round: number) =>
-  e.def.pattern[(round - 1) % e.def.pattern.length];
+  e.def.pattern[(round - 1 + (e.skip ?? 0)) % e.def.pattern.length];
+/** 会倒数的敌人还有几回合开炮；0 就是这一回合。 */
+export const countOf = (b: Battle, e: Enemy) =>
+  e.def.rule === 'count'
+    ? e.def.pattern.length - 1 - e.def.pattern.indexOf(patternAt(e, b.round))
+    : null;
+export const wears = (b: Battle, badge: BadgeId) => b.badges.includes(badge);
+/** 回合结束时能留下几张牌。 */
+export const keepLimit = (b: Battle) => KEEP_LIMIT + (wears(b, 'knowledge') ? BADGE.knowledge : 0);
 
 function drawCards(b: Battle, count: number) {
   for (let i = 0; i < count; i++) {
@@ -221,6 +244,7 @@ function beginRound(b: Battle) {
   b.dodge = 0;
   b.paid = 0;
   b.twinned = false;
+  b.struck = false;
   b.fired = 0;
   for (const e of alive(b)) {
     // 破绽在下回合恢复：韧性回满且上限加 2。未被打出破绽时，已削减的韧性保留。
@@ -237,6 +261,21 @@ function beginRound(b: Battle) {
       for (const a of e.actions) if (a.damage) a.damage = Math.round(a.damage * RULES.enemyDamage);
   }
   drawCards(b, HAND_SIZE);
+  beset(b);
+}
+
+/** 精英每回合使的绊子：定住一张手牌，或者冻住它要出手的一格。 */
+function beset(b: Battle) {
+  const pick = <T>(items: T[]) => items[Math.floor(rand(b) * items.length)];
+  b.locked = null;
+  b.ice = null;
+  for (const { def, actions } of alive(b)) {
+    if (def.rule === 'glare' && b.hand.length) b.locked = pick(b.hand).uid;
+    if (def.rule === 'ice') {
+      const strikes = actions.filter((a) => a.damage).map((a) => a.at);
+      b.ice = pick(strikes.length ? strikes : [2, 3, 4, 5]);
+    }
+  }
 }
 
 function killEnemy(b: Battle, e: Enemy) {
@@ -263,20 +302,37 @@ function killEnemy(b: Battle, e: Enemy) {
   if (!alive(b).length) b.outcome = 'won';
 }
 
+/** 挨一下：先由护盾挡，剩下的扣生命。返回是不是靠希望徽章撑住的。 */
+function suffer(b: Battle, damage: number) {
+  const absorbed = Math.min(damage, b.block);
+  b.block -= absorbed;
+  b.parried += absorbed;
+  const endured = b.hope && damage - absorbed >= b.hp;
+  const lost = Math.min(b.hp, damage - absorbed) - (endured ? 1 : 0);
+  b.hp -= lost;
+  b.stats.hpLost += lost;
+  if (endured) b.hope = false;
+  if (b.hp <= 0) b.outcome = 'lost';
+  return endured;
+}
+
+const endure = (b: Battle) => emit(b, { kind: 'endure', text: '希望徽章留住了 1 点生命' });
+
 function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
   if (b.outcome !== 'ongoing' || e.hp <= 0 || a.state !== 'pending') return;
   const index = b.enemies.indexOf(e);
   const action = e.actions.indexOf(a);
   // 灼烧：每执行一次行动先受到等同层数的伤害，再减 1 层；烧死则行动不发生。
   if (e.burn > 0) {
-    e.hp -= e.burn;
-    b.stats.damageDealt += e.burn;
-    b.stats.burned += e.burn;
+    const scorched = softened(e, e.burn);
+    e.hp -= scorched;
+    b.stats.damageDealt += scorched;
+    b.stats.burned += scorched;
     emit(b, {
       kind: 'burn',
-      text: `${e.def.name}受到 ${e.burn} 灼烧`,
+      text: `${e.def.name}受到 ${scorched} 灼烧`,
       enemy: index,
-      amount: e.burn,
+      amount: scorched,
     });
     e.burn--;
     if (e.hp <= 0) {
@@ -309,22 +365,15 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
   }
   let total = 0;
   let blocked = 0;
+  let endured = false;
   for (let h = 0; h < (a.hits ?? 1); h++) {
     const damage = a.damage + e.strength;
+    const before = b.hp;
     const absorbed = Math.min(damage, b.block);
-    b.block -= absorbed;
-    b.parried += absorbed;
+    endured = suffer(b, damage);
     blocked += absorbed;
-    const lost = damage - absorbed;
-    if (!lost) continue;
-    b.hp -= lost;
-    total += lost;
-    b.stats.hpLost += lost;
-    if (b.hp <= 0) {
-      b.hp = 0;
-      b.outcome = 'lost';
-      break;
-    }
+    total += before - b.hp;
+    if (endured || b.outcome !== 'ongoing') break;
   }
   emit(b, {
     kind: 'attack',
@@ -336,6 +385,11 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
     amount: blocked,
     player: total,
   });
+  if (endured) endure(b);
+  const gained = e.def.rule === 'drain' ? Math.min(total, e.def.hp - e.hp) : 0;
+  if (!gained) return;
+  e.hp += gained;
+  emit(b, { kind: 'heal', text: `${e.def.name}回复 ${gained} 生命`, enemy: index, amount: gained });
 }
 
 /** 结算某一时刻上的敌方行动；swift 为 true 只结算迅捷行动，false 只结算其余。 */
@@ -374,6 +428,25 @@ function cancelNext(b: Battle, e: Enemy, verb: string) {
   if (next) cancelAction(b, e, next, verb);
 }
 
+/** 铁壁还在时，受到的伤害减半。 */
+const softened = (e: Enemy, damage: number) =>
+  e.def.rule === 'armor' && !e.broken ? Math.ceil(damage / 2) : damage;
+
+/** 被护盾挡下的伤害弹回来。 */
+function reflect(b: Battle, e: Enemy, damage: number) {
+  const before = b.hp;
+  const shield = b.block;
+  const endured = suffer(b, damage);
+  emit(b, {
+    kind: 'attack',
+    text: `${e.def.name}的护盾弹回 ${damage} 伤害`,
+    enemy: b.enemies.indexOf(e),
+    amount: shield - b.block,
+    player: before - b.hp,
+  });
+  if (endured) endure(b);
+}
+
 /** 打敌人一下，返回真正打掉的生命。 */
 function hitEnemy(
   b: Battle,
@@ -382,9 +455,9 @@ function hitEnemy(
   impact: number,
   source?: BattleEvent['source'],
 ) {
-  if (e.hp <= 0) return 0;
+  if (e.hp <= 0 || b.outcome !== 'ongoing') return 0;
   const index = b.enemies.indexOf(e);
-  let dealt = e.broken ? Math.floor(damage * BREAK_RATE) : damage;
+  let dealt = e.broken ? Math.floor(damage * BREAK_RATE) : softened(e, damage);
   const absorbed = Math.min(dealt, e.block);
   e.block -= absorbed;
   dealt -= absorbed;
@@ -401,6 +474,10 @@ function hitEnemy(
     killEnemy(b, e);
     return dealt;
   }
+  if (absorbed && e.def.rule === 'mirror') {
+    reflect(b, e, absorbed);
+    if (b.outcome !== 'ongoing') return dealt;
+  }
   if (e.broken || impact <= 0) return dealt;
   e.poise -= impact;
   if (e.poise > 0) return dealt;
@@ -410,6 +487,8 @@ function hitEnemy(
   gainBond(b, 1);
   emit(b, { kind: 'break', text: `${e.def.name}露出破绽`, enemy: index });
   cancelNext(b, e, '打断');
+  // 从下一回合起重新数。
+  if (e.def.rule === 'count') e.skip = e.def.pattern.length - (b.round % e.def.pattern.length);
   if (usesCharge(b.partner)) gainCharge(b, BREAK_CHARGE);
   return dealt;
 }
@@ -505,6 +584,8 @@ function bonusDamage(b: Battle, e: Enemy, effect: Effect) {
     (effect.bloodDamage ?? 0) * b.paid
   );
 }
+/** 勇气徽章：本回合第一次攻击的第一段追加的伤害。 */
+export const braveBonus = (b: Battle) => (wears(b, 'courage') && !b.struck ? BADGE.courage : 0);
 /** 随战况追加的护盾；吞噬灼烧的那部分要看打谁，不在这里。卡面上的数字也用它。 */
 export const bonusShield = (b: Battle, effect: Effect) =>
   Math.floor((effect.burnShield ?? 0) * alive(b).reduce((total, e) => total + e.burn, 0)) +
@@ -523,6 +604,10 @@ function spendCharge(b: Battle, most: number) {
 /** 每点噬能让这张牌多打一段，而不是加伤害或回复。 */
 export const spendsForHits = (effect: Effect) =>
   !!(effect.spend && effect.damage && !effect.spendDamage && !effect.spendHeal);
+
+/** 精英不让打的牌：被红瞳定住的，或者会停在冰上的。 */
+export const barred = (b: Battle, uid: number, landing: number): 'glare' | 'ice' | null =>
+  b.locked === uid ? 'glare' : landing === b.ice && landing > b.cursor ? 'ice' : null;
 
 /** 生命付不付得起：付完要还能站着。 */
 export const affords = (b: Battle, effect: Effect) => b.hp > (effect.cost ?? 0);
@@ -546,6 +631,7 @@ function stealFrom(b: Battle, e: Enemy) {
 
 /** 咬中回复的生命，一张牌合在一起算。 */
 function suck(b: Battle, amount: number) {
+  if (b.outcome === 'lost') return;
   const gained = Math.min(amount, b.maxHp - b.hp);
   if (!gained) return;
   b.hp += gained;
@@ -588,7 +674,7 @@ function applyEffect(
     }
   let countered = false;
   if (shield > 0) {
-    if (precise) shield += PRECISE_BONUS;
+    if (precise) shield += PRECISE_BONUS + (wears(b, 'purity') ? BADGE.purity : 0);
     b.block += shield;
     if (precise) {
       b.stats.precise++;
@@ -598,6 +684,7 @@ function applyEffect(
         text: `精准防御，护盾 ${shield}`,
         amount: shield,
       });
+      b.locked = null;
       countered = !!effect.counter;
       const riposte = (effect.riposte ?? 0) + passive(b, 'riposte');
       if (riposte) for (const e of preciseFoes(b, tick)) hitEnemy(b, e, riposte, 1, 'passive');
@@ -609,11 +696,13 @@ function applyEffect(
     const rate = b.counter ? COUNTER_RATE : 1;
     if (b.counter) emit(b, { kind: 'counter', text: '反击，伤害翻倍' });
     b.counter = false;
+    const brave = braveBonus(b);
+    b.struck = true;
     const twin = spent && !b.twinned ? passive(b, 'twin') : 0;
     const again: [Enemy, number[]][] = [];
     let healed = 0;
     for (const e of targets) {
-      const first = bonusDamage(b, e, effect) + (effect.spendDamage ?? 0) * spent;
+      const first = bonusDamage(b, e, effect) + (effect.spendDamage ?? 0) * spent + brave;
       const hits = (effect.hits ?? 1) + (spendsForHits(effect) ? spent : 0);
       const whole = !e.broken;
       b.stats.burned += ((effect.detonate ?? 0) + (effect.burnDamage ?? 0)) * e.burn * rate;
@@ -740,11 +829,11 @@ export function legalActions(b: Battle): Action[] {
   const actions: Action[] = [];
   const seen = new Set<string>();
   for (const { uid, id } of b.hand) {
-    if (seen.has(id)) continue;
+    if (uid === b.locked || seen.has(id)) continue;
     seen.add(id);
     const effect = cardEffect(b, id);
     const landing = b.cursor + cardTime(b, id);
-    if (landing > ROUND_TICKS || !affords(b, effect)) continue;
+    if (landing > ROUND_TICKS || !affords(b, effect) || barred(b, uid, landing)) continue;
     const targets = needsTarget(effect) ? targetsAt(b, landing) : [undefined];
     const ticks = effect.seal ? [1, 2, 3, 4, 5, 6] : [undefined];
     for (const target of targets)
@@ -782,7 +871,7 @@ export function defaultKeep(b: Battle) {
   };
   return [...b.hand]
     .sort((x, y) => value(y.id) - value(x.id))
-    .slice(0, KEEP_LIMIT)
+    .slice(0, keepLimit(b))
     .map((card) => card.uid);
 }
 
@@ -806,7 +895,7 @@ function perform(b: Battle, action: Action): boolean {
   if (b.outcome !== 'ongoing') return false;
   if (action.type === 'end') {
     const keep = action.keep ?? defaultKeep(b);
-    if (keep.length > KEEP_LIMIT) return false;
+    if (keep.length > keepLimit(b)) return false;
     b.events = [];
     finishRound(b);
     if (b.outcome === 'ongoing') nextRound(b, keep);
@@ -819,6 +908,7 @@ function perform(b: Battle, action: Action): boolean {
     b.evolved = true;
     b.stats.evolutions++;
     emit(b, { kind: 'evolve', text: `进化为${FORM_NAMES[currentForm(b)]}` });
+    if (wears(b, 'light')) b.haste += BADGE.light;
     gainCharge(b, passive(b, 'load') + passive(b, 'endless'));
     return true;
   }
@@ -827,7 +917,7 @@ function perform(b: Battle, action: Action): boolean {
   const effect = cardEffect(b, card.id);
   const time = cardTime(b, card.id);
   const landing = b.cursor + time;
-  if (landing > ROUND_TICKS || !affords(b, effect)) return false;
+  if (landing > ROUND_TICKS || !affords(b, effect) || barred(b, card.uid, landing)) return false;
   if (needsTarget(effect)) {
     const e = action.target === undefined ? undefined : b.enemies[action.target];
     if (!e || !targetable(e, landing)) return false;

@@ -19,7 +19,10 @@ import {
 import { campHeal, choices, gainOf, growth, openRoutes, restHeal } from '../game/session';
 import type { Gain, Session } from '../game/session';
 import { CAMP, chapterAt, CHAPTERS } from '../game/journey';
+import { BADGES } from '../game/badges';
+import type { BadgeId } from '../game/badges';
 import type { PartnerId, RouteId } from '../game/types';
+import { BadgeIcon } from './Badges';
 import { Campfire } from './Campfire';
 import { Card, cardNames, CardText, Head, Wearer } from './Card';
 import { Perks } from './Evolution';
@@ -166,6 +169,51 @@ export function TitlePage({
           )}
           <OfflineStatus />
         </p>
+      </section>
+    </div>
+  );
+}
+
+/** 打赢精英：两枚徽章里拿一枚，拿了才去抽牌。 */
+export function BadgePage({
+  session: s,
+  onTake,
+  onOpen,
+}: {
+  session: Session;
+  onTake: (id: BadgeId) => void;
+  onOpen: OpenSheet;
+}) {
+  const [picked, setPicked] = useState<BadgeId | null>(null);
+  return (
+    <div className="tl-page">
+      <Rest session={s} onOpen={onOpen} />
+      <section className="tl-body">
+        {picked ? <Note>{BADGES[picked].text}</Note> : <Note tone="title">选一枚徽章</Note>}
+        <div className="tl-medals" role="group" aria-label="徽章">
+          {s.medals.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={id === picked ? 'is-selected' : picked ? 'is-dim' : ''}
+              aria-pressed={id === picked}
+              onClick={() => setPicked(id)}
+            >
+              <BadgeIcon id={id} size={72} />
+              <strong>{BADGES[id].name}</strong>
+            </button>
+          ))}
+        </div>
+        <footer className="tl-bottom">
+          <button
+            type="button"
+            className="tl-button is-main"
+            disabled={!picked}
+            onClick={() => picked && onTake(picked)}
+          >
+            收下
+          </button>
+        </footer>
       </section>
     </div>
   );

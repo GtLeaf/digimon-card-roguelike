@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyAction,
+  barred,
   canEvolve,
   cardTime,
+  countOf,
   currentForm,
   defaultKeep,
+  evolveCost,
   legalActions,
   startBattle,
 } from '../src/game/battle';
@@ -763,5 +766,143 @@ describe('小妖兽的进化', () => {
     b.hand = [{ uid: 1, id: 'night' }];
     applyAction(b, { type: 'play', uid: 1, target: 0 });
     expect(b.charge).toBe(3);
+  });
+});
+
+describe('精英的规矩', () => {
+  it('红瞳每回合定住一张手牌，打不出；精准防御解开，下回合再定一张', () => {
+    const b = setup([foe([hit(1, 5)], { rule: 'glare' })], ['claw', 'claw', 'guard']);
+    expect(b.locked).not.toBeNull();
+    b.locked = 100;
+    expect(play(b, 0)).toBe(false);
+    // 同名的另一张不受影响。
+    expect(legalActions(b)).toContainEqual({ type: 'play', uid: 101, target: 0, at: undefined });
+    expect(play(b, 2)).toBe(true);
+    expect(b.stats.precise).toBe(1);
+    expect(b.locked).toBeNull();
+    expect(play(b, 0)).toBe(true);
+    end(b);
+    expect(b.hand.some((card) => card.uid === b.locked)).toBe(true);
+  });
+
+  it('冰结在它要出手的一格：牌不能停在上面，可以越过去，符印照样能放', () => {
+    const b = setup([foe([hit(2, 5)], { rule: 'ice' })], ['rock', 'claw', 'claw', 'charm']);
+    expect(b.ice).toBe(2);
+    expect(barred(b, 100, 2)).toBe('ice');
+    expect(play(b, 0)).toBe(false);
+    expect(play(b, 1)).toBe(true);
+    // 再打一张耗时 1 的也会停在冰上，耗时 2 的越过去。
+    expect(play(b, 2)).toBe(false);
+    expect(play(b, 3, 0, 2)).toBe(true);
+    expect(b.cursor).toBe(3);
+    expect(b.seals).toMatchObject([{ round: 2, at: 2 }]);
+  });
+
+  it('吸走多少生命就回复多少，挡下的不算，不会超过上限', () => {
+    const b = setup([foe([hit(1, 20)], { rule: 'drain' })], ['guard']);
+    b.enemies[0].hp = 50;
+    b.block = 8;
+    end(b);
+    expect(b.hp).toBe(68);
+    expect(b.enemies[0].hp).toBe(62);
+    b.enemies[0].hp = 95;
+    end(b);
+    expect(b.enemies[0].hp).toBe(100);
+  });
+
+  it('露出破绽之前伤害减半，灼烧也一样；破绽时照常 1.5 倍', () => {
+    const b = setup([foe([hit(6, 1)], { rule: 'armor' })], ['claw', 'claw']);
+    play(b, 0);
+    expect(b.enemies[0].hp).toBe(97);
+    b.enemies[0].burn = 5;
+    b.enemies[0].broken = true;
+    play(b, 1);
+    expect(b.enemies[0].hp).toBe(88);
+    b.enemies[0].broken = false;
+    end(b);
+    expect(b.enemies[0].hp).toBe(85);
+  });
+
+  it('打在护盾上的伤害弹回来，自己的护盾挡得住；没有护盾就不弹', () => {
+    const b = setup([foe([], { rule: 'mirror' })], ['claw', 'claw', 'claw']);
+    b.enemies[0].block = 8;
+    b.block = 4;
+    play(b, 0);
+    expect(b).toMatchObject({ hp: 78, block: 0 });
+    play(b, 1);
+    expect(b.hp).toBe(76);
+    play(b, 2);
+    expect(b.hp).toBe(76);
+    // 弹回来的也会打倒自己，之后什么都不再发生。
+    const last = setup([foe([], { rule: 'mirror' })], ['claw'], { hp: 3 });
+    last.enemies[0].block = 50;
+    play(last, 0);
+    expect(last).toMatchObject({ hp: 0, outcome: 'lost' });
+  });
+
+  it('数到 0 开炮；打出破绽，下一回合重新数', () => {
+    const pattern = [[hit(6, 1)], [hit(6, 2)], [hit(6, 30)]];
+    const b = setup([foe([], { rule: 'count', pattern, poise: 1 })], ['claw']);
+    const count = () => countOf(b, b.enemies[0]);
+    expect(count()).toBe(2);
+    end(b);
+    expect(count()).toBe(1);
+    b.hand = [{ uid: 100, id: 'claw' }];
+    play(b, 0);
+    expect(b.enemies[0].broken).toBe(true);
+    end(b);
+    expect(count()).toBe(2);
+    end(b);
+    end(b);
+    expect(count()).toBe(0);
+    expect(b.enemies[0].actions[0].damage).toBe(30);
+  });
+});
+
+describe('徽章', () => {
+  it('勇气只加在每回合第一次攻击上', () => {
+    const b = setup([foe([])], ['claw', 'claw'], { badges: ['courage'] });
+    play(b, 0);
+    play(b, 1);
+    expect(b.enemies[0].hp).toBe(100 - 6 - 4 - 6);
+    end(b);
+    expect(b.struck).toBe(false);
+  });
+
+  it('友情多 1 点羁绊，诚实削 1 点韧性，知识多留一张', () => {
+    const b = setup([foe([], { poise: 6 })], ['claw', 'claw', 'guard', 'guard'], {
+      badges: ['friendship', 'honesty', 'knowledge'],
+      bond: 3,
+    });
+    expect(b.bond).toBe(5);
+    expect(b.enemies[0]).toMatchObject({ poise: 5, poiseMax: 5 });
+    expect(defaultKeep(b)).toHaveLength(3);
+    expect(end(b, [100, 101, 102, 103])).toBe(false);
+    expect(end(b, [100, 101, 102])).toBe(true);
+  });
+
+  it('纯真让精准防御的护盾更厚，光明让进化后的下一张牌快一格', () => {
+    const plain = setup([foe([hit(1, 0), hit(1, 1)])], ['guard']);
+    const pure = setup([foe([hit(1, 0), hit(1, 1)])], ['guard'], { badges: ['purity'] });
+    play(plain, 0);
+    play(pure, 0);
+    expect(pure.block - plain.block).toBe(2);
+    const b = setup([foe([])], ['rock', 'rock'], { badges: ['light'] });
+    evolve(b);
+    expect(evolveCost(b)).toBe(5);
+    const slow = cardTime(b, 'rock');
+    play(b, 0);
+    expect(cardTime(b, 'rock')).toBe(slow + 1);
+  });
+
+  it('希望把倒下的那一下留在 1 点生命，只有一次', () => {
+    const b = setup([foe([hit(2, 90, { hits: 2 })])], [], { badges: ['hope'] });
+    end(b);
+    expect(b).toMatchObject({ hp: 1, outcome: 'ongoing', hope: false });
+    end(b);
+    expect(b.outcome).toBe('lost');
+    const used = setup([foe([hit(2, 90)])], [], { badges: ['hope'], hope: false });
+    end(used);
+    expect(used.outcome).toBe('lost');
   });
 });

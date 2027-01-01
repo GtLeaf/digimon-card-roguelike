@@ -1,6 +1,7 @@
 // 画面顶端的一行：菜单、牌组。中间在战斗中让给敌人的血条，在地图上写地名。
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
+import { BadgeRow } from './Badges';
 import { Icon } from './icons';
 
 /** 牌组现在有几张，写在牌组按钮的角上。 */
@@ -24,6 +25,7 @@ export function TopBar({
         <Icon name="deck" size={18} label="牌组" />
         <small>{size}</small>
       </button>
+      <BadgeRow />
     </div>
   );
 }

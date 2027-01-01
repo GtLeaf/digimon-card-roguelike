@@ -57,6 +57,7 @@ interface Flight {
 export function BattleView({
   battle: b,
   stageIndex,
+  boss,
   records,
   replay,
   learning,
@@ -66,6 +67,8 @@ export function BattleView({
 }: {
   battle: Battle;
   stageIndex: number;
+  /** 首领战：血条横在最上面，显出分量；别的战斗血条跟着敌人。 */
+  boss: boolean;
   /** 之前打完的几场，用来数进化条件。 */
   records: BattleStats[];
   /** 上一个行动的经过，用来逐条播放。 */
@@ -333,7 +336,7 @@ export function BattleView({
 
   return (
     <div
-      className={`tl-battle${view.evolved ? ' is-evolved' : ''}${frame ? ` fx-${frame.event.kind}` : ''}${frame?.event.player ? ' is-hurt' : ''}`}
+      className={`tl-battle${boss ? '' : ' is-field'}${view.evolved ? ' is-evolved' : ''}${frame ? ` fx-${frame.event.kind}` : ''}${frame?.event.player ? ' is-hurt' : ''}`}
       // 播放经过时点任何地方都会直接跳到结果；回合交替时这一下只用来跳过，免得误点。
       onPointerDownCapture={() => {
         swallow.current = playing && (ending || over);
@@ -350,6 +353,7 @@ export function BattleView({
         battle={view}
         after={playing ? null : (preview?.battle ?? null)}
         stage={stageIndex}
+        boss={boss}
         form={form}
         frame={frame}
         frames={replay ? replay.frames.slice(0, seen) : []}
@@ -398,6 +402,7 @@ export function BattleView({
       <Rail
         battle={view}
         rows={rows}
+        slim={!boss}
         choice={playing ? null : choice}
         choiceIcon={pickedIcon}
         after={playing ? null : (preview?.battle ?? null)}

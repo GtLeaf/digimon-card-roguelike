@@ -102,6 +102,7 @@ function SealMark({ seals, stepped, ghost }: { seals: Seal[]; stepped: boolean; 
 export function Rail({
   battle: b,
   rows,
+  slim,
   choice,
   choiceIcon,
   after,
@@ -116,6 +117,8 @@ export function Rail({
   battle: Battle;
   /** 哪些敌人占一行。 */
   rows: boolean[];
+  /** 两个敌人合占一行的高度。 */
+  slim: boolean;
   choice: Choice | null;
   choiceIcon: IconName;
   /** 选中的牌打出后的战斗状态。 */
@@ -144,13 +147,18 @@ export function Rail({
     if (!seals.length) return null;
     return <SealMark seals={seals} stepped={actsAt(b, round, at)} ghost={coming.length > 0} />;
   };
+  const lanes = slim && rows.filter(Boolean).length > 1;
   return (
-    <section className="tl-rail" aria-label="时间轴" style={{ '--at': b.cursor } as CSSProperties}>
+    <section
+      className={`tl-rail${lanes ? ' is-lanes' : ''}`}
+      aria-label="时间轴"
+      style={{ '--at': b.cursor } as CSSProperties}
+    >
       <span className="tl-past" aria-hidden="true" />
       {b.enemies.map((enemy, index) =>
         rows[index] ? (
           <div key={index} className={`tl-row-foe${enemy.hp > 0 ? '' : ' is-gone'}`}>
-            <Head id={enemy.def.id} />
+            <Head id={enemy.def.id} size={lanes ? 18 : 28} />
             {enemy.actions.map((action, actionIndex) => (
               <Token
                 key={actionIndex}

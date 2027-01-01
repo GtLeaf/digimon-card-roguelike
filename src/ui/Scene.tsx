@@ -1,4 +1,4 @@
-// 战斗场景：搭档在左，敌人在右。敌人的血量在最上面一行，自己的在最下面一行，中间只有数码兽。
+// 战斗场景：搭档在左，敌人在右。敌人的血量在它头顶，首领的横在最上面；自己的在最下面一行。
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { CHARGE_CAP, DELAY_LIMIT } from '../game/battle';
@@ -283,6 +283,8 @@ function Foe({
   frames,
   cast,
   batch,
+  boss,
+  alone,
   onTap,
 }: {
   enemy: Enemy;
@@ -294,25 +296,64 @@ function Foe({
   frames: Frame[];
   cast: Cast | null;
   batch: number;
+  /** 首领的血条横在最上面，状态也在那里；别的敌人血条在头顶，状态在脚下。 */
+  boss: boolean;
+  /** 只有它一个敌人，不用箭头指。 */
+  alone: boolean;
   onTap: () => void;
 }) {
+  const size = spriteSize(enemy.def.id, useScale());
   const body = useRef<HTMLSpanElement>(null);
   useMove(body, index, frame);
   // 致命的那一下还站着，等到「击败」时才散去。
   const struck = frame?.event.kind === 'hit' || frame?.event.kind === 'burn';
   const dead = enemy.hp <= 0 && !(struck && frame.event.enemy === index);
   const hidden = enemy.def.vanishAfter !== undefined && cursor > enemy.def.vanishAfter;
+  const aim = state !== 'idle' && (
+    <span className="tl-aim">
+      <Icon name="down" size={18} />
+    </span>
+  );
+  const statuses = (
+    <span className="tl-statuses">
+      {enemy.block > 0 && (
+        <Status icon="shield" label="护盾">
+          {enemy.block}
+        </Status>
+      )}
+      {enemy.burn > 0 && (
+        <Status icon="flame" label="灼烧">
+          {enemy.burn}
+        </Status>
+      )}
+      {enemy.strength > 0 && (
+        <Status icon="up" label="每段伤害加值">
+          {enemy.strength}
+        </Status>
+      )}
+      {enemy.delayed > 0 && (
+        <Status icon="delay" label="已推迟">
+          {enemy.delayed}/{DELAY_LIMIT}
+        </Status>
+      )}
+      {enemy.guarding && !enemy.broken && <Status>举盾</Status>}
+      {hidden && <Status>隐身</Status>}
+    </span>
+  );
   const loss = after ? enemy.hp - Math.max(0, after.hp) : 0;
   return (
     <button
       type="button"
       data-foe={index}
+      // 血条按身高摆在头顶。
+      style={{ '--w': `${size.width}px`, '--h': `${size.height}px` } as CSSProperties}
       className={`tl-foe is-${state}${dead ? ' is-dead' : ''}${hidden ? ' is-hidden' : ''}${enemy.broken ? ' is-broken' : ''}`}
       onClick={onTap}
       disabled={dead}
       aria-label={`${enemy.def.name}，生命 ${Math.max(0, enemy.hp)}/${enemy.def.hp}`}
     >
       <span className="tl-plate">
+        {!boss && !alone && aim}
         <span className="tl-plate-name">
           <strong>{enemy.def.name}</strong>
           <span>
@@ -322,37 +363,11 @@ function Foe({
         </span>
         <Bar value={enemy.hp} after={after?.hp} max={enemy.def.hp} block={enemy.block} />
         <Poise enemy={enemy} after={after} />
-        <span className="tl-statuses">
-          {enemy.block > 0 && (
-            <Status icon="shield" label="护盾">
-              {enemy.block}
-            </Status>
-          )}
-          {enemy.burn > 0 && (
-            <Status icon="flame" label="灼烧">
-              {enemy.burn}
-            </Status>
-          )}
-          {enemy.strength > 0 && (
-            <Status icon="up" label="每段伤害加值">
-              {enemy.strength}
-            </Status>
-          )}
-          {enemy.delayed > 0 && (
-            <Status icon="delay" label="已推迟">
-              {enemy.delayed}/{DELAY_LIMIT}
-            </Status>
-          )}
-          {enemy.guarding && !enemy.broken && <Status>举盾</Status>}
-          {hidden && <Status>隐身</Status>}
-        </span>
+        {boss && statuses}
       </span>
+      {!boss && statuses}
       <Figure id={enemy.def.id} body={body}>
-        {state !== 'idle' && (
-          <span className="tl-aim">
-            <Icon name="down" size={18} />
-          </span>
-        )}
+        {boss && aim}
         <Bursts who={index} id={enemy.def.id} frames={frames} cast={cast} batch={batch} />
         <Pops who={index} frames={frames} batch={batch} />
       </Figure>
@@ -460,6 +475,7 @@ export function Scene({
   battle: b,
   after,
   stage,
+  boss,
   form,
   frame,
   frames,
@@ -475,6 +491,7 @@ export function Scene({
   /** 选中的牌打出后的战斗状态。 */
   after: Battle | null;
   stage: number;
+  boss: boolean;
   form: string;
   frame: Frame | null;
   /** 已经播出的经过，用来留住还没飘完的字。 */
@@ -511,6 +528,8 @@ export function Scene({
             frames={frames}
             cast={cast}
             batch={batch}
+            boss={boss}
+            alone={b.enemies.length === 1}
             onTap={() => onFoe(index)}
           />
         ))}

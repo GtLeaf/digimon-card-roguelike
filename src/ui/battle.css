@@ -1051,3 +1051,143 @@
     padding-bottom: 9px;
   }
 }
+
+/* ---------- 普通战与精英战 ---------- */
+/* 首领战之外：血条跟着敌人，时间轴收窄，省下的高度给牌和场景。 */
+/* --tip 是血条这一块的高度。再高的敌人，血条也留在画面里。 */
+.is-field .tl-foe .tl-plate {
+  --p: clamp(130px, var(--w) + 10px, 160px);
+  --tip: 37px;
+  top: max(var(--least, 6px) + env(safe-area-inset-top), 100% - var(--h) - 8px - var(--tip));
+  right: auto;
+  left: min(var(--x) - var(--p) / 2, 100% - var(--p) - 52px);
+  z-index: 3;
+  width: var(--p);
+}
+/* 左边的留出箭头，右边的让到牌组按钮下面。 */
+.is-field .is-several .tl-foe:first-child .tl-plate {
+  --p: min(116px, 33%);
+  --least: 24px;
+  right: auto;
+  left: min(var(--x) - var(--p) / 2, 100% - 2 * var(--p) - 16px);
+}
+.is-field .is-several .tl-foe:last-child .tl-plate {
+  --p: min(116px, 33%);
+  --least: 50px;
+  left: min(var(--x) - var(--p) / 2, 100% - var(--p) - 10px);
+}
+/* 状态写在脚下，破绽盖住韧性那一条：来来去去时血条都不动。 */
+.is-field .tl-foe > .tl-statuses {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: min(var(--x), 100% - 72px);
+  z-index: 3;
+  justify-content: center;
+  width: max-content;
+  transform: translateX(-50%);
+}
+.is-field .is-several .tl-foe > .tl-statuses {
+  max-width: 35%;
+}
+.is-field .tl-foe.is-dead > .tl-statuses {
+  display: none;
+}
+.is-field .tl-foe .tl-broken {
+  margin-bottom: -12px;
+}
+/* 头顶要放得下血条，脚下要放得下状态。 */
+.is-field .tl-foes {
+  bottom: max(46px, min(38%, 100% - 52px - env(safe-area-inset-top) - var(--tall)));
+}
+.is-field .tl-rail {
+  --row: 32px;
+}
+/* 两个敌人各占半行，时间轴和只有一个敌人时差不多高。 */
+.is-field .is-lanes {
+  gap: 2px;
+}
+.is-field .is-lanes .tl-row-foe {
+  --row: 20px;
+}
+/* 自己花掉的时间是一条细的。 */
+.is-field .tl-row-you {
+  --row: 18px;
+}
+.is-field .tl-row-you > .tl-pips {
+  zoom: 0.8;
+}
+.is-field .tl-row-you .tl-seal {
+  font-size: 12px;
+  line-height: 14px;
+}
+.is-field {
+  --ch-m: 148px;
+}
+.is-field .tl-card.is-m {
+  --strip: 22px;
+  --nums: 46px;
+  --zoom: 1.3333;
+  --name: 16px;
+  --main: 28px;
+}
+/* 四个字的牌名刚好写满。 */
+.is-field .tl-card.is-m strong {
+  padding-left: 2px;
+}
+/* 牌叠起来时两位数也要露全。 */
+.is-field .is-crowded .tl-card.is-m {
+  --main: 24px;
+}
+@media (max-width: 385px) {
+  .is-field .tl-card.is-m {
+    --name: 14px;
+  }
+}
+@media (min-height: 800px) {
+  .is-field {
+    --ch-m: 164px;
+  }
+  .is-field .tl-rail {
+    --row: 36px;
+  }
+  .is-field .is-lanes .tl-row-foe {
+    --row: 21px;
+  }
+}
+@media (max-height: 700px) {
+  .is-field {
+    --ch-m: 128px;
+  }
+  .is-field .tl-card.is-m {
+    --strip: 20px;
+    --nums: 42px;
+    --main: 24px;
+  }
+  .is-field .tl-rail {
+    --row: 28px;
+  }
+}
+@media (max-height: 600px) {
+  .is-field {
+    --ch-m: 96px;
+  }
+  .is-field .tl-card.is-m {
+    --strip: 15px;
+    --nums: 35px;
+    --zoom: 0.6667;
+    --name: 12px;
+    --main: 20px;
+  }
+  .is-field .tl-foe .tl-plate {
+    --tip: 32px;
+  }
+  .is-field .tl-rail {
+    --row: 23px;
+  }
+  .is-field .is-lanes .tl-row-foe {
+    --row: 18px;
+  }
+  .is-field .tl-row-you {
+    --row: 16px;
+  }
+}

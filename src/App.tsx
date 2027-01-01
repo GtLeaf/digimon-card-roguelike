@@ -14,6 +14,7 @@ import {
   newSession,
   sessionAct,
   takeReward,
+  stopOf,
   travel,
 } from './game/session';
 import type { Session } from './game/session';
@@ -163,6 +164,7 @@ function Game() {
         key={session.index}
         battle={session.battle}
         stageIndex={session.index}
+        boss={stopOf(session).kind === 'boss'}
         // 刚打完、结尾还在播放时，这一场已经记进去了。
         records={session.phase === 'battle' ? session.records : session.records.slice(0, -1)}
         replay={replay}

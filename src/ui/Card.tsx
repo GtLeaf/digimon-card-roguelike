@@ -22,6 +22,7 @@ const PART_ICONS: Record<PartIcon, IconName> = {
   delay: 'delay',
   haste: 'time',
   heal: 'heal',
+  bite: 'bite',
   counter: 'counter',
   dodge: 'ghost',
   charge: 'charge',

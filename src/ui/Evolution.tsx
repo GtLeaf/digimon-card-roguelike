@@ -7,11 +7,13 @@ import type { CSSProperties, ReactNode } from 'react';
 import { RULES } from '../game/battle';
 import {
   ABILITY_NAMES,
+  cardDef,
   CARDS,
   FORM_NAMES,
   formsOf,
   PARTNER_IDS,
   PARTNERS,
+  keptAt,
   passiveText,
   ROUTES,
   routesFrom,
@@ -274,7 +276,7 @@ function Form({
         <Perks
           route={route}
           tier={tier}
-          skills={run?.path.includes(route) ? skillsOf({ ...run, route }) : undefined}
+          skills={run?.path.includes(route) ? skillsOf({ ...run, route }, tier) : undefined}
         />
       )}
       {cards.length > 0 && (
@@ -307,6 +309,7 @@ const poolName = (pool: Pool) => ABILITY_NAMES[pool as keyof typeof ABILITY_NAME
 /** 怎样才算做到一次。 */
 const HINTS: Partial<Record<Goal['stat'], string>> = {
   precise: '护盾和攻击落在同一格',
+  bloodCards: '要付生命，或咬中能回复的牌都算',
   cancelled: '打出破绽，或推出时间轴',
   spent: '带「－」的噬能牌会用掉',
   rushBond: '精准和破绽都能多攒',
@@ -357,12 +360,12 @@ export function Perks({
   /** 只写本事，不写抽得到哪些牌。 */
   brief?: boolean;
 }) {
-  const { early, abilities, keeps, cost } = ROUTES[route];
+  const { early, abilities, cost, swap } = ROUTES[route];
   const text = passiveText(route, tier);
   // 主要能力的牌就摆在下面，有被动的只写另外的几种。
   const more = brief ? [] : (skills ?? abilities).slice(text ? 1 : 0);
-  const kept = brief || skills ? undefined : keeps;
-  if (!text && !cost && !early && !more.length && !kept) return null;
+  const kept = brief || skills ? [] : keptAt(route, tier);
+  if (!text && !cost && !early && !swap && !more.length && !kept.length) return null;
   return (
     <p className="tl-perks">
       {text && (
@@ -382,13 +385,19 @@ export function Perks({
           <Icon name="shield" />早 1 格也算精准
         </span>
       )}
+      {swap && (
+        <span>
+          <Icon name="deck" />
+          {cardDef(swap.from).name}换成{cardDef(swap.to).name}
+        </span>
+      )}
       {more.length > 0 && (
         <span>
           <Icon name="deck" />
           {text && '也'}抽{more.map((ability) => ABILITY_NAMES[ability]).join('、')}牌
         </span>
       )}
-      {kept && (
+      {kept.length > 0 && (
         <span>
           <Icon name="deck" />会{kept.map((ability) => ABILITY_NAMES[ability]).join('、')}
           的，照旧能抽

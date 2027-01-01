@@ -27,7 +27,7 @@ export const guilmon: PartnerFile = {
       goal: { stat: 'precise', count: 12, text: (count) => `精准防御 ${count} 次` },
       abilities: ['counter'],
       core: ['aegis', 'verdict'],
-      perk: { kind: 'riposte', power: [4, 6], text: (power) => `精准防御时反伤 ${power}` },
+      perks: [{ kind: 'riposte', power: [4, 6], text: (power) => `精准防御时反伤 ${power}` }],
       early: true,
     },
     {
@@ -39,7 +39,7 @@ export const guilmon: PartnerFile = {
       goal: { stat: 'burnCards', count: 12, text: (count) => `打出 ${count} 张灼烧牌` },
       abilities: ['burn'],
       core: ['hellfire', 'detonate'],
-      perk: { kind: 'kindle', power: [5, 8], text: (power) => `施加灼烧＋${power}` },
+      perks: [{ kind: 'kindle', power: [5, 8], text: (power) => `施加灼烧＋${power}` }],
     },
   ],
   names: {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { poolCards } from '../src/game/content';
 import { LAST_STOP } from '../src/game/journey';
+import type { Battle, BattleStats } from '../src/game/types';
 import { newSession } from '../src/game/session';
 import { face, find, loadSave, meet, storeSave } from '../src/ui/save';
 import type { SaveData } from '../src/ui/save';
@@ -44,6 +45,17 @@ describe('本地存档', () => {
     } satisfies SaveData;
     expect(storeSave(save)).toBe(true);
     expect(loadSave()).toEqual(save);
+  });
+
+  it('上一版留下的对局补齐新的记数，接着能打', () => {
+    const session = newSession(7, 'impmon');
+    const saved = structuredClone({ ...empty, session, version: 4 });
+    const old = saved.session.battle as Partial<Battle>;
+    delete old.paid;
+    delete old.twinned;
+    delete (old.stats as Partial<BattleStats>).bloodCards;
+    store[KEY] = JSON.stringify(saved);
+    expect(loadSave().session).toEqual(session);
   });
 
   it('进过牌组、奖励里给过、敌人掉过的牌记进图鉴，升级过的算同一张', () => {

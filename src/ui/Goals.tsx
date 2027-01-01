@@ -15,6 +15,7 @@ export const GOAL_ICONS: Record<Goal['stat'], IconName> = {
   burnCards: 'flame',
   sealCards: 'seal',
   delayCards: 'delay',
+  bloodCards: 'bite',
   cancelled: 'close',
   spent: 'charge',
   rushBond: 'spark',

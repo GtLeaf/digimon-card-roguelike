@@ -27,11 +27,13 @@ export const renamon: PartnerFile = {
       goal: { stat: 'sealCards', count: 17, text: (count) => `打出 ${count} 张符印牌` },
       abilities: ['seal', 'burn'],
       core: ['twinseal', 'release'],
-      perk: {
-        kind: 'chain',
-        power: [2, 4],
-        text: (power) => `每触发一枚符印，之后的符印＋${power}`,
-      },
+      perks: [
+        {
+          kind: 'chain',
+          power: [2, 4],
+          text: (power) => `每触发一枚符印，之后的符印＋${power}`,
+        },
+      ],
     },
     {
       id: 'kuzuha',
@@ -42,7 +44,7 @@ export const renamon: PartnerFile = {
       goal: { stat: 'delayCards', count: 10, text: (count) => `打出 ${count} 张推迟牌` },
       abilities: ['delay'],
       core: ['bind', 'ambush'],
-      perk: { kind: 'sting', power: [2, 3], text: (power) => `每推迟一格造成 ${power} 伤害` },
+      perks: [{ kind: 'sting', power: [2, 3], text: (power) => `每推迟一格造成 ${power} 伤害` }],
     },
   ],
   names: {

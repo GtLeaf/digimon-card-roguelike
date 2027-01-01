@@ -161,6 +161,15 @@ function rush(put: Put, frame: number, random: Random, way: number) {
     }
 }
 
+/** 枪火：一道横光带着十字闪光；size 小的是补的那一枪。 */
+function muzzle(put: Put, f: number, random: Random, size: number) {
+  const long = [14, 31, 28, 20, 12, 6][f] * size;
+  const fat = [3, 7, 5, 3, 2, 1][f] * size;
+  put(f < 2 ? WHITE : GOLD, MID - long, MID - fat / 2, long * 2, fat);
+  star(put, long, 4, 0.78, f < 2 ? [WHITE, CREAM] : [WHITE, CREAM, GOLD, ORANGE]);
+  if (f > 0) debris(put, random, f, size < 1 ? 4 : 9, [CREAM, GOLD, ORANGE], 5, 4, 0.3);
+}
+
 export const EFFECTS: Partial<Record<Cue, Effect>> = {
   claw: { frames: 5, draw: (put, f, random) => claws(put, f, random() < 0.5 ? 1 : -1, 40) },
   hurt: { frames: 5, draw: (put, f) => claws(put, f, 1, 46) },
@@ -200,6 +209,31 @@ export const EFFECTS: Partial<Record<Cue, Effect>> = {
             ball(put, tones[Math.min(4, Math.floor((heat + cooler) * 5))], x, y, size + grow);
     },
   },
+  bite: {
+    frames: 6,
+    draw(put, f, random) {
+      // 上下两排尖牙合拢，再溅出血珠。
+      const gap = [20, 9, 0, 0, 2, 5][f];
+      const thin = f < 4 ? 0 : (f - 3) * 2;
+      for (const way of [-1, 1])
+        for (const [x, tall] of [
+          [-18, 11],
+          [-9, 20],
+          [0, 9],
+          [9, 20],
+          [18, 11],
+        ])
+          for (let i = 0; i < tall; i++) {
+            const wide = Math.round((1 - i / tall) * 8) - thin;
+            if (wide < 1) continue;
+            const y = MID + way * (gap + tall - i - (tall > 11 ? 3 : 0));
+            put(f < 3 ? WHITE : i % 4 ? CREAM : RED, MID + x - wide / 2, y, wide);
+          }
+      if (f > 1) debris(put, random, f, 10, [RED, '#a3172e'], 4.5, 5, 0.5);
+    },
+  },
+  shot: { frames: 6, draw: (put, f, random) => muzzle(put, f, random, 1) },
+  echo: { frames: 5, draw: (put, f, random) => muzzle(put, f + 1, random, 0.55) },
   burn: {
     frames: 7,
     draw(put, f, random) {

@@ -338,7 +338,11 @@ export function RoutePage({
                 id={id}
                 size="s"
                 dim={locked}
-                tag={route.core?.includes(id) && !locked ? '获得' : undefined}
+                tag={
+                  [...(route.core ?? []), route.swap?.to].includes(id) && !locked
+                    ? '获得'
+                    : undefined
+                }
                 selected={id === look}
                 onClick={() => setLook(id === look ? null : id)}
               />

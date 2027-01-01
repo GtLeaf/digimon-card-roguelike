@@ -1,5 +1,6 @@
 // 把规则层给出的每件事归成一种「提示」，音效与打击效果都照它来，听到的和看到的就是同一件事。
 import { cardEffect } from '../game/battle';
+import { passiveValue } from '../game/content';
 import type { Action, Battle, BattleEvent, Effect } from '../game/types';
 import type { Frame } from './replay';
 
@@ -8,6 +9,9 @@ export type Cue =
   | 'claw'
   | 'smash'
   | 'fire'
+  | 'bite'
+  | 'shot'
+  | 'echo'
   | 'seal'
   | 'spark'
   | 'clink'
@@ -38,12 +42,14 @@ export type Cue =
   | 'place';
 
 const FIERY: (keyof Effect)[] = ['burn', 'detonate', 'burnDamage', 'burningBonus'];
-/** 一张牌打中敌人时的样子：会烧的是火，冲击大的是重击，其余是爪痕。 */
+/** 一张牌打中敌人时的样子：会烧的是火，会咬的是獠牙，双枪是枪火，冲击大的是重击，其余是爪痕。 */
 export function strikeCue(b: Battle, action: Action): Cue {
   const card = action.type === 'play' ? b.hand.find((c) => c.uid === action.uid) : null;
   if (!card) return 'claw';
   const effect = cardEffect(b, card.id);
+  if (b.evolved && b.route && effect.spend && passiveValue(b.route, b.tier, 'twin')) return 'shot';
   if (FIERY.some((key) => effect[key])) return 'fire';
+  if (effect.bite) return 'bite';
   return (effect.impact ?? 1) > 1 ? 'smash' : 'claw';
 }
 
@@ -75,6 +81,7 @@ export function cueOf(e: BattleEvent, battle: Battle, strike: Cue): Cue {
   switch (e.kind) {
     case 'hit':
       if (!e.amount) return 'clink';
+      if (e.source === 'twin') return 'echo';
       return e.source === 'seal' ? 'seal' : e.source ? 'spark' : strike;
     case 'attack':
       return e.player ? 'hurt' : 'block';
@@ -119,6 +126,8 @@ const WEIGHT: Cue[] = [
   'dodge',
   'smash',
   'fire',
+  'shot',
+  'bite',
   'seal',
   'claw',
   'block',

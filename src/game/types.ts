@@ -13,7 +13,7 @@ export type RouteId =
   | 'vamdemon'
   | 'blaster';
 /** 能力：会同一种能力的数码兽，抽的是同一池牌。 */
-export type Ability = 'counter' | 'burn' | 'seal' | 'delay' | 'charge';
+export type Ability = 'counter' | 'burn' | 'seal' | 'delay' | 'charge' | 'blood';
 /** 卡池：起始牌只在开局牌组里，通用池谁都能抽，敌人牌靠掉落得到，其余按能力区分。 */
 export type Pool = 'starter' | 'common' | 'loot' | Ability;
 
@@ -28,7 +28,7 @@ export interface Effect {
   all?: boolean;
   shield?: number;
   heal?: number;
-  /** 自己失去的生命，不会致死。 */
+  /** 打出时付出的生命；付完就倒下的话打不出。 */
   cost?: number;
   bond?: number;
   /** 本回合之后的攻击每段伤害加值。 */
@@ -106,6 +106,13 @@ export interface Effect {
   breakCharge?: number;
   /** 取消目标的下一个行动，并拿到它的敌人牌；首领没有牌可拿。 */
   steal?: boolean;
+
+  // —— 吸血 ——
+  /** 每一段真的伤到敌人时回复的生命；被护盾全挡下就没有。 */
+  bite?: number;
+  /** 本回合每付出一点生命追加的伤害、护盾。 */
+  bloodDamage?: number;
+  bloodShield?: number;
 }
 
 export interface CardDef extends Effect {
@@ -204,10 +211,11 @@ export interface BattleStats {
   delayed: number;
   burned: number;
   played: number;
-  /** 打出的灼烧牌、符印牌、推迟牌张数，进化条件按张数算。 */
+  /** 打出的灼烧牌、符印牌、推迟牌、吸血牌张数，进化条件按张数算。 */
   burnCards: number;
   sealCards: number;
   delayCards: number;
+  bloodCards: number;
   /** 用掉的噬能，以及前三回合里羁绊到过的最高值。 */
   spent: number;
   rushBond: number;
@@ -227,13 +235,15 @@ export type PerkKind =
   | 'harvest'
   /** 进化时得到噬能。 */
   | 'load'
-  /** 敌人受到灼烧时回复生命。 */
+  /** 每咬中一个敌人，多回复生命；连打几段也只多一次。 */
   | 'leech'
+  /** 第一次耗噬能的攻击再打一轮，数值是这一轮的伤害倍率。 */
+  | 'twin'
   /** 进化时得到噬能，这一回合怎么用都不减少。 */
   | 'endless';
 export interface Perk {
   kind: PerkKind;
-  /** 数值，依次对应路线的每个形态。 */
+  /** 数值，依次对应路线的每个形态；0 是那个形态没有。 */
   power: number[];
   text: (power: number) => string;
 }
@@ -252,7 +262,15 @@ export interface PartnerDef {
 
 /** 进化条件：选路线前的战斗里，这件事做满几次就开放这条路线。 */
 export interface Goal {
-  stat: 'precise' | 'burnCards' | 'sealCards' | 'delayCards' | 'cancelled' | 'spent' | 'rushBond';
+  stat:
+    | 'precise'
+    | 'burnCards'
+    | 'sealCards'
+    | 'delayCards'
+    | 'bloodCards'
+    | 'cancelled'
+    | 'spent'
+    | 'rushBond';
   count: number;
   text: (count: number) => string;
 }
@@ -271,11 +289,13 @@ export interface RouteDef {
   secret?: boolean;
   /** 会的能力，主要的那种在前。 */
   abilities: Ability[];
-  /** 上一段会这些能力时，这一段也留着。 */
+  /** 上一段会这些能力时，第一个形态也留着；再进化一次就不再抽得到。 */
   keeps?: Ability[];
   /** 选定路线时直接换入的两张核心牌。 */
   core?: [string, string];
-  perk?: Perk;
+  /** 选定路线时把一张起始牌换成另一张。 */
+  swap?: { from: string; to: string };
+  perks?: Perk[];
   /** 进化花的羁绊，不写就用通常的。 */
   cost?: number;
   /** 最多拿到哪个阶段的牌。 */
@@ -318,8 +338,8 @@ export interface BattleEvent {
   amount?: number;
   /** 玩家损失的生命。 */
   player?: number;
-  /** 敌人受到的这一下来自卡牌之外：符印，或反伤与路线被动；掉的牌是偷来的。 */
-  source?: 'seal' | 'passive' | 'steal';
+  /** 敌人受到的这一下来自卡牌之外：符印，反伤与路线被动，或补上的那一轮；掉的牌是偷来的。 */
+  source?: 'seal' | 'passive' | 'twin' | 'steal';
 }
 
 export interface Battle {
@@ -350,6 +370,10 @@ export interface Battle {
   dodge: number;
   /** 噬能，跨回合保留。 */
   charge: number;
+  /** 本回合付出的生命。 */
+  paid: number;
+  /** 本回合已经补过一轮攻击。 */
+  twinned: boolean;
   seals: Seal[];
   /** 本回合触发过的符印枚数。 */
   fired: number;

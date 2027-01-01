@@ -57,6 +57,15 @@ describe('提示', () => {
     expect(play(setup(['claw'])).cues).toEqual(['claw']);
     expect(play(setup(['rock'])).cues).toEqual(['smash']);
     expect(play(setup(['fireball'])).cues[0]).toBe('fire');
+    const hurt = setup(['fang']);
+    hurt.hp = 50;
+    expect(play(hurt).cues).toEqual(['bite', 'heal']);
+  });
+
+  it('双枪先响一枪大的，再补一枪小的', () => {
+    const b = setup(['finale']);
+    Object.assign(b, { partner: 'impmon', route: 'matador', tier: 3, evolved: true, charge: 1 });
+    expect(play(b).cues).toEqual(['shot', 'shot', 'echo', 'echo']);
   });
 
   it('同一类事按结果分开：挡住与受伤、推迟与提前、强化与举盾', () => {

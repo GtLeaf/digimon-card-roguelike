@@ -97,6 +97,8 @@ export function startBattle(setup: BattleSetup): Battle {
     counter: false,
     dodge: 0,
     charge: 0,
+    paid: 0,
+    twinned: false,
     seals: [],
     fired: 0,
     draw: [],
@@ -136,6 +138,7 @@ export function startBattle(setup: BattleSetup): Battle {
       burnCards: 0,
       sealCards: 0,
       delayCards: 0,
+      bloodCards: 0,
       spent: 0,
       rushBond: 0,
     },
@@ -185,7 +188,7 @@ const gainCharge = (b: Battle, amount: number) => {
 const alive = (b: Battle) => b.enemies.filter((e) => e.hp > 0);
 /** 进化期间某种被动的数值；路线没有这种被动或未进化时为 0。 */
 const passive = (b: Battle, kind: PerkKind) =>
-  b.evolved && b.route && ROUTES[b.route].perk?.kind === kind ? passiveValue(b.route, b.tier) : 0;
+  b.evolved && b.route ? passiveValue(b.route, b.tier, kind) : 0;
 
 /** 敌人在某回合的时间轴模板。 */
 export const patternAt = (e: Enemy, round: number) =>
@@ -216,6 +219,8 @@ function beginRound(b: Battle) {
   b.rally = 0;
   b.haste = 0;
   b.dodge = 0;
+  b.paid = 0;
+  b.twinned = false;
   b.fired = 0;
   for (const e of alive(b)) {
     // 破绽在下回合恢复：韧性回满且上限加 2。未被打出破绽时，已削减的韧性保留。
@@ -274,11 +279,6 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
       amount: e.burn,
     });
     e.burn--;
-    const leech = Math.min(passive(b, 'leech'), b.maxHp - b.hp);
-    if (leech) {
-      b.hp += leech;
-      emit(b, { kind: 'heal', text: `回复 ${leech} 生命`, amount: leech });
-    }
     if (e.hp <= 0) {
       killEnemy(b, e);
       return;
@@ -374,6 +374,7 @@ function cancelNext(b: Battle, e: Enemy, verb: string) {
   if (next) cancelAction(b, e, next, verb);
 }
 
+/** 打敌人一下，返回真正打掉的生命。 */
 function hitEnemy(
   b: Battle,
   e: Enemy,
@@ -381,7 +382,7 @@ function hitEnemy(
   impact: number,
   source?: BattleEvent['source'],
 ) {
-  if (e.hp <= 0) return;
+  if (e.hp <= 0) return 0;
   const index = b.enemies.indexOf(e);
   let dealt = e.broken ? Math.floor(damage * BREAK_RATE) : damage;
   const absorbed = Math.min(dealt, e.block);
@@ -398,11 +399,11 @@ function hitEnemy(
   });
   if (e.hp <= 0) {
     killEnemy(b, e);
-    return;
+    return dealt;
   }
-  if (e.broken || impact <= 0) return;
+  if (e.broken || impact <= 0) return dealt;
   e.poise -= impact;
-  if (e.poise > 0) return;
+  if (e.poise > 0) return dealt;
   e.poise = 0;
   e.broken = true;
   b.stats.breaks++;
@@ -410,6 +411,7 @@ function hitEnemy(
   emit(b, { kind: 'break', text: `${e.def.name}露出破绽`, enemy: index });
   cancelNext(b, e, '打断');
   if (usesCharge(b.partner)) gainCharge(b, BREAK_CHARGE);
+  return dealt;
 }
 
 /** 目标剩余行动整体移动；后移超出时间轴的取消，前移最多到指针的下一格。 */
@@ -499,7 +501,8 @@ function bonusDamage(b: Battle, e: Enemy, effect: Effect) {
     (effect.detonate ?? 0) * e.burn +
     (effect.burnDamage ?? 0) * e.burn +
     (effect.firedDamage ?? 0) * b.fired +
-    (effect.delayDamage ?? 0) * e.delayed
+    (effect.delayDamage ?? 0) * e.delayed +
+    (effect.bloodDamage ?? 0) * b.paid
   );
 }
 /** 用掉噬能，返回用了几点。 */
@@ -513,6 +516,12 @@ function spendCharge(b: Battle, most: number) {
 /** 每点噬能让这张牌多打一段，而不是加伤害或回复。 */
 export const spendsForHits = (effect: Effect) =>
   !!(effect.spend && effect.damage && !effect.spendDamage && !effect.spendHeal);
+
+/** 生命付不付得起：付完要还能站着。 */
+export const affords = (b: Battle, effect: Effect) => b.hp > (effect.cost ?? 0);
+/** 吸血牌：付出生命、咬中回复，或者靠付出的生命变强。 */
+export const isBlood = (effect: Effect) =>
+  !!(effect.cost || effect.bite || effect.bloodDamage || effect.bloodShield);
 
 /** 敌人牌直接进手里，这一场里和自己的牌一样用；没有牌的敌人只被取消行动。 */
 function stealFrom(b: Battle, e: Enemy) {
@@ -528,6 +537,14 @@ function stealFrom(b: Battle, e: Enemy) {
   });
 }
 
+/** 咬中回复的生命，一张牌合在一起算。 */
+function suck(b: Battle, amount: number) {
+  const gained = Math.min(amount, b.maxHp - b.hp);
+  if (!gained) return;
+  b.hp += gained;
+  emit(b, { kind: 'heal', text: `咬中，回复 ${gained} 生命`, amount: gained });
+}
+
 function applyEffect(
   b: Battle,
   effect: Effect,
@@ -537,8 +554,11 @@ function applyEffect(
 ) {
   const tick = b.cursor;
   if (effect.cost) {
-    b.hp = Math.max(1, b.hp - effect.cost);
-    emit(b, { kind: 'cost', text: `失去 ${effect.cost} 生命`, amount: effect.cost });
+    // 出手前先挨了打，可能付不满：至少留 1 点。
+    const paid = Math.min(effect.cost, b.hp - 1);
+    b.hp -= paid;
+    b.paid += paid;
+    emit(b, { kind: 'cost', text: `失去 ${paid} 生命`, amount: paid });
   }
   const spent = spendCharge(b, effect.spend ?? 0);
   const heal = (effect.heal ?? 0) + (effect.spendHeal ?? 0) * spent;
@@ -558,7 +578,8 @@ function applyEffect(
     Math.floor((effect.burnShield ?? 0) * alive(b).reduce((total, e) => total + e.burn, 0)) +
     (effect.sealShield ?? 0) * b.seals.length +
     (effect.delayShield ?? 0) * alive(b).reduce((total, e) => total + e.delayed, 0) +
-    (effect.chargeShield ?? 0) * b.charge;
+    (effect.chargeShield ?? 0) * b.charge +
+    (effect.bloodShield ?? 0) * b.paid;
   if (effect.devour)
     for (const e of targets) {
       shield += e.burn * effect.devour;
@@ -587,21 +608,29 @@ function applyEffect(
     const rate = b.counter ? COUNTER_RATE : 1;
     if (b.counter) emit(b, { kind: 'counter', text: '反击，伤害翻倍' });
     b.counter = false;
+    const twin = spent && !b.twinned ? passive(b, 'twin') : 0;
+    const again: [Enemy, number[]][] = [];
+    let healed = 0;
     for (const e of targets) {
       const first = bonusDamage(b, e, effect) + (effect.spendDamage ?? 0) * spent;
       const hits = (effect.hits ?? 1) + (spendsForHits(effect) ? spent : 0);
       const whole = !e.broken;
       b.stats.burned += ((effect.detonate ?? 0) + (effect.burnDamage ?? 0)) * e.burn * rate;
       if (effect.detonate) e.burn = 0;
-      for (let h = 0; h < hits && e.hp > 0; h++) {
-        const each =
-          effect.damage +
-          b.rally +
-          (e.burn > 0 ? (effect.burningBonus ?? 0) : 0) +
-          (h === 0 ? first : 0);
-        hitEnemy(b, e, each * rate, effect.impact ?? 1);
-      }
+      const each = effect.damage + b.rally + (e.burn > 0 ? (effect.burningBonus ?? 0) : 0);
+      const blows = Array.from({ length: hits }, (_, h) => (each + (h ? 0 : first)) * rate);
+      let bites = 0;
+      for (const blow of blows) if (hitEnemy(b, e, blow, effect.impact ?? 1)) bites++;
+      if (effect.bite && bites) healed += effect.bite * bites + passive(b, 'leech');
       if (effect.breakCharge && whole && e.broken) gainCharge(b, effect.breakCharge);
+      if (twin) again.push([e, blows.map((blow) => Math.round(blow * twin))]);
+    }
+    suck(b, healed);
+    if (twin) b.twinned = true;
+    // 补的一轮不削韧性；只打一个的，它倒下了就换别人接着挨。
+    for (const [e, blows] of again) {
+      const next = e.hp > 0 || effect.all ? e : b.enemies[targetsAt(b, tick)[0]];
+      for (const blow of blows) if (next) hitEnemy(b, next, blow, 0, 'twin');
     }
   }
   if (effect.charge) gainCharge(b, effect.charge);
@@ -714,7 +743,7 @@ export function legalActions(b: Battle): Action[] {
     seen.add(id);
     const effect = cardEffect(b, id);
     const landing = b.cursor + cardTime(b, id);
-    if (landing > ROUND_TICKS) continue;
+    if (landing > ROUND_TICKS || !affords(b, effect)) continue;
     const targets = needsTarget(effect) ? targetsAt(b, landing) : [undefined];
     const ticks = effect.seal ? [1, 2, 3, 4, 5, 6] : [undefined];
     for (const target of targets)
@@ -797,7 +826,7 @@ function perform(b: Battle, action: Action): boolean {
   const effect = cardEffect(b, card.id);
   const time = cardTime(b, card.id);
   const landing = b.cursor + time;
-  if (landing > ROUND_TICKS) return false;
+  if (landing > ROUND_TICKS || !affords(b, effect)) return false;
   if (needsTarget(effect)) {
     const e = action.target === undefined ? undefined : b.enemies[action.target];
     if (!e || !targetable(e, landing)) return false;
@@ -811,6 +840,7 @@ function perform(b: Battle, action: Action): boolean {
   if (effect.burn) b.stats.burnCards++;
   if (effect.seal) b.stats.sealCards++;
   if ((effect.delay ?? 0) > 0) b.stats.delayCards++;
+  if (isBlood(effect)) b.stats.bloodCards++;
   advance(b, time, effect, action.target, action.at);
   return true;
 }

@@ -5,7 +5,7 @@ import { isEvent } from '../game/events';
 import { LAST_STOP } from '../game/journey';
 import { stopOf, unlockedForms } from '../game/session';
 import type { Session } from '../game/session';
-import type { PartnerId, RouteId } from '../game/types';
+import type { BattleStats, PartnerId, RouteId } from '../game/types';
 
 const SAVE_KEY = 'digimon-journey-v2';
 /** 存档结构或卡牌、敌人编号变动时递增；旧结构的进行中对局会被放弃，战绩保留。 */
@@ -79,6 +79,25 @@ function validSession(value: unknown): value is Session {
   );
 }
 
+/** 旧对局里还没有的几项记数补成 0，正在玩的一局更新后照样能接着打。 */
+function complete(s: Session): Session {
+  const fill = <T extends BattleStats>(stats: T): T => ({
+    ...stats,
+    bloodCards: stats.bloodCards ?? 0,
+  });
+  const { battle } = s;
+  return {
+    ...s,
+    records: s.records.map(fill),
+    battle: battle && {
+      ...battle,
+      paid: battle.paid ?? 0,
+      twinned: battle.twinned ?? false,
+      stats: fill(battle.stats),
+    },
+  };
+}
+
 export function loadSave(): SaveData {
   const empty: SaveData = {
     session: null,
@@ -94,7 +113,7 @@ export function loadSave(): SaveData {
     if (!raw) return empty;
     const data = JSON.parse(raw) as Partial<SaveData> & { version?: number };
     const session =
-      data.version === SAVE_VERSION && validSession(data.session) ? data.session : null;
+      data.version === SAVE_VERSION && validSession(data.session) ? complete(data.session) : null;
     const known = Array.isArray(data.seen) ? data.seen.filter(validCard) : [];
     const seen = [...new Set([...empty.seen, ...known])];
     const found = Array.isArray(data.found) ? data.found.filter(validForm) : [];

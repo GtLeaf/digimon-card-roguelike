@@ -20,7 +20,7 @@ export const impmon: PartnerFile = {
     routes: ['sorcery', 'devil', 'blaster'],
   },
   routes: [
-    // 第一次选：只决定接下来抽得到哪些牌，没有条件。
+    // 第一次选：决定接下来抽得到哪些牌，没有条件；变成恶魔兽还会把火球换成獠牙。
     {
       id: 'sorcery',
       forms: ['sorcerymon'],
@@ -35,8 +35,9 @@ export const impmon: PartnerFile = {
       forms: ['devimon'],
       tier: 1,
       after: 'fight',
-      tag: '噬能与灼烧',
-      abilities: ['charge', 'burn'],
+      tag: '噬能与吸血',
+      abilities: ['charge', 'blood'],
+      swap: { from: 'fireball', to: 'fang' },
       next: ['matador', 'vamdemon'],
     },
     // 第二次选：决定怎么打到最后。
@@ -49,7 +50,7 @@ export const impmon: PartnerFile = {
       goal: { stat: 'cancelled', count: 6, text: (count) => `取消 ${count} 次敌方行动` },
       abilities: ['charge', 'delay'],
       core: ['bind', 'finale'],
-      perk: { kind: 'harvest', power: [2], text: (power) => `每推迟一格，噬能＋${power}` },
+      perks: [{ kind: 'harvest', power: [2], text: (power) => `每推迟一格，噬能＋${power}` }],
       cost: 4,
       cap: 2,
     },
@@ -61,21 +62,24 @@ export const impmon: PartnerFile = {
       tag: '噬能连击',
       goal: { stat: 'spent', count: 31, text: (count) => `消耗 ${count} 噬能` },
       abilities: ['charge'],
-      keeps: ['burn'],
+      keeps: ['blood'],
       core: ['trick', 'finale'],
       cost: 4,
-      perk: { kind: 'load', power: [3, 5], text: (power) => `进化时噬能＋${power}` },
+      perks: [
+        { kind: 'load', power: [3, 0], text: (power) => `进化时噬能＋${power}` },
+        { kind: 'twin', power: [0, 0.5], text: () => '首次耗噬能的攻击，再补半伤一轮' },
+      ],
     },
     {
       id: 'vamdemon',
       forms: ['vamdemon', 'belialvamdemon'],
       tier: 2,
       after: 'boss',
-      tag: '灼烧吸血',
-      goal: { stat: 'burnCards', count: 21, text: (count) => `打出 ${count} 张灼烧牌` },
-      abilities: ['burn'],
-      core: ['hellfire', 'amplify'],
-      perk: { kind: 'leech', power: [2, 3], text: (power) => `敌人每受一次灼烧，回复 ${power}` },
+      tag: '付血与吸血',
+      goal: { stat: 'bloodCards', count: 7, text: (count) => `打出 ${count} 张吸血牌` },
+      abilities: ['blood'],
+      core: ['torrent', 'nightraid'],
+      perks: [{ kind: 'leech', power: [4, 5], text: (power) => `每咬中一个敌人，多回复 ${power}` }],
     },
     // 隐藏路线：第一战攒满羁绊才会出现，一步到位。
     {
@@ -88,11 +92,13 @@ export const impmon: PartnerFile = {
       goal: { stat: 'rushBond', count: 8, text: () => '第一战 3 回合内攒满羁绊' },
       abilities: ['charge', 'burn'],
       core: ['trick', 'finale'],
-      perk: {
-        kind: 'endless',
-        power: [6],
-        text: () => '进化时噬能攒满，用了也不减少',
-      },
+      perks: [
+        {
+          kind: 'endless',
+          power: [6],
+          text: () => '进化时噬能攒满，用了也不减少',
+        },
+      ],
     },
   ],
   names: {

@@ -1,5 +1,6 @@
 // 界面用的只读推导：出牌预览、卡面摘要、文字说明、图鉴怎么摆、每个形态开放哪些牌。不修改战斗状态。
 import {
+  affords,
   applyAction,
   canEvolve,
   cardEffect,
@@ -90,6 +91,7 @@ export function describeSelection(b: Battle, selection: Selection): Choice | nul
   const landing = b.cursor + time;
   const targets = needsTarget(effect) ? targetsAt(b, landing) : null;
   const inTime = landing <= ROUND_TICKS;
+  const paid = affords(b, effect);
   const { name, exhaust } = cardDef(card.id);
   return {
     title: name,
@@ -97,8 +99,8 @@ export function describeSelection(b: Battle, selection: Selection): Choice | nul
     effect,
     time,
     landing,
-    playable: inTime && targets?.length !== 0,
-    blocked: inTime ? '没有可选目标' : '时间不够',
+    playable: inTime && paid && targets?.length !== 0,
+    blocked: !inTime ? '时间不够' : paid ? '没有可选目标' : '生命不够付',
     targets,
     needsTick: !!effect.seal,
   };
@@ -187,6 +189,7 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
   [['burningBonus'], (e) => e.burningBonus && `目标有灼烧时每段＋${e.burningBonus}`],
   [['firedDamage'], (e) => e.firedDamage && `本回合每触发一枚符印＋${e.firedDamage}`],
   [['delayDamage'], (e) => e.delayDamage && `目标每被推迟一格＋${e.delayDamage}`],
+  [['bloodDamage'], (e) => e.bloodDamage && `本回合每付 1 生命＋${e.bloodDamage}`],
   // 噬能：没写换成什么的，就是每点多打一段。
   [
     ['spend', 'spendDamage', 'spendHeal'],
@@ -210,6 +213,7 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
   [['sealShield'], (e) => e.sealShield && `场上每枚符印＋${e.sealShield} 护盾`],
   [['delayShield'], (e) => e.delayShield && `本回合每推迟一格＋${e.delayShield} 护盾`],
   [['chargeShield'], (e) => e.chargeShield && `每点噬能＋${e.chargeShield} 护盾`],
+  [['bloodShield'], (e) => e.bloodShield && `本回合每付 1 生命＋${e.bloodShield} 护盾`],
   [['devour'], (e) => e.devour && `消耗灼烧，每层＋${e.devour} 护盾`],
   [['holdBlock'], (e) => e.holdBlock && '护盾留到下回合'],
   [['counter'], (e) => e.counter && '精准时，下次攻击翻倍'],
@@ -239,6 +243,10 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
   [['charge'], (e) => e.charge && `噬能＋${e.charge}`],
   [['breakCharge'], (e) => e.breakCharge && `打出破绽时噬能＋${e.breakCharge}`],
   [['steal'], (e) => e.steal && '偷走下一个行动和敌人牌'],
+  [
+    ['bite'],
+    (e) => e.bite && `${(e.hits ?? 1) > 1 ? '每段' : e.all ? '每个' : ''}咬中回复 ${e.bite} 生命`,
+  ],
   [['heal'], (e) => e.heal && `回复 ${e.heal} 生命`],
   [['bond'], (e) => e.bond && `羁绊＋${e.bond}`],
 ];
@@ -269,6 +277,7 @@ export type PartIcon =
   | 'delay'
   | 'haste'
   | 'heal'
+  | 'bite'
   | 'counter'
   | 'dodge'
   | 'charge'
@@ -291,6 +300,7 @@ function currentBonus(e: Effect, b: Battle) {
     Math.floor((e.blockDamage ?? 0) * b.block + (e.parryDamage ?? 0) * b.parried) +
     (e.preciseDamage ?? 0) * b.stats.precise +
     (e.firedDamage ?? 0) * b.fired +
+    (e.bloodDamage ?? 0) * b.paid +
     (e.spendDamage ?? 0) * Math.min(b.charge, e.spend ?? 0) +
     (only
       ? ((e.detonate ?? 0) + (e.burnDamage ?? 0)) * only.burn + (e.delayDamage ?? 0) * only.delayed
@@ -310,14 +320,22 @@ export function summarize(e: Effect, b?: Battle): Part[] {
   if (e.damage) {
     const bonus = b ? currentBonus(e, b) : { total: 0, exact: false };
     const byTarget = e.detonate || e.burnDamage || e.delayDamage || e.burningBonus;
-    const bySelf = e.blockDamage || e.parryDamage || e.preciseDamage || e.firedDamage || e.spend;
+    const bySelf =
+      e.blockDamage ||
+      e.parryDamage ||
+      e.preciseDamage ||
+      e.firedDamage ||
+      e.bloodDamage ||
+      e.spend;
     const open = (byTarget && !bonus.exact) || (bySelf && !b);
     const each = (e.damage + (b?.rally ?? 0) + bonus.total) * (b?.counter ? 2 : 1);
     const hits = (e.hits ?? 1) + (spendsForHits(e) ? spent : 0);
     add(true, 'damage', each, all, `${times(hits)}${open ? '＋' : ''}`);
   }
   const grows =
-    e.burnShield || e.sealShield || e.delayShield || e.chargeShield || e.devour ? '＋' : '';
+    e.burnShield || e.sealShield || e.delayShield || e.chargeShield || e.bloodShield || e.devour
+      ? '＋'
+      : '';
   add(e.shield, 'shield', e.shield!, '', grows);
   add(e.counter, 'counter', 2, '×');
   add(e.riposte, 'counter', e.riposte!);
@@ -334,6 +352,7 @@ export function summarize(e: Effect, b?: Battle): Part[] {
   add(e.haste, 'haste', e.haste!, '－');
   add(e.dodge, 'dodge', e.dodge!, '×');
   add(e.heal, 'heal', e.heal!, '＋');
+  add(e.bite, 'bite', e.bite!, '＋', times(e.hits));
   if (e.spendHeal) add(true, 'heal', b ? e.spendHeal * spent : e.spendHeal, '＋', b ? '' : '＋');
   add(e.steal, 'steal', 1, '＋');
   add(e.charge, 'charge', e.charge!, '＋');
@@ -476,9 +495,11 @@ export function wearerOf(
       .map((form) => ({
         id: form.id,
         fit:
-          (form.route === route ? 4 : 0) +
-          (owner === partner ? 2 : 0) +
-          (found.includes(form.id) ? 1 : 0),
+          (form.route === route ? 8 : 0) +
+          (owner === partner ? 4 : 0) +
+          (found.includes(form.id) ? 2 : 0) +
+          // 自己就会这种能力的，排在从上一段带过来的前面。
+          (ROUTES[form.route!].abilities.some((own) => own === CARDS[baseId(id)].pool) ? 1 : 0),
       })),
   );
   return able.reduce((best, form) => (form.fit > best.fit ? form : best)).id;

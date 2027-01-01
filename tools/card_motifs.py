@@ -1094,3 +1094,102 @@ def _() -> Art:
         a.fill(poly([(x - 4, 11), (x + 4, 11), (x, 13 + size)]) & jaw, WHITE)
         a.fill(poly([(x - 3.4, 36), (x + 3.4, 36), (x, 35 - size * 0.8)]) & jaw, PAPER[0])
     return a
+
+
+BLOOD = ('#5c0a1e', '#a3172e', '#d92b3c', '#ff7a78')
+BAT = ('#1d1236', '#43296f', '#7a53b5')
+BONE = ('#8f7f74', '#d8cbb4', '#fffdf2')
+
+
+def drop(a: Art, x: float, y: float, r: float) -> None:
+    """一滴血，左上有一点高光。"""
+    a.solid(poly([(x, y - r * 2.4), (x - r * 0.95, y - r * 0.2), (x + r * 0.95, y - r * 0.2)]) | disc(x, y, r), BLOOD[1:4], 1)
+    a.fill(disc(x - r * 0.35, y - r * 0.1, r * 0.3), WHITE)
+
+
+@motif('fang')
+def _() -> Art:
+    """上颚一对长牙，牙尖挂着血。"""
+    a = Art()
+    a.solid(poly(curve((3, 20), (5, 3), (23, 3)) + curve((23, 3), (41, 3), (43, 20)) + curve((43, 20), (23, 11), (3, 20))), BLOOD[:3], 3)
+    for x, lean in ((11, 1), (35, -1)):
+        a.solid(poly(curve((x - 6, 13), (x - 5, 28), (x + lean * 3, 39)) + curve((x + lean * 3, 39), (x + 6, 27), (x + 6, 13))), BONE, 2)
+    for x in (19, 27):
+        a.solid(poly([(x - 3.6, 12), (x + 3.6, 12), (x, 21)]), BONE, 1)
+    drop(a, 14, 42, 2.6)
+    return a
+
+
+@motif('bloodrite')
+def _() -> Art:
+    """盛满血的金杯。"""
+    a = Art()
+    a.solid(rect(19.5, 28, 7, 11), GOLD, 1)
+    a.solid(disc(23, 41, 12, 3.6), GOLD, 1)
+    a.solid(poly(curve((5, 15), (6, 33), (23, 33)) + curve((23, 33), (40, 33), (41, 15))), GOLD, 3)
+    a.solid(disc(23, 15, 18, 5.4), GOLD, 1)
+    a.solid(disc(23, 15.4, 15, 3.6), BLOOD[1:4], 1, False)
+    a.solid(disc(23, 24, 3.6), BLOOD[1:4], 1)
+    drop(a, 23, 8, 3.2)
+    return a
+
+
+@motif('torrent')
+def _() -> Art:
+    """翻卷起来的血浪，浪头朝左下扑。"""
+    a = Art()
+    a.solid(poly(curve((44, 43), (46, 4), (22, 4)) + curve((22, 4), (3, 4), (3, 24)) + curve((3, 24), (8, 14), (19, 16)) + curve((19, 16), (27, 19), (21, 43))), BLOOD[:3], 4)
+    a.solid(stroke(curve((8, 15), (17, 11), (24, 17)) + curve((24, 17), (29, 23), (21, 27)), taper(4, 2.4)), BLOOD[1:4], 1)
+    a.fill(stroke(curve((7, 14), (14, 6), (26, 9)), swell(2.4)), WHITE)
+    for bend in ((38, 20), (33, 24)):
+        a.fill(stroke(curve((bend[0] - 6, 13), bend, (bend[0] - 3, 41)), swell(2.2)), BLOOD[3])
+    drop(a, 6, 34, 2.6)
+    drop(a, 13, 42, 2)
+    return a
+
+
+@motif('nightraid')
+def _() -> Art:
+    """张着翅膀的蝙蝠，红眼睛。"""
+    a = Art()
+    for side in (-1, 1):
+        x = lambda v: 23 + side * v  # noqa: E731
+        wing = curve((x(3), 19), (x(11), 11), (x(20), 6)) + curve((x(20), 6), (x(24), 18), (x(20), 31)) + curve((x(20), 31), (x(17), 24), (x(13), 30)) + curve((x(13), 30), (x(10), 25), (x(5), 33))
+        a.solid(poly(wing), BAT, 2)
+        for end in ((20, 30), (12, 29)):
+            a.fill(line((x(18), 9), (x(end[0]), end[1]), 1.2), BAT[2])
+    a.solid(disc(23, 27, 6, 10), BAT, 2)
+    a.solid(poly([(16, 17), (16, 7), (22, 13)]) | poly([(30, 17), (30, 7), (24, 13)]) | disc(23, 18, 7.4, 6.4), BAT, 2)
+    a.fill(disc(20, 18, 1.7) | disc(26, 18, 1.7), BLOOD[3])
+    a.fill(poly([(20, 22), (22.6, 22), (21.3, 26)]) | poly([(23.6, 22), (26, 22), (24.8, 26)]), WHITE)
+    return a
+
+
+@motif('clot')
+def _() -> Art:
+    """血凝成的盾，还在往下滴。"""
+    a = Art()
+    shape = lambda k: [(23 + (x - 23) * k, 21 + (y - 21) * k) for x, y in curve((23, 2), (32, 7), (42, 5)) + curve((42, 5), (43, 28), (23, 40)) + curve((23, 40), (3, 28), (4, 5)) + curve((4, 5), (14, 7), (23, 2))]  # noqa: E731
+    a.solid(poly(shape(1)), BLOOD[:3], 2)
+    a.solid(poly(shape(0.72)), BLOOD[1:4], 3)
+    a.fill(poly([(23, 10), (16, 23), (30, 23)]) | disc(23, 24, 7), BLOOD[0])
+    a.fill(disc(20.4, 23, 2), WHITE)
+    drop(a, 12, 42, 2.2)
+    drop(a, 33, 43, 1.8)
+    return a
+
+
+@motif('deathscream')
+def _() -> Art:
+    """张嘴尖叫的骷髅，两边是声波。"""
+    a = Art()
+    for side in (-1, 1):
+        for r, color in ((17, BLOOD[2]), (22, BLOOD[1])):
+            a.solid(arc(23, 24, r, swell(4), -32 if side > 0 else 148, 32 if side > 0 else 212), (BLOOD[0], color, BLOOD[3]), 1)
+    a.solid(disc(23, 17, 13.5, 13) | rect(14.5, 24, 17, 17), BONE, 3)
+    a.fill(disc(17.5, 18, 3.8, 4.4) | disc(28.5, 18, 3.8, 4.4), INK)
+    a.fill(disc(17.5, 19, 1.5) | disc(28.5, 19, 1.5), BLOOD[2])
+    a.fill(poly([(23, 22), (20.6, 26), (25.4, 26)]), BONE[0])
+    a.fill(disc(23, 34, 5, 6), INK)
+    a.fill(disc(23, 37, 3, 2.4), BLOOD[1])
+    return a

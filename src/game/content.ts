@@ -3,6 +3,7 @@
 // 一张牌怎么得到只看三个字段：pool 是谁能抽，stage 是哪个阶段开放，base 是由哪张牌长成。
 // 每种能力先写两张核心牌，再按阶段排，特殊牌在同阶段的最后。
 // 数值由 npm run sim 的多种子对照校准，改动后请重跑并更新 docs/reports。
+import { blood } from './cards/blood';
 import { burn } from './cards/burn';
 import { charge } from './cards/charge';
 import { common } from './cards/common';
@@ -22,6 +23,7 @@ import type {
   EnemyDef,
   PartnerDef,
   PartnerId,
+  PerkKind,
   RouteDef,
   RouteId,
 } from './types';
@@ -36,6 +38,7 @@ const cards: CardDef[] = [
   ...seal,
   ...delay,
   ...charge,
+  ...blood,
   ...loot,
 ];
 export const CARDS: Record<string, CardDef> = Object.fromEntries(cards.map((c) => [c.id, c]));
@@ -54,6 +57,7 @@ const UPGRADED_FIELDS = [
   'sealBoost',
   'charge',
   'spendHeal',
+  'bite',
 ] as const;
 const raise = <T extends Effect>(effect: T): T => {
   const next = { ...effect };
@@ -89,6 +93,7 @@ export const ABILITY_NAMES: Record<Ability, string> = {
   seal: '符印',
   delay: '推迟',
   charge: '噬能',
+  blood: '吸血',
 };
 export const ABILITIES = Object.keys(ABILITY_NAMES) as Ability[];
 
@@ -114,14 +119,16 @@ export const nextRoutes = (partner: PartnerId, route: RouteId | null) =>
 /** 路线在某个阶段用到第几个形态；形态用完就停在最后一个，还没到时为 -1。 */
 const stepOf = ({ tier: first, forms }: RouteDef, tier: number) =>
   Math.min(tier - first, forms.length - 1);
-/** 路线被动在该阶段的数值；没有被动或还没到时为 0。 */
-export const passiveValue = (route: RouteId, tier: number) =>
-  ROUTES[route].perk?.power[stepOf(ROUTES[route], tier)] ?? 0;
+/** 路线的某种被动在该阶段的数值；没有这种被动或还没到时为 0。 */
+export const passiveValue = (route: RouteId, tier: number, kind: PerkKind) =>
+  ROUTES[route].perks?.find((perk) => perk.kind === kind)?.power[stepOf(ROUTES[route], tier)] ?? 0;
 /** 被动说明；没有被动时为空。 */
-export const passiveText = (route: RouteId, tier: number) => {
-  const power = passiveValue(route, tier);
-  return power ? ROUTES[route].perk!.text(power) : '';
-};
+export const passiveText = (route: RouteId, tier: number) =>
+  (ROUTES[route].perks ?? [])
+    .map(({ kind, text }) => [passiveValue(route, tier, kind), text] as const)
+    .filter(([power]) => power)
+    .map(([power, text]) => text(power))
+    .join('，');
 /** 该阶段进化后的形态编号。 */
 export const evolvedForm = (partner: PartnerId, route: RouteId | null, tier: number) => {
   const { forms } = PARTNERS[partner];
@@ -162,6 +169,9 @@ export const poolCards = (pool: CardDef['pool']) =>
 /** 现在会的能力：选定路线之后只看路线。 */
 export const abilitiesOf = (partner: PartnerId, route: RouteId | null) =>
   route ? ROUTES[route].abilities : PARTNERS[partner].abilities;
+/** 上一段带过来的能力：只留到这条路线的第一个形态。 */
+export const keptAt = (route: RouteId | null, stage: number) =>
+  route && stage <= ROUTES[route].tier ? (ROUTES[route].keeps ?? []) : [];
 /** 会不会噬能：会的搭档一开始就会，走哪条路线都留着。 */
 export const usesCharge = (partner: PartnerId) => PARTNERS[partner].abilities.includes('charge');
 /** 能长成哪些特殊牌。 */
@@ -170,9 +180,9 @@ export const growsInto = (id: string) =>
 
 /** 走到某个阶段时，有机会拿到的全部牌。 */
 export function cardsFor(partner: PartnerId, route: RouteId | null, stage: number) {
-  const { keeps = [], cap = 3 } = route ? ROUTES[route] : {};
+  const { cap = 3 } = route ? ROUTES[route] : {};
   const found = new Set([...PARTNERS[partner].deck, ...poolCards('common')]);
-  const open = [...abilitiesOf(partner, route), ...keeps]
+  const open = [...abilitiesOf(partner, route), ...keptAt(route, stage)]
     .flatMap(poolCards)
     .filter((id) => CARDS[id].stage! <= Math.min(stage, cap));
   // 特殊牌也可以由另一张特殊牌长成，一直找到没有新的为止。

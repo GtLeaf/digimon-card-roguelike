@@ -65,6 +65,7 @@ const FULL = {
   burnCards: 99,
   sealCards: 99,
   delayCards: 99,
+  bloodCards: 99,
   cancelled: 99,
   spent: 99,
   rushBond: 99,
@@ -209,7 +210,7 @@ describe('奖励', () => {
 
   it('上一段带过来的能力只混在第三张里，它的特殊牌也一样', () => {
     const seen = new Set<string>();
-    for (let seed = 0; seed < 60; seed++) {
+    for (let seed = 0; seed < 120; seed++) {
       const s = newSession(seed, 'impmon');
       pass(s, 'route');
       enterRoute(s, 'devil');
@@ -218,11 +219,14 @@ describe('奖励', () => {
       pass(s, 'won', () => {
         if (s.phase !== 'reward') return;
         expect(pools(s).slice(0, 2)).toEqual(['charge', 'charge']);
-        if (pools(s)[2] === 'burn') seen.add(s.offers[2]);
+        if (pools(s)[2] !== 'blood') return;
+        seen.add(s.offers[2]);
+        // 变成别西卜兽以后就不再给。
+        expect(tierAt(s.index + 1)).toBe(2);
       });
     }
     // 直接抽得到的和由起始牌长成的都还拿得到。
-    expect([...seen]).toEqual(expect.arrayContaining(['heatwave', 'magma', 'ember']));
+    expect([...seen]).toEqual(expect.arrayContaining(['torrent', 'clot', 'bloodrite']));
   });
 
   it('同一场连抽两次不重复', () => {
@@ -488,16 +492,17 @@ describe('小妖兽的进化网', () => {
     expect(chooseRoute(s, 'matador')).toBe(false);
     const deck = [...s.deck].sort();
     expect(chooseRoute(s, 'devil')).toBe(true);
-    // 第一次选只决定抽什么，不动牌组。
     expect(s).toMatchObject({ phase: 'reward', index: 0, path: ['devil'] });
-    expect([...s.deck].sort()).toEqual(deck);
+    // 火球换成獠牙，别的牌不动。
+    expect(deck).toContain('fireball');
+    expect([...s.deck].sort()).toEqual(deck.map((id) => (id === 'fireball' ? 'fang' : id)).sort());
     pass(s, 'battle');
     expect(s.battle).toMatchObject({ route: 'devil', tier: 1 });
     pass(s, 'route');
     expect(s).toMatchObject({ phase: 'route', index: 4 });
     expect(choices(s)).toEqual(['matador', 'vamdemon']);
-    const open = (spent: number, burnCards: number) => {
-      s.records = [{ ...s.records[0], spent, burnCards }];
+    const open = (spent: number, bloodCards: number) => {
+      s.records = [{ ...s.records[0], spent, bloodCards }];
       return openRoutes(s);
     };
     const [matador, vamdemon] = [goalOf('matador').count, goalOf('vamdemon').count];
@@ -523,7 +528,7 @@ describe('小妖兽的进化网', () => {
     expect(s.path).toEqual(['blaster']);
   });
 
-  it('从恶魔兽走到斗牛士兽，照旧抽得到灼烧牌；从术士兽来就没有', () => {
+  it('从恶魔兽走到斗牛士兽，照旧抽得到吸血牌；从术士兽来就没有', () => {
     const pools = (from: RouteId) =>
       new Set(
         Array.from({ length: 30 }, (_, seed) => {
@@ -534,7 +539,7 @@ describe('小妖兽的进化网', () => {
           return s.offers.map((id) => CARDS[id].pool);
         }).flat(),
       );
-    expect([...pools('devil')].sort()).toEqual(['burn', 'charge', 'common']);
+    expect([...pools('devil')].sort()).toEqual(['blood', 'charge', 'common']);
     expect([...pools('sorcery')].sort()).toEqual(['charge', 'common']);
   });
 

@@ -8,6 +8,7 @@ import {
   defaultKeep,
   legalActions,
   ROUND_TICKS,
+  isBlood,
 } from '../src/game/battle';
 import type { Action, CardDef, Enemy, Goal } from '../src/game/types';
 import {
@@ -100,24 +101,15 @@ describe('内容完整性', () => {
       'kyubimon',
       'taomon',
       'sakuyamon',
-      'matadormon',
-      'beelzebumon',
-      'devimon',
-      'vamdemon',
-      'belialvamdemon',
     ]);
-    expect(usersOf('devour')).toEqual(['megidramon', 'sakuyamon', 'beelzebumon', 'belialvamdemon']);
+    expect(usersOf('devour')).toEqual(['megidramon', 'sakuyamon']);
+    // 别西卜兽不吸血，斗牛士兽从恶魔兽带过来的到它为止。
+    expect(usersOf('clot')).toEqual(['matadormon', 'vamdemon', 'belialvamdemon']);
+    expect(usersOf('fang')).toEqual(['matadormon', 'devimon', 'vamdemon', 'belialvamdemon']);
     // 幻影兽停在完全体，抽不到噬能的究极体牌。
     expect(usersOf('banquet')).toEqual(['beelzebumon']);
     // 妖狐兽没有火球，由它长成的牌也就拿不到。
-    expect(usersOf('magma')).toEqual([
-      'blackwargrowlmon',
-      'megidramon',
-      'matadormon',
-      'beelzebumon',
-      'vamdemon',
-      'belialvamdemon',
-    ]);
+    expect(usersOf('magma')).toEqual(['blackwargrowlmon', 'megidramon']);
   });
 
   it('每张特殊牌都长得出来，而且不早于它的底牌', () => {
@@ -178,6 +170,7 @@ describe('内容完整性', () => {
       burnCards: (card) => !!card.burn,
       sealCards: (card) => !!card.seal,
       delayCards: (card) => (card.delay ?? 0) > 0,
+      bloodCards: isBlood,
       // 取消行动靠打出破绽，攒满羁绊靠精准防御，都不需要特定的牌。
       cancelled: (card) => !!card.damage,
       rushBond: (card) => !!card.shield && card.time > 0,
@@ -191,6 +184,10 @@ describe('内容完整性', () => {
         const { goal, tier } = ROUTES[id];
         // 第一次选没有条件时，后面还会再选一次。
         if (!goal) expect(ROUTES[id].next!.length, id).toBeGreaterThan(1);
+        // 吸血牌开局没有，选上一段时换来一张，其余靠抽。
+        else if (goal.stat === 'bloodCards')
+          for (const from of all.filter((prev) => ROUTES[prev].next?.includes(id)))
+            expect(isBlood(cardDef(ROUTES[from].swap!.to)), from).toBe(true);
         else expect(deck.map(cardDef).filter(helps[goal.stat]).length, id).toBeGreaterThan(1);
         for (const next of ROUTES[id].next ?? []) expect(ROUTES[next].tier).toBe(tier + 1);
       }
@@ -279,9 +276,11 @@ describe('内容完整性', () => {
     const duke = { partner: 'guilmon', route: 'duke', found: [] } as const;
     expect(wearerOf('bash', { ...duke, found: [] })).toBe('wargrowlmon');
     expect(wearerOf('royal', { ...duke, found: [] })).toBe('dukemon');
-    // 不在途中时先画开放过的：炎核重炮三位搭档里有两位拿得到。
-    const idle = { partner: 'renamon', route: null } as const;
-    expect(wearerOf('magma', { ...idle, found: ['vamdemon'] })).toBe('vamdemon');
+    // 不在途中时先画开放过的：余烬护甲三位搭档里有两位拿得到。
+    const idle = { partner: 'impmon', route: null } as const;
+    // 斗牛士兽的吸血是带过来的，画的是吸血魔兽。
+    expect(wearerOf('bats', { ...idle, found: [] })).toBe('vamdemon');
+    expect(wearerOf('ember', { ...idle, found: ['sakuyamon'] })).toBe('sakuyamon');
   });
 
   it('图鉴把每张牌都摆出来一次，没有空着的一层', () => {

@@ -64,13 +64,19 @@
       "reap",
       "veil",
       "feast",
-      "banquet"
+      "banquet",
+      "fang",
+      "bloodrite",
+      "torrent",
+      "nightraid",
+      "clot",
+      "deathscream"
     ]
   },
   "figure": {
     "w": 48,
     "h": 64,
-    "top": 192,
+    "top": 240,
     "cols": 16,
     "ids": [
       "goblimon",
@@ -90,7 +96,7 @@
   "portrait": {
     "w": 104,
     "h": 84,
-    "top": 256,
+    "top": 304,
     "cols": 7,
     "ids": [
       "wargrowlmon",
@@ -112,7 +118,7 @@
   "head": {
     "w": 32,
     "h": 32,
-    "top": 424,
+    "top": 472,
     "cols": 24,
     "ids": [
       "guilmon",
@@ -157,7 +163,7 @@
   "bust": {
     "w": 66,
     "h": 50,
-    "top": 490,
+    "top": 538,
     "cols": 11,
     "ids": [
       "roar"

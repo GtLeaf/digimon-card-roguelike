@@ -563,6 +563,69 @@ describe('噬能', () => {
   });
 });
 
+describe('吸血', () => {
+  it('真的伤到敌人才回复，被护盾全挡下就没有', () => {
+    const b = setup([foe([], { poise: 99 })], ['fang', 'fang']);
+    b.hp = 50;
+    b.enemies[0].block = 7;
+    play(b, 0);
+    expect(b.hp).toBe(50);
+    play(b, 1);
+    expect(b.hp).toBe(51);
+    // 敌人牌也照这条算。
+    const claw = setup([foe([], { poise: 99 })], ['deathclaw', 'deathclaw']);
+    claw.hp = 50;
+    claw.enemies[0].block = 15;
+    play(claw, 0);
+    expect(claw.hp).toBe(50);
+    play(claw, 1);
+    expect(claw.hp).toBe(54);
+  });
+
+  it('每段、每个敌人各算一次，合在一起回复，不超过上限', () => {
+    const b = setup([foe([]), foe([])], ['bats', 'nightraid', 'nightraid']);
+    b.hp = 50;
+    play(b, 0);
+    expect(b.hp).toBe(52);
+    play(b, 1);
+    expect(b.hp).toBe(56);
+    expect(b.events.filter((event) => event.kind === 'heal')).toHaveLength(1);
+    b.hp = 79;
+    play(b, 2);
+    expect(b.hp).toBe(80);
+  });
+
+  it('付完生命会倒下的牌打不出，刚好剩 1 点可以', () => {
+    const b = setup([foe([])], ['torrent', 'overheat']);
+    b.hp = 3;
+    expect(play(b, 0)).toBe(false);
+    expect(legalActions(b)).toHaveLength(2);
+    b.hp = 1;
+    expect(legalActions(b)).toEqual([{ type: 'end' }]);
+    b.hp = 4;
+    expect(play(b, 0)).toBe(true);
+    expect(b.hp).toBe(1);
+    expect(b.enemies[0].hp).toBe(72);
+  });
+
+  it('这一回合付得越多，靠它变强的牌越强，下回合重新算', () => {
+    const b = setup([foe([], { poise: 99 })], ['torrent', 'bloodwing', 'deathscream']);
+    play(b, 0);
+    play(b, 1);
+    expect(b.block).toBe(9 + 2 * 3);
+    play(b, 2);
+    expect(b.enemies[0].hp).toBe(100 - 28 - 20 - 9);
+    end(b);
+    expect(b.paid).toBe(0);
+  });
+
+  it('付生命的和会咬的都算吸血牌', () => {
+    const b = setup([foe([])], ['bloodrite', 'fang', 'claw', 'deathscream']);
+    for (let i = 0; i < 4; i++) play(b, i);
+    expect(b.stats.bloodCards).toBe(3);
+  });
+});
+
 describe('小妖兽的进化', () => {
   const on = (route: BattleSetup['route'], tier: number, hand: string[] = [], foes = [foe([])]) =>
     setup(foes, hand, { partner: 'impmon', route, tier });
@@ -595,7 +658,7 @@ describe('小妖兽的进化', () => {
     expect(currentForm(last)).toBe('phantomon');
   });
 
-  it('幻影兽每推迟一格得 2 噬能，斗牛士兽进化时直接得到', () => {
+  it('幻影兽每推迟一格得 2 噬能，斗牛士兽进化时直接得到，别西卜兽没有', () => {
     const b = on('phantom', 2, ['shade'], [foe([hit(3, 5)])]);
     evolve(b);
     play(b, 0);
@@ -603,7 +666,7 @@ describe('小妖兽的进化', () => {
     expect(b.charge).toBe(4);
     for (const [tier, charge] of [
       [2, 3],
-      [3, 5],
+      [3, 0],
     ]) {
       const other = on('matador', tier);
       evolve(other);
@@ -611,14 +674,80 @@ describe('小妖兽的进化', () => {
     }
   });
 
-  it('吸血魔兽在敌人受灼烧时回复生命', () => {
-    const b = on('vamdemon', 2, [], [foe([hit(2, 0), hit(4, 0)])]);
+  it('吸血魔兽进化时每咬中一个敌人多回复，连打几段也只多一次', () => {
+    const b = on('vamdemon', 2, ['bats', 'nightraid'], [foe([]), foe([])]);
     evolve(b);
-    b.hp = 50;
-    b.enemies[0].burn = 5;
-    end(b);
-    // 每次行动前烧一次，共两次。
-    expect(b.hp).toBe(54);
+    b.hp = 30;
+    play(b, 0);
+    // 三段各回复 1，另加 4。
+    expect(b.hp).toBe(37);
+    play(b, 1);
+    // 两个敌人各回复 3，各加 4。
+    expect(b.hp).toBe(51);
+  });
+
+  describe('别西卜兽的双枪', () => {
+    const guns = (hand: string[], foes = [foe([], { poise: 99 })], charge = 3) => {
+      const b = on('matador', 3, hand, foes);
+      evolve(b);
+      b.charge = charge;
+      return b;
+    };
+
+    it('进化后第一次耗噬能的攻击再打一轮，伤害减半，不再耗噬能和时间', () => {
+      const b = guns(['finale', 'finale'], undefined, 2);
+      play(b, 0);
+      // 9 伤害打 3 段，再补 5 伤害打 3 段。
+      expect(b.enemies[0].hp).toBe(100 - 27 - 15);
+      expect(b).toMatchObject({ charge: 0, cursor: 2, stats: { spent: 2 } });
+      expect(b.events.filter((event) => event.source === 'twin')).toHaveLength(3);
+      // 一回合只有一次。
+      b.charge = 2;
+      play(b, 1);
+      expect(b.enemies[0].hp).toBe(58 - 27);
+    });
+
+    it('没有噬能可用、不耗噬能的攻击都不算', () => {
+      const b = guns(['finale', 'claw', 'finale'], undefined, 0);
+      play(b, 0);
+      play(b, 1);
+      expect(b.enemies[0].hp).toBe(100 - 9 - 12);
+      b.charge = 1;
+      play(b, 2);
+      expect(b.enemies[0].hp).toBe(79 - 18 - 10);
+    });
+
+    it('补的一轮不削韧性，但吃得到前一轮打出的破绽', () => {
+      const b = guns(['finale'], [foe([], { poise: 5 })], 2);
+      play(b, 0);
+      expect(b.enemies[0].poise).toBe(2);
+      const open = guns(['finale'], [foe([], { poise: 3 })], 2);
+      play(open, 0);
+      // 补的每段 5，破绽中是 7。
+      expect(open.enemies[0].hp).toBe(100 - 27 - 21);
+    });
+
+    it('目标倒下了就打别人；打全体的再打一遍全体', () => {
+      const b = guns(['finale'], [foe([], { hp: 20 }), foe([])], 2);
+      play(b, 0);
+      expect(b.enemies.map((e) => e.hp > 0)).toEqual([false, true]);
+      expect(b.enemies[1].hp).toBe(100 - 15);
+      const all = guns(['gale'], [foe([], { poise: 99 }), foe([], { poise: 99 })], 1);
+      play(all, 0);
+      // 11 伤害打 2 段，再补 6 伤害打 2 段。
+      expect(all.enemies.map((e) => e.hp)).toEqual([66, 66]);
+    });
+
+    it('没进化、还是斗牛士兽时都没有', () => {
+      const plain = on('matador', 3, ['finale']);
+      plain.charge = 2;
+      play(plain, 0);
+      expect(plain.enemies[0].hp).toBe(100 - 18);
+      const young = on('matador', 2, ['finale']);
+      evolve(young);
+      play(young, 0);
+      expect(young.events.some((event) => event.source === 'twin')).toBe(false);
+    });
   });
 
   it('疾风形态进化时攒满噬能，这一回合用了也不减少', () => {

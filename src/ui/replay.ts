@@ -65,7 +65,9 @@ export function useReplay(replay: Replay | null) {
           : 0
         : // 连续命中同一个敌人时加快节奏。
           current!.kind === 'hit' && following?.kind === 'hit' && following.enemy === current!.enemy
-          ? 170
+          ? current!.source === 'twin'
+            ? 100
+            : 170
           : PACE[current!.kind];
     const timer = setTimeout(() => setState({ id, step: step + 1, seen: step + 2 }), wait);
     return () => clearTimeout(timer);

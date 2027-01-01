@@ -10,6 +10,7 @@ import {
   evolvedForm,
   growsInto,
   isUpgraded,
+  keptAt,
   lootOf,
   PARTNERS,
   PLAYER_MAX_HP,
@@ -175,10 +176,13 @@ export function gainOf(deck: string[], id: string): Gain {
   return { kind: 'new', id };
 }
 
-/** 现在会的能力：上一段会的，有些能带到这一段来。 */
-export function skillsOf({ partner, route, path }: Pick<Session, 'partner' | 'route' | 'path'>) {
+/** 某个阶段会的能力：上一段会的，有些能带到这一段来。 */
+export function skillsOf(
+  { partner, route, path }: Pick<Session, 'partner' | 'route' | 'path'>,
+  stage: number,
+) {
   const before = path.slice(0, -1).flatMap((id) => ROUTES[id].abilities);
-  const kept = route ? (ROUTES[route].keeps ?? []).filter((id) => before.includes(id)) : [];
+  const kept = keptAt(route, stage).filter((id) => before.includes(id));
   return [...abilitiesOf(partner, route), ...kept];
 }
 
@@ -187,15 +191,15 @@ export function sproutsOf(s: Session, id: string) {
   const ahead = routesFrom(nextRoutes(s.partner, s.route)).filter((id) => !ROUTES[id].secret);
   const pools: string[] = ahead.length
     ? ahead.flatMap((route) => ROUTES[route].abilities)
-    : skillsOf(s);
+    : skillsOf(s, openStage(s));
   return growsInto(id).filter(
     (special) =>
       pools.includes(cardDef(special).pool) && !s.deck.some((owned) => baseId(owned) === special),
   );
 }
 
-/** 要靠别的牌先给出灼烧、符印或推迟才有用的效果。 */
-const LEANS: [effect: keyof Effect, on: 'burn' | 'seal' | 'delay'][] = [
+/** 要靠别的牌先给出灼烧、符印、推迟或付出生命才有用的效果。 */
+const LEANS: [effect: keyof Effect, on: 'burn' | 'seal' | 'delay' | 'cost'][] = [
   ['detonate', 'burn'],
   ['burnDamage', 'burn'],
   ['burnShield', 'burn'],
@@ -208,6 +212,8 @@ const LEANS: [effect: keyof Effect, on: 'burn' | 'seal' | 'delay'][] = [
   ['sealShield', 'seal'],
   ['delayDamage', 'delay'],
   ['delayShield', 'delay'],
+  ['bloodDamage', 'cost'],
+  ['bloodShield', 'cost'],
 ];
 /** 牌组里有没有东西配得上这张牌：引爆要先有灼烧，解印要先有符印。 */
 const fits = (deck: string[], id: string) =>
@@ -259,7 +265,7 @@ function drawOffers(s: Session) {
   const count = REWARD_CHOICES - 1;
   const offers: string[] = [];
   const spare = poolCards('common');
-  const abilities = skillsOf(s);
+  const abilities = skillsOf(s, openStage(s));
   if (s.route && openStage(s) > 1) {
     const [main, ...also] = abilities;
     const own = abilitiesOf(s.partner, s.route);
@@ -448,7 +454,7 @@ function avoidSelf(s: Session) {
   });
 }
 
-/** 走上一条路线：有核心牌的，换掉两张利爪；接着抽奖励。模拟脚本直接调用，不看进化条件。 */
+/** 走上一条路线：有核心牌的，换掉两张利爪；要换起始牌的也在这时换。接着抽奖励。模拟脚本直接调用，不看进化条件。 */
 export function enterRoute(s: Session, id: RouteId) {
   s.route = id;
   s.path = [...s.path, id];
@@ -458,6 +464,13 @@ export function enterRoute(s: Session, id: RouteId) {
     const slot = s.deck.findIndex((owned) => baseId(owned) === 'claw');
     if (slot < 0) s.deck.push(card);
     else s.deck[slot] = card;
+  }
+  const { swap } = ROUTES[id];
+  if (swap) {
+    // 升级过的换来的也是升级过的；已经移除了就直接加进来。
+    const slot = s.deck.findIndex((owned) => baseId(owned) === swap.from);
+    if (slot < 0) s.deck.push(swap.to);
+    else s.deck[slot] = s.deck[slot].replace(swap.from, swap.to);
   }
   sortDeck(s.deck);
   openRewards(s, spoils(s));
@@ -509,7 +522,9 @@ function meetEvent(s: Session) {
   const chapter = chapterAt(s.index);
   // 拿来换的牌：主要能力里还没有的一张，已经升级过。
   const [gift] = deal(
-    directCards(s, skillsOf(s)[0]).filter((id) => !s.deck.some((owned) => baseId(owned) === id)),
+    directCards(s, abilitiesOf(s.partner, s.route)[0]).filter(
+      (id) => !s.deck.some((owned) => baseId(owned) === id),
+    ),
     1,
     rand,
   );

@@ -215,6 +215,7 @@
   color: #dcbcff;
 }
 .tl-part.is-heal,
+.tl-part.is-bite,
 .tl-part.is-boost,
 .tl-part.is-bond {
   color: #a4f3ae;

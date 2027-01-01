@@ -92,7 +92,7 @@ function Rule({ name, demo, children }: { name: string; demo: ReactNode; childre
 const SHOWN: Record<PartnerId, Ability[]> = {
   guilmon: ['burn'],
   renamon: ['seal', 'delay'],
-  impmon: ['charge', 'burn', 'delay'],
+  impmon: ['charge', 'blood', 'burn', 'delay'],
 };
 
 /** 只写通用规则和当前搭档会用到的机制。 */
@@ -171,6 +171,11 @@ export function Help({ partner }: { partner: PartnerId }) {
           }
         >
           最多 {CHARGE_CAP} 点，留到下回合。打出破绽＋{BREAK_CHARGE}，有的牌一口气用光
+        </Rule>
+      )}
+      {skills.includes('blood') && (
+        <Rule name="吸血" demo={<Card id="fang" size="s" tabIndex={-1} />}>
+          真的伤到敌人才回复，被护盾挡下就没有。付完生命会倒下的牌打不出
         </Rule>
       )}
       {skills.includes('burn') && (

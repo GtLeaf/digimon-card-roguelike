@@ -124,8 +124,8 @@ export const loot: CardDef[] = [
     time: 2,
     kind: 'attack',
     damage: 15,
-    heal: 4,
-    evo: { damage: 22, heal: 7 },
+    bite: 4,
+    evo: { damage: 22, bite: 7 },
   },
   {
     id: 'overlord',

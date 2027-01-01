@@ -34,7 +34,7 @@ export interface Builder {
 
 /**
  * 懂行玩家的选牌顺序，来自「随机拿牌」对照里每张牌对通关率的提升（npm run sim -- --suite cards）。
- * 依次是通用牌和五种能力牌；带路线前缀的是这条路线拿另一种能力的牌。数值调整后需要重新测量。
+ * 依次是通用牌和六种能力牌；带路线前缀的是这条路线拿另一种能力的牌。数值调整后需要重新测量。
  */
 // prettier-ignore
 export const CARD_VALUES: Record<string, number> = {
@@ -44,9 +44,9 @@ export const CARD_VALUES: Record<string, number> = {
   diamond: 5, spear: 5, foxfire: 3, paper: 2, purify: 2, array: 1, yinyang: 0, twinseal: 0, release: -2, kagura: -2,
   barrier: 8, slumber: 5, mist: 4, izuna: 2, mirage: 1, ambush: 1, snare: 1, pipefox: 0, bind: -1, drain: -4,
   veil: 5, feast: 5, deathshot: 5, finale: 4, darkclaw: 3, banquet: 1, gale: 1, snatch: 1, trick: -2, reap: -2,
+  bats: 6, bloodfeast: 5, bloodmoon: 5, clot: 3, fang: 3, nightraid: 1, deathscream: 0, bloodwing: -1, torrent: -3, bloodrite: -5,
   vanish: 8, overlord: 7, bastion: 5, deathclaw: 4, web: 3, glare: 2, scale: 2, chime: 2, spore: 2, club: 2, nibble: 1, windup: 0,
   'sakuya:overheat': -10, 'sakuya:amplify': -14, 'sakuya:devour': -8, 'sakuya:fangs': -5, 'sakuya:heatwave': -4, 'sakuya:hellfire': -5, 'sakuya:detonate': -5,
-  'matador:overheat': -7, 'matador:hellfire': -6, 'matador:heatwave': -3, 'matador:detonate': -5, 'matador:ember': 0,
   'blaster:amplify': -10, 'blaster:hellfire': -7, 'blaster:overheat': -4, 'blaster:heatwave': -4,
   'phantom:ambush': -9, 'phantom:bind': -5, 'phantom:trick': -4, 'megidra:amplify': -5, 'megidra:detonate': -3,
 };

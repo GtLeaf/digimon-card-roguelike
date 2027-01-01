@@ -130,7 +130,7 @@ export function TitlePage({
               aria-pressed={id === save.partner}
               onClick={() => onPartner(id)}
             >
-              <Figure id={id} zoom={1.4} flip />
+              <Figure id={id} zoom={1.75} flip />
               <span className="tl-plate">
                 <strong>{PARTNERS[id].name}</strong>
               </span>

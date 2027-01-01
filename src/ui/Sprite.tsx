@@ -20,8 +20,8 @@ export function crisp(scale: number) {
  * 例外只有两处：标题上的几只是特写，用 zoom 再放大；进化图要把全部形态排进一屏，另用一个小一些的比例。
  */
 function scaleOf(zoom: number) {
-  // 最宽的红莲骑士兽和首领要能并排站下，最高的首领头顶不能碰到血条。
-  const width = Math.min(window.innerWidth, 480) / 234;
+  // 进化到最大时也不能把敌人挡住，敌我要有前后之分；最高的首领头顶不能碰到血条。
+  const width = Math.min(window.innerWidth, 480) / 290;
   const height = Math.max(window.innerHeight, 480) / 420;
   return crisp(Math.min(width, height) * zoom);
 }

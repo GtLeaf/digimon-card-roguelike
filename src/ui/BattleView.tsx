@@ -14,7 +14,7 @@ import {
   sealsFrom,
 } from '../game/battle';
 import { cardDef, FORM_NAMES, lootOf } from '../game/content';
-import type { Action, Battle, BattleStats } from '../game/types';
+import type { Action, Battle, BattleStats, Seal } from '../game/types';
 import { Card, Head } from './Card';
 import { mainCue, pitchOf } from './cues';
 import { GoalPop } from './Goals';
@@ -40,6 +40,7 @@ import {
   describeSelection,
   keptCards,
   previewAction,
+  sealTiming,
   toAction,
 } from './view';
 import type { Selection } from './view';
@@ -87,6 +88,8 @@ export function BattleView({
   const [target, setTarget] = useState<number | null>(null);
   const [tick, setTick] = useState<number | null>(null);
   const [inspect, setInspect] = useState<{ enemy: number; action?: number } | null>(null);
+  /** 点开来看的那一格符印。 */
+  const [spot, setSpot] = useState<{ round: number; at: number } | null>(null);
   const [pins, setPins] = useState<[uid: number, keep: boolean][]>([]);
   const [keeping, setKeeping] = useState(false);
   const [trail, setTrail] = useState<(Trail & { round: number })[]>([]);
@@ -166,6 +169,10 @@ export function BattleView({
   const kept = keptCards(b, pins);
   const end: Action = { type: 'end', keep: kept };
   const endPreview = over ? null : previewAction(b, end);
+  /** 走完选中的这一步，时间会经过哪些已经放下的符印。 */
+  const coming = playing ? null : keeping ? endPreview : preview;
+  const firing = (seal: Seal) =>
+    !!coming && !coming.battle.seals.some((s) => s.round === seal.round && s.at === seal.at);
 
   const picked = selection?.kind === 'card' ? b.hand.find((c) => c.uid === selection.uid) : null;
   const pickedIcon = picked ? KIND_ICON[cardDef(picked.id).kind] : 'spark';
@@ -194,6 +201,7 @@ export function BattleView({
   const clear = () => {
     setSelection(null);
     setInspect(null);
+    setSpot(null);
     setTick(null);
     setKeeping(false);
   };
@@ -300,6 +308,9 @@ export function BattleView({
     ? b.hand.filter((c) => replay!.before.hand.some((h) => h.uid === c.uid))
     : b.hand;
   const looked = inspect ? b.enemies[inspect.enemy] : null;
+  const lookedSeals = spot
+    ? b.seals.filter((seal) => seal.round === spot.round && seal.at === spot.at)
+    : [];
   const lookedAction =
     looked && inspect?.action !== undefined ? looked.actions[inspect.action] : null;
   const drops = looked?.broken ? lootOf(looked.def.id) : undefined;
@@ -317,9 +328,11 @@ export function BattleView({
     note = (
       <Note>
         {evolving && <strong>{choice.title}</strong>}
-        {choice.text}
+        {/* 放符印的牌改说何时触发；别的数字牌面上已经有了。 */}
+        {planned.length ? sealTiming(b, planned) : choice.text}
       </Note>
     );
+  else if (lookedSeals.length) note = <Note>{sealTiming(b, lookedSeals)}</Note>;
   else if (looked && lookedAction) note = <Note>{describeEnemyAction(looked, lookedAction)}</Note>;
   else if (looked && drops) note = <Note>现在击败，掉落「{cardDef(drops).name}」</Note>;
   else if (looked?.def.trait) note = <Note>{looked.def.trait}</Note>;
@@ -418,14 +431,20 @@ export function BattleView({
         choice={playing ? null : choice}
         choiceIcon={pickedIcon}
         after={playing ? null : (preview?.battle ?? null)}
-        results={attackResults(playing ? null : keeping ? endPreview : preview)}
+        results={attackResults(coming)}
         planned={planned}
+        firing={firing}
         pickedTick={at}
         trail={trail.filter((play) => play.round === view.round)}
         active={inspect}
         onInspect={(enemy, actionIndex) => {
           clear();
           setInspect({ enemy, action: actionIndex });
+        }}
+        onSeal={(round, tick) => {
+          const again = spot?.round === round && spot.at === tick;
+          clear();
+          if (!again) setSpot({ round, at: tick });
         }}
         onPickTick={(next) => (next === at && selection ? commit(selection) : setTick(next))}
       />

@@ -718,7 +718,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  pointer-events: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
 }
 .tl-seal {
   min-width: 22px;
@@ -762,6 +765,17 @@
     transform: scale(2);
   }
 }
+/* 选中的这一步会让时间走到这里：马上要触发的符印跳动。 */
+.tl-seal.is-firing {
+  background: #fff;
+  color: #5b25a8;
+  animation: tl-firing 0.5s steps(1) infinite;
+}
+@keyframes tl-firing {
+  50% {
+    transform: translateY(-2px) scale(1.2);
+  }
+}
 .tl-row-next {
   height: 18px;
   color: #a79fbd;
@@ -775,6 +789,10 @@
 }
 .tl-row-next b:not(.tl-seal) {
   color: #ff9a8c;
+}
+.tl-row-next .tl-mark {
+  padding: 0 8px;
+  color: inherit;
 }
 .tl-row-next .tl-seal {
   font-size: 12px;

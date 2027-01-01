@@ -192,7 +192,7 @@ export function Help({ partner }: { partner: PartnerId }) {
       )}
       {skills.includes('seal') && (
         <Rule name="符印" demo={<Lane foe={3} seal={3} />}>
-          到那一格触发，踩中敌人的行动伤害翻倍
+          时间走到那一格就触发，赶上敌人出手时伤害翻倍
         </Rule>
       )}
       {skills.includes('delay') && (

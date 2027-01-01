@@ -9,6 +9,7 @@ import {
   legalActions,
   ROUND_TICKS,
   isBlood,
+  sealsFrom,
 } from '../src/game/battle';
 import type { Action, Battle, CardDef, Enemy, Goal } from '../src/game/types';
 import {
@@ -49,6 +50,7 @@ import {
   evolvedText,
   keptCards,
   previewAction,
+  sealTiming,
   shelvesOf,
   summarize,
   toAction,
@@ -231,9 +233,18 @@ describe('内容完整性', () => {
     // 汉字算一个字宽，数字与字母算半个；360px 减去两边的空，正好放下 23 个 14px 的字。
     const widthOf = (text: string) =>
       [...text].reduce((total, char) => total + (char > '\u00ff' ? 1 : 0.5), 0);
+    const b = newSession(42, 'renamon').battle!;
     const lines = Object.keys(CARDS).flatMap((id) =>
       [id, `${id}+`].flatMap((face) =>
-        [false, true].map((evolved) => effectText(cardFace(face, evolved), cardDef(face).exhaust)),
+        [false, true].flatMap((evolved) => {
+          const effect = cardFace(face, evolved);
+          // 放符印的牌在战斗里说的是何时触发，本回合和下回合的每一格都要写得下。
+          return effect.seal
+            ? [0, 6].flatMap((landing) =>
+                [1, 2, 3, 4, 5, 6].map((at) => sealTiming(b, sealsFrom(b, effect, at, landing))),
+              )
+            : effectText(effect, cardDef(face).exhaust);
+        }),
       ),
     );
     for (const def of Object.values(ENEMIES)) {
@@ -512,6 +523,21 @@ describe('战斗预览', () => {
     b.enemies[0].actions = [4, 6].map((at) => ({ at, name: '攻击', damage: 5, state: 'pending' }));
     expect(defaultTick(b, CARDS.charm, 2)).toBe(4);
     expect(defaultTick(b, CARDS.charm, 5)).toBe(6);
+  });
+
+  it('放符印时说清哪一格触发、赶不赶得上敌人出手', () => {
+    const b = start();
+    b.enemies = b.enemies.slice(0, 1);
+    b.enemies[0].actions = [4, 6].map((at) => ({ at, name: '攻击', damage: 5, state: 'pending' }));
+    const say = (id: string, at: number, landing = 1) =>
+      sealTiming(b, sealsFrom(b, CARDS[id], at, landing));
+    expect(say('charm', 4)).toBe('第 4 格触发，赶上敌人出手，伤害翻倍');
+    expect(say('charm', 5)).toBe('第 5 格触发，那时没有敌人出手');
+    expect(say('charm', 2, 2)).toMatch(/^下轮第 2 格触发，/);
+    expect(sealTiming(b, sealsFrom(b, { seal: 8, sealDelay: 2 }, 4, 1))).toMatch(
+      /翻倍并推迟 2 格$/,
+    );
+    expect(say('array', 3)).toBe('第 3 格起触发 4 次，2 次赶上敌人出手翻倍');
   });
 
   it('留牌以玩家指定的为准，空位自动补满', () => {

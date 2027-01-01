@@ -49,6 +49,7 @@ import type {
   PartnerId,
   Pool,
   RouteId,
+  Seal,
 } from '../game/types';
 
 export type Selection = { kind: 'card'; uid: number } | { kind: 'evolve' };
@@ -132,6 +133,22 @@ export const nextDamageAt = (b: Battle, at: number) =>
       ),
     )
     .reduce((total, damage) => total + damage, 0);
+
+/** 这些符印什么时候触发、赶不赶得上敌人出手。挑格子时跟着变，点时间轴上的符印也看这一句。 */
+export function sealTiming(b: Battle, seals: Seal[]) {
+  const [first] = seals;
+  const ticks = new Set(seals.map((seal) => `${seal.round}-${seal.at}`)).size;
+  const hits = new Set(
+    seals
+      .filter((seal) => actsAt(b, seal.round, seal.at))
+      .map((seal) => `${seal.round}-${seal.at}`),
+  ).size;
+  const delay = Math.max(...seals.map((seal) => seal.delay));
+  const when = `${first.round > b.round ? '下轮' : ''}第 ${first.at} 格`;
+  const gain = delay ? `翻倍并推迟 ${delay} 格` : '伤害翻倍';
+  if (ticks === 1) return `${when}触发，${hits ? `赶上敌人出手，${gain}` : '那时没有敌人出手'}`;
+  return `${when}起触发 ${ticks} 次，${hits ? `${hits} 次赶上敌人出手翻倍` : '都没赶上敌人出手'}`;
+}
 
 /** 符印的默认时刻：能踩中最多行动、且最早触发。 */
 export function defaultTick(b: Battle, effect: Effect, landing: number) {
@@ -232,12 +249,12 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
     (e) =>
       e.seal &&
       ((e.sealSpan ?? 1) > 1
-        ? `连放 ${e.sealSpan} 枚 ${e.seal} 威力的符印`
-        : `放一枚 ${e.seal} 威力的符印`),
+        ? `选一格连放 ${e.sealSpan} 枚符印，到时各 ${e.seal} 伤害`
+        : `选一格放符印，到时 ${e.seal} 伤害`),
   ],
-  [['sealDelay'], (e) => e.sealDelay && `踩中时推迟 ${e.sealDelay} 格`],
-  [['sealBoost'], (e) => e.sealBoost && `场上符印＋${e.sealBoost}`],
-  [['release'], (e) => e.release && `立即触发全部符印，威力×${e.release}`],
+  [['sealDelay'], (e) => e.sealDelay && `赶上出手推迟 ${e.sealDelay} 格`],
+  [['sealBoost'], (e) => e.sealBoost && `场上符印伤害＋${e.sealBoost}`],
+  [['release'], (e) => e.release && `场上符印立即触发，伤害×${e.release}`],
   [['rally'], (e) => e.rally && `本回合攻击每段＋${e.rally}`],
   [['haste'], (e) => e.haste && `下一张牌耗时－${e.haste}`],
   [['dodge'], (e) => e.dodge && (e.dodge > 1 ? `躲开之后 ${e.dodge} 次攻击` : '躲开下一次攻击')],

@@ -1,5 +1,6 @@
 // 刷卡轨道：六格时间。上面是敌人会在哪一刻做什么，下面是你花掉的时间与符印。
 // 黄色方块就是时间，和卡面左上角的方块一一对应。空着的格子不画框，只有会发生的事才显眼。
+import { Fragment } from 'react';
 import type { CSSProperties } from 'react';
 import { ROUND_TICKS, STEP_RATE } from '../game/battle';
 import { PARTNERS } from '../game/content';
@@ -7,7 +8,7 @@ import type { Battle, Enemy, EnemyAction, EnemyActionDef, Seal } from '../game/t
 import { Head, Pips } from './Card';
 import { Icon } from './icons';
 import type { IconName } from './icons';
-import { actionDamage, actsAt, describeEnemyAction, nextDamageAt } from './view';
+import { actionDamage, actsAt, describeEnemyAction, nextDamageAt, sealTiming } from './view';
 import type { Choice } from './view';
 
 const TICKS = Array.from({ length: ROUND_TICKS }, (_, i) => i + 1);
@@ -89,10 +90,23 @@ function Token({
 }
 
 /** 某一格里的符印，数字是会造成的伤害；那一刻有敌人行动时发亮，伤害已按踩中翻倍。 */
-function SealMark({ seals, stepped, ghost }: { seals: Seal[]; stepped: boolean; ghost: boolean }) {
+function SealMark({
+  seals,
+  stepped,
+  ghost,
+  firing,
+}: {
+  seals: Seal[];
+  stepped: boolean;
+  ghost: boolean;
+  /** 选中的这一步会让它触发。 */
+  firing: boolean;
+}) {
   const power = seals.reduce((total, seal) => total + seal.power, 0);
   return (
-    <b className={`tl-seal${stepped ? ' is-stepped' : ''}${ghost ? ' is-ghost' : ''}`}>
+    <b
+      className={`tl-seal${stepped ? ' is-stepped' : ''}${ghost ? ' is-ghost' : ''}${firing ? ' is-firing' : ''}`}
+    >
       {stepped ? power * STEP_RATE : power}
       {seals.some((seal) => seal.delay) && '»'}
     </b>
@@ -108,10 +122,12 @@ export function Rail({
   after,
   results,
   planned,
+  firing,
   pickedTick,
   trail,
   active,
   onInspect,
+  onSeal,
   onPickTick,
 }: {
   battle: Battle;
@@ -127,11 +143,15 @@ export function Rail({
   results: Map<string, number | 'dodge'>;
   /** 选中的牌将要放下的符印。 */
   planned: Seal[];
+  /** 已经放下的符印会不会因为选中的这一步触发。 */
+  firing: (seal: Seal) => boolean;
   /** 正在挑选符印时刻时为当前选中的时刻。 */
   pickedTick?: number;
   trail: Trail[];
   active: { enemy: number; action?: number } | null;
   onInspect: (enemy: number, action: number) => void;
+  /** 点了某一格放好的符印。 */
+  onSeal: (round: number, at: number) => void;
   onPickTick: (at: number) => void;
 }) {
   const landing = choice?.landing ?? b.cursor;
@@ -143,9 +163,25 @@ export function Rail({
   const marks = (round: number, at: number) => {
     const here = (seal: Seal) => seal.round === round && seal.at === at;
     const coming = planned.filter(here);
-    const seals = [...b.seals.filter(here), ...coming];
+    const placed = b.seals.filter(here);
+    const seals = [...placed, ...coming];
     if (!seals.length) return null;
-    return <SealMark seals={seals} stepped={actsAt(b, round, at)} ghost={coming.length > 0} />;
+    return (
+      <button
+        type="button"
+        className="tl-mark"
+        style={{ gridColumn: at + 1 }}
+        aria-label={sealTiming(b, seals)}
+        onClick={() => onSeal(round, at)}
+      >
+        <SealMark
+          seals={seals}
+          stepped={actsAt(b, round, at)}
+          ghost={coming.length > 0}
+          firing={placed.some(firing)}
+        />
+      </button>
+    );
   };
   const lanes = slim && rows.filter(Boolean).length > 1;
   return (
@@ -203,16 +239,9 @@ export function Rail({
             ))}
           </span>
         )}
-        {TICKS.map((tick) => {
-          const seal = marks(b.round, tick);
-          return (
-            seal && (
-              <span key={tick} className="tl-mark" style={{ gridColumn: tick + 1 }}>
-                {seal}
-              </span>
-            )
-          );
-        })}
+        {TICKS.map((tick) => (
+          <Fragment key={tick}>{marks(b.round, tick)}</Fragment>
+        ))}
       </div>
       {/* 会用符印的搭档才要看下一轮：符印能放到那里去。 */}
       {PARTNERS[b.partner].abilities.includes('seal') && (

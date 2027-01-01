@@ -1,166 +1,26 @@
-// 徽章：12×12 的点阵，每枚一种颜色。带着的排在菜单按钮下面，点一下看它做什么。
+// 徽章：金边圆章，每枚一种颜色。带着的排在菜单按钮下面，点一下看它做什么。
 import { createContext, useContext, useState } from 'react';
-import { BADGES } from '../game/badges';
+import { BADGE_IDS, BADGES } from '../game/badges';
 import type { BadgeId } from '../game/badges';
-import { trace } from './icons';
 
-const LOOKS: Record<BadgeId, [color: string, light: string, bitmap: string]> = {
-  courage: [
-    '#ff8a3c',
-    '#ffe2b0',
-    `
-.....##.....
-.#...##...#.
-..#.####.#..
-...######...
-..###++###..
-####++++####
-####++++####
-..###++###..
-...######...
-..#.####.#..
-.#...##...#.
-.....##.....`,
-  ],
-  friendship: [
-    '#5aa9ff',
-    '#d6ebff',
-    `
-............
-.##......##.
-.+##....##+.
-..+##..##+..
-...+####+...
-....####....
-....####....
-...+####+...
-..+##..##+..
-.+##....##+.
-.##......##.
-............`,
-  ],
-  love: [
-    '#ff6b6b',
-    '#ffd9d9',
-    `
-............
-.###....###.
-##+##..#####
-#++#########
-#+##########
-############
-.##########.
-..########..
-...######...
-....####....
-.....##.....
-............`,
-  ],
-  knowledge: [
-    '#b98cff',
-    '#ecdcff',
-    `
-............
-............
-.###....###.
-#+++#..#+++#
-#+.+####+.+#
-#+.+#..#+.+#
-#+.+####+.+#
-#+++#..#+++#
-.###....###.
-............
-............
-............`,
-  ],
-  purity: [
-    '#62d67a',
-    '#dcffe2',
-    `
-.....##.....
-.....##.....
-....####....
-....#+##....
-...#++###...
-...#+####...
-..#+######..
-..#+######..
-..########..
-..########..
-...######...
-....####....`,
-  ],
-  honesty: [
-    '#c3ccd8',
-    '#ffffff',
-    `
-.....##.....
-....#++#....
-....#++#....
-.##..##..##.
-#++#.##.#++#
-#++######++#
-.##..##..##.
-.....##.....
-....####....
-...##++##...
-...##++##...
-....####....`,
-  ],
-  hope: [
-    '#ffd033',
-    '#fff6c9',
-    `
-.....##.....
-.....##.....
-..##.##.##..
-..########..
-...##++##...
-#####++#####
-#####++#####
-...##++##...
-..########..
-..##.##.##..
-.....##.....
-.....##.....`,
-  ],
-  light: [
-    '#ff9fe0',
-    '#ffe9fa',
-    `
-.....##.....
-....#++#....
-....#++#....
-.....##.....
-..########..
-.#++####++#.
-.#++####++#.
-..########..
-.....##.....
-....#++#....
-....#++#....
-.....##.....`,
-  ],
-};
-const PATHS = Object.fromEntries(
-  Object.entries(LOOKS).map(([id, [, , bitmap]]) => [id, [trace(bitmap, '#'), trace(bitmap, '+')]]),
-);
+/** 八枚横排成一张图，由 tools/build_badges.py 画，顺序与 BADGE_IDS 相同。 */
+const SHEET = new URL(`${import.meta.env.BASE_URL}badges.png`, document.baseURI).href;
 
-export function BadgeIcon({ id, size = 24 }: { id: BadgeId; size?: number }) {
-  const [color, light] = LOOKS[id];
-  const [main, shine] = PATHS[id];
+/** 一枚是 36×36，只按整数倍放大。 */
+export function BadgeIcon({ id, zoom = 1 }: { id: BadgeId; zoom?: number }) {
+  const size = 36 * zoom;
   return (
-    <svg
+    <i
       className="tl-crest"
-      viewBox="0 0 12 12"
-      width={size}
-      height={size}
-      shapeRendering="crispEdges"
       aria-hidden="true"
-    >
-      <path d={main} fill={color} />
-      <path d={shine} fill={light} />
-    </svg>
+      style={{
+        width: size,
+        height: size,
+        backgroundImage: `url(${SHEET})`,
+        backgroundPosition: `${-BADGE_IDS.indexOf(id) * size}px 0`,
+        backgroundSize: `auto ${size}px`,
+      }}
+    />
   );
 }
 

@@ -962,6 +962,81 @@ def _() -> Art:
     return a
 
 
+@motif('boulder')
+def _() -> Art:
+    a = Art()
+    # 滚过来的路上扬起的土。
+    for x, y, r in ((41, 30, 4), (37, 40, 5), (44, 38, 2.6)):
+        a.solid(disc(x, y, r), ('#8b6f4f', '#c9ab7f', '#f0dcb4'), 1)
+    rock = poly([(7, 18), (16, 7), (29, 6), (38, 16), (39, 29), (30, 40), (15, 41), (5, 31)])
+    a.solid(rock, ('#4d5468', '#8b93a8', '#cfd6e4'), 3)
+    for p, q in (((15, 12), (20, 21)), ((20, 21), (13, 28)), ((20, 21), (31, 25)), ((31, 25), (29, 35))):
+        a.fill(line(p, q, 1.8) & rock, '#3a4052')
+    a.fill(disc(13, 19, 2.4) | disc(25, 13, 2), '#eef3fb')
+    return a
+
+
+@motif('zap')
+def _() -> Art:
+    a = Art()
+    a.glow(disc(17, 30, 13), ('#1d5fb0', '#5fb0f2', '#d6f0ff'), 3)
+    a.solid(poly([(38, 3), (19, 22), (27, 24), (9, 43), (34, 23), (25, 20)]), GOLD, 1)
+    for x, y, r in ((7, 15, 5), (37, 36, 5.5), (29, 42, 3.4)):
+        a.solid(spark(x, y, r), GOLD, 1)
+    return a
+
+
+@motif('icearrow')
+def _() -> Art:
+    a = Art()
+    a.solid(line((38, 7), (15, 31), 5), ('#2a78c8', '#7cc6f7', '#ffffff'), 1)
+    a.solid(poly([(3, 43), (8, 22), (15, 30), (24, 38)]), ('#2a78c8', '#a9def9', '#ffffff'), 2)
+    for x, y in ((34, 5), (41, 12)):
+        a.solid(blade(x, y, 15, 5, 45), ('#1d5fb0', '#5fb0f2', '#d6f0ff'), 1)
+    for x, y, r in ((9, 9, 5), (36, 35, 6), (22, 12, 3)):
+        a.solid(star(x, y, r, r * 0.4, 6), ('#5fb0f2', '#d6f0ff', '#ffffff'), 1)
+    return a
+
+
+@motif('lullaby')
+def _() -> Art:
+    a = Art()
+    # 两个连着的音符。
+    beam = poly([(14, 8), (38, 3), (38, 10), (14, 15)])
+    stems = rect(14, 9, 4, 25) | rect(34, 5, 4, 24)
+    heads = disc(11, 35, 8, 6, -18) | disc(31, 30, 8, 6, -18)
+    a.solid(beam | stems | heads, ('#13754f', '#3cc487', '#c8f7dc'), 2)
+    for x, y, r in ((5, 15, 4), (42, 40, 4.4), (22, 42, 3)):
+        a.solid(spark(x, y, r), GOLD, 1)
+    return a
+
+
+@motif('leap')
+def _() -> Art:
+    a = Art()
+    # 跃过去留下的弧线，落点是一只马蹄铁。
+    for r, w in ((34, 5), (26, 3.6)):
+        a.solid(arc(40, 40, r, swell(w, 0.6), 186, 268), GOLD, 1)
+    shoe = (disc(16, 30, 13, 14) & ~disc(16, 31, 6.4, 8.4)) & ~rect(10.5, 34, 11, 12)
+    a.solid(shoe, STEEL, 2)
+    for x, y in ((6.6, 27), (9.6, 21), (22.4, 21), (25.4, 27)):
+        a.fill(disc(x, y, 1.4), INK)
+    return a
+
+
+@motif('prayer')
+def _() -> Art:
+    a = Art()
+    a.glow(disc(23, 17, 16), HOLY, 3)
+    # 光里的十字权杖。
+    a.solid(rect(20.5, 6, 5, 38), GOLD, 1)
+    a.solid(rect(12, 14, 22, 5), GOLD, 1)
+    a.solid(disc(23, 16.5, 5), ('#4b2a94', '#8a5be0', '#d9c2ff'), 1)
+    for x, y, r in ((7, 33, 4.6), (38, 35, 5.2), (40, 5, 3.4)):
+        a.solid(spark(x, y, r), HOLY[1:4], 1)
+    return a
+
+
 @motif('glare')
 def _() -> Art:
     a = Art()

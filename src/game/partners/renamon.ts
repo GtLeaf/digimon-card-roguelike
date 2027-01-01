@@ -24,7 +24,7 @@ export const renamon: PartnerFile = {
       tier: 2,
       after: 'boss',
       tag: '符印连锁',
-      goal: { stat: 'sealCards', count: 17, text: (count) => `打出 ${count} 张符印牌` },
+      goal: { stat: 'sealCards', count: 19, text: (count) => `打出 ${count} 张符印牌` },
       abilities: ['seal', 'burn'],
       core: ['twinseal', 'release'],
       perks: [
@@ -41,7 +41,7 @@ export const renamon: PartnerFile = {
       tier: 2,
       after: 'boss',
       tag: '推迟行动',
-      goal: { stat: 'delayCards', count: 10, text: (count) => `打出 ${count} 张推迟牌` },
+      goal: { stat: 'delayCards', count: 11, text: (count) => `打出 ${count} 张推迟牌` },
       abilities: ['delay'],
       core: ['bind', 'ambush'],
       perks: [{ kind: 'sting', power: [2, 3], text: (power) => `每推迟一格造成 ${power} 伤害` }],

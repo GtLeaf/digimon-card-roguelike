@@ -16,7 +16,7 @@ import {
   ROUTES,
   upgradable,
 } from '../game/content';
-import { campHeal, choices, gainOf, growth, openRoutes, restHeal } from '../game/session';
+import { campHeal, choices, gainOf, growth, openRoutes, restHeal, stopOf } from '../game/session';
 import type { Gain, Session } from '../game/session';
 import { CAMP, chapterAt, CHAPTERS } from '../game/journey';
 import { BADGES } from '../game/badges';
@@ -25,10 +25,11 @@ import type { PartnerId, RouteId } from '../game/types';
 import { BadgeIcon } from './Badges';
 import { Campfire } from './Campfire';
 import { Card, cardNames, CardText, Head, Wearer } from './Card';
+import { Emblem } from './Emblem';
+import type { EmblemName } from './Emblem';
 import { Perks } from './Evolution';
 import { GoalMeter, Goals } from './Goals';
 import { Icon } from './icons';
-import type { IconName } from './icons';
 import { Note } from './Note';
 import { OfflineStatus, UpdateNotice } from './OfflinePanel';
 import type { SaveData } from './save';
@@ -36,6 +37,7 @@ import { PickSheet } from './PickSheet';
 import { Ally, backdrop } from './Scene';
 import { playSound } from './sound';
 import { Figure, spriteSize, useScale } from './Sprite';
+import { Thing } from './Thing';
 import { TopBar } from './TopBar';
 import { cardsAt, chaptersOf } from './view';
 
@@ -174,7 +176,7 @@ export function TitlePage({
   );
 }
 
-/** 打赢精英：两枚徽章里拿一枚，拿了才去抽牌。 */
+/** 打赢精英或打开宝箱：两枚徽章里拿一枚；精英之后还要抽牌。 */
 export function BadgePage({
   session: s,
   onTake,
@@ -187,7 +189,9 @@ export function BadgePage({
   const [picked, setPicked] = useState<BadgeId | null>(null);
   return (
     <div className="tl-page">
-      <Rest session={s} onOpen={onOpen} />
+      <Rest session={s} onOpen={onOpen}>
+        {stopOf(s).kind === 'chest' && <Thing id="chest" size={72} />}
+      </Rest>
       <section className="tl-body">
         {picked ? <Note>{BADGES[picked].text}</Note> : <Note tone="title">选一枚徽章</Note>}
         <div className="tl-medals" role="group" aria-label="徽章">
@@ -199,7 +203,7 @@ export function BadgePage({
               aria-pressed={id === picked}
               onClick={() => setPicked(id)}
             >
-              <BadgeIcon id={id} size={72} />
+              <BadgeIcon id={id} zoom={2} />
               <strong>{BADGES[id].name}</strong>
             </button>
           ))}
@@ -432,7 +436,7 @@ export function CampPage({
   onOpen: OpenSheet;
 }) {
   const [choice, setChoice] = useState<keyof typeof CAMP>('rest');
-  const options: [id: keyof typeof CAMP, icon: IconName, name: string, more?: ReactNode][] = [
+  const options: [id: keyof typeof CAMP, emblem: EmblemName, name: string, more?: ReactNode][] = [
     ['rest', 'tent', '休息'],
     [
       'train',
@@ -445,7 +449,7 @@ export function CampPage({
     ],
     [
       'remove',
-      'deck',
+      'cards',
       '移除',
       <span>
         <Icon name="deck" label="拿掉一张牌" />
@@ -460,7 +464,7 @@ export function CampPage({
       </Rest>
       <section className="tl-body">
         <div className="tl-options is-three" role="group" aria-label="营地">
-          {options.map(([id, icon, name, more]) => (
+          {options.map(([id, emblem, name, more]) => (
             <button
               key={id}
               type="button"
@@ -468,7 +472,7 @@ export function CampPage({
               aria-pressed={choice === id}
               onClick={() => setChoice(id)}
             >
-              <Icon name={icon} size={24} />
+              <Emblem name={emblem} />
               <strong>{name}</strong>
               <small>
                 <span>

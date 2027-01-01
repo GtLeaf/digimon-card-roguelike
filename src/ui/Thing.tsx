@@ -11,6 +11,10 @@ const COLORS: Record<string, string> = {
   w: '#fcfbf7',
   s: '#6b657d',
   n: '#3c8f4a',
+  o: '#a9652c',
+  r: '#6b3b17',
+  y: '#ffd033',
+  p: '#fff3b8',
 };
 const THINGS: Record<string, string> = {
   computer: `
@@ -47,6 +51,23 @@ const THINGS: Record<string, string> = {
 ...knnnnnnnnk...
 ...kkkkkkkkkk...
 ................`,
+  chest: `
+................
+......p..p......
+...p...pp...p...
+..kkkkkkkkkkkk..
+.kooyooooooyook.
+.krryrrrrrryrrk.
+.krryrrrrrryrrk.
+.kkkkkkkkkkkkkk.
+.kpyppyyppyyppk.
+.kkkkkkkkkkkkkk.
+.kooyookkooyook.
+.kooyokyykoyook.
+.krryrrkkrryrrk.
+.krryrrrrrryrrk.
+.kkkkkkkkkkkkkk.
+................`,
   spring: `
 ................
 .......w........
@@ -65,15 +86,44 @@ const THINGS: Record<string, string> = {
 .nkslsslsslsskn.
 ..nkkkkkkkkkkn..`,
 };
+/** 打开之前的样子，只在刚出现时闪过。 */
+const SHUT: Record<string, string> = {
+  chest: `
+................
+................
+................
+..kkkkkkkkkkkk..
+.kooyooooooyook.
+.kooyooooooyook.
+.krryrrrrrryrrk.
+.krryrrrrrryrrk.
+.kkkkkkyykkkkkk.
+.kooyookkooyook.
+.kooyokyykoyook.
+.kooyookkooyook.
+.krryrrrrrryrrk.
+.krryrrrrrryrrk.
+.kkkkkkkkkkkkkk.
+................`,
+};
+const Art = ({ bitmap }: { bitmap: string }) =>
+  Object.entries(COLORS).map(([mark, color]) => (
+    <path key={mark} fill={color} d={trace(bitmap, mark)} />
+  ));
 export const hasThing = (id: string) => Object.hasOwn(THINGS, id);
 
 export function Thing({ id, size }: { id: string; size: number }) {
   return (
     <span className="tl-thing" aria-hidden="true">
       <svg viewBox="0 0 16 16" width={size} height={size} shapeRendering="crispEdges">
-        {Object.entries(COLORS).map(([mark, color]) => (
-          <path key={mark} fill={color} d={trace(THINGS[id], mark)} />
-        ))}
+        {SHUT[id] && (
+          <g className="is-shut">
+            <Art bitmap={SHUT[id]} />
+          </g>
+        )}
+        <g>
+          <Art bitmap={THINGS[id]} />
+        </g>
       </svg>
     </span>
   );

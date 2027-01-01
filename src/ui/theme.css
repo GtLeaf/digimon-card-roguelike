@@ -1,13 +1,14 @@
 /*
  * 界面的配色与共用部件。类名统一以 tl- 开头。
  * 配色只有几条规则：机身随搭档换色；黄色是时间与行动；青色是进化，嫩绿是长成；红、蓝、绿是攻击、防御、技能。
- * 底色一律是平的，不画花纹，只有特殊牌像闪卡一样带两道光；牌有一圈金属窄框，其他部件平时不描边，选中、可用或进化时才有一圈颜色，显眼的只有要紧的那几样。
+ * 部件都像暴龙机上的零件：墨色描边，左上受光、右下背光，和牌的金属窄框是同一种金属。能按的凸出来，
+ * 只用来看的凹进去。明暗都是平的一格一格，不用渐变；选中、可用或进化时描边才换成亮色，显眼的只有要紧的那几样。
  */
 .tl-app {
   --ink: #171321;
   --paper: #fcfbf7;
   --go: #ffd033;
-  --go-dark: #c98613;
+  --go-dark: #b8740c;
   --charge: #ff8fd8;
   --evo: #7be9f4;
   --grow: #a4f08c;
@@ -16,6 +17,14 @@
   --skill: #22966b;
   --hp: #58d168;
   --foe: #ff5847;
+  /* 牌框和机身边上的金属：受光、本色、背光。 */
+  --metal-light: #f4ecd0;
+  --metal: #a08c60;
+  --metal-dark: #5e4f34;
+  /* 凹下去的槽。 */
+  --well: #241b2e;
+  /* 机身和弹层上的细横纹。 */
+  --grain: repeating-linear-gradient(rgb(0 0 0 / 0.07) 0 2px, transparent 2px 4px);
   /* 屏宽的百分之一，宽屏时按 480px 的一列计算 */
   --u: min(1vw, 4.8px);
   position: relative;
@@ -48,20 +57,39 @@
   flex: none;
 }
 
-/* 部件的外框：四边各一条，转角自然缺一格。平时透明，有事才上色。 */
+/* 部件的外框：四边各一条，转角自然缺一格。按钮平时是墨色，有事才换亮色。 */
 .tl-button,
 .tl-end,
 .tl-evolve,
 .tl-tool,
 .tl-card {
-  --edge: transparent;
-  --lift: 0 0 0 transparent;
+  --edge: var(--ink);
+  --lift: 0 5px 0 rgb(0 0 0 / 0.3);
   box-shadow:
     0 -2px 0 var(--edge),
     0 2px 0 var(--edge),
     -2px 0 0 var(--edge),
     2px 0 0 var(--edge),
     var(--lift);
+}
+/* 凸起的一块：顶上一道亮边，下半略暗，底下一道厚边。换颜色只要改这四个值。 */
+.tl-button,
+.tl-end,
+.tl-evolve,
+.tl-tool,
+.tl-stop,
+:is(.tl-option, .tl-medals button).is-selected {
+  --top: #6a6187;
+  --face: #3f3754;
+  --half: #372f4a;
+  --low: #241e33;
+  background: linear-gradient(
+    var(--top) 0 2px,
+    var(--face) 2px 55%,
+    var(--half) 55% calc(100% - 5px),
+    var(--low) calc(100% - 5px)
+  );
+  color: #f3effb;
 }
 .tl-button {
   display: flex;
@@ -70,48 +98,78 @@
   gap: 8px;
   min-height: 46px;
   padding: 0 14px;
-  background: linear-gradient(#e8e6ee calc(100% - 4px), #b9b4c9 calc(100% - 4px));
-  color: var(--ink);
   font-size: 16px;
 }
-.tl-button:active,
-.tl-end:active {
-  transform: translateY(2px);
-}
-.tl-button:disabled {
-  color: #7d778f;
+/* 按下去：整块落到影子上。 */
+:is(.tl-button, .tl-end, .tl-evolve, .tl-tool):active:not(:disabled) {
+  --lift: 0 2px 0 rgb(0 0 0 / 0.3);
+  filter: brightness(1.12);
+  transform: translateY(3px);
 }
 .tl-button.is-main {
-  background: linear-gradient(var(--go) calc(100% - 4px), var(--go-dark) calc(100% - 4px));
+  --top: #fff3b0;
+  --face: var(--go);
+  --half: #f0bc2a;
+  --low: var(--go-dark);
+  color: var(--ink);
 }
-/* 黄色只留给现在能按的主按钮。 */
-.tl-button.is-main:disabled {
-  background: rgb(255 255 255 / 0.12);
-  color: rgb(255 255 255 / 0.45);
+/* 黄色只留给现在能按的主按钮，按不动的陷进去。 */
+.tl-button:disabled {
+  --top: #2a2338;
+  --face: #2f2840;
+  --half: #2f2840;
+  --low: #2f2840;
+  --lift: 0 0 0 transparent;
+  color: #8e86a5;
 }
 .tl-button.is-danger {
-  background: linear-gradient(#ff6b57 calc(100% - 4px), #a82a1b calc(100% - 4px));
+  --top: #ffb9ac;
+  --face: #f2604c;
+  --half: #dd4f3c;
+  --low: #8c2014;
+  color: #fff;
+}
+/* 次要按钮上的图标各有颜色。 */
+.tl-button:not(.is-main) > .tl-icon-spark {
+  color: var(--evo);
+}
+.tl-button:not(.is-main) > .tl-icon-book {
+  color: #ffb14a;
+}
+.tl-button:not(.is-main) > .tl-icon-help {
+  color: #8fc6ff;
+}
+.tl-button:not(.is-main) > .tl-icon-gear {
+  color: #cfd8e6;
 }
 /* 不常用的危险操作平时只是一行字，要确认时才变成红色按钮。 */
 .tl-button.is-quiet {
+  --edge: transparent;
+  --lift: 0 0 0 transparent;
   background: none;
   color: #ff9385;
 }
 
-/* 机身：画面下半，颜色随搭档。 */
+/* 机身：画面下半，颜色随搭档，上沿包着一条金属边。 */
 .tl-body {
   position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--body);
-  box-shadow: inset 0 2px 0 var(--body-light);
+  background: var(--grain), var(--body);
+  box-shadow:
+    inset 0 2px 0 var(--ink),
+    inset 0 4px 0 var(--rim-light, var(--metal-light)),
+    inset 0 6px 0 var(--rim, var(--metal)),
+    inset 0 8px 0 var(--ink);
 }
 /* 进化的回合，机身整个变成数据的颜色。 */
 .is-evolved .tl-body {
   --body: #0f4d64;
   --body-light: var(--evo);
+  --rim-light: #b9f6fd;
+  --rim: #2f9db6;
 }
 /* 说明文字：直接写在机身上。 */
 .tl-note {
@@ -175,13 +233,19 @@
   display: block;
   width: 100%;
   height: 8px;
-  background: #3a3348;
-  box-shadow: 0 0 0 1px var(--ink);
+  background: linear-gradient(#171321 2px, #352d49 2px);
+  box-shadow:
+    0 -2px 0 var(--ink),
+    0 2px 0 var(--ink),
+    -2px 0 0 var(--ink),
+    2px 0 0 var(--ink);
 }
 .tl-bar i {
   display: block;
   height: 100%;
-  background: var(--fill, var(--foe));
+  background:
+    linear-gradient(rgb(255 255 255 / 0.5) 2px, transparent 2px 6px, rgb(0 0 0 / 0.28) 6px),
+    var(--fill, var(--foe));
   transition: width 0.25s steps(6);
 }
 .tl-bar.is-guarded {
@@ -265,7 +329,8 @@
   gap: 3px;
   height: 20px;
   padding: 0 5px 0 1px;
-  background: rgb(23 19 33 / 0.75);
+  background: var(--well);
+  box-shadow: 0 0 0 1px var(--metal);
   color: #d5cfe3;
 }
 /* 小牌只有 20px 高，手指能按到的范围要大一圈。 */
@@ -312,7 +377,9 @@ button.tl-goals::after {
 
 /* 系统开启「减弱动态效果」时，只保留数码兽的待机动画；篝火停在第一帧。 */
 @media (prefers-reduced-motion: reduce) {
-  .tl-app *:not(.sprite) {
+  .tl-app *:not(.sprite),
+  .tl-app *::before,
+  .tl-app *::after {
     animation: none !important;
     transition: none !important;
   }

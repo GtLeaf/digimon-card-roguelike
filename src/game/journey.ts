@@ -1,15 +1,15 @@
-// 一局旅途的路：三章，每章四站加一个首领，对应成熟期、完全体、究极体。
-// 每章第一站固定是战斗，之后每站二选一；敌人的强弱由所在的章和这一站的种类决定。
+// 一局旅途的路：三章，每章六站加一个首领，对应成熟期、完全体、究极体。
+// 每章第一站固定是战斗，之后分成三条道，只有几处能换道；敌人的强弱由所在的章和这一站的种类决定。
 import type { EnemyDef } from './types';
 
-export type StopKind = 'fight' | 'elite' | 'event' | 'camp' | 'boss';
+export type StopKind = 'fight' | 'elite' | 'event' | 'camp' | 'chest' | 'boss';
 export interface Stop {
   kind: StopKind;
-  /** 要打的敌人；事件里打起来时用的也是这一组，营地为空。 */
+  /** 要打的敌人；事件里打起来时用的也是这一组，营地和宝箱为空。 */
   foes: string[];
   /** 走得到下一排的哪几站。 */
   links: number[];
-  /** 这一处会遇上库拉蒙，每章一处。 */
+  /** 这一处会遇上库拉蒙，每条道各有一处，一章只遇一次。 */
   nest?: boolean;
 }
 
@@ -33,12 +33,15 @@ export interface Chapter {
 export const CHAPTERS: Chapter[] = [
   {
     name: '黄昏街道',
-    opening: [['goblimon'], ['bakemon'], ['monodramon'], ['mushmon']],
+    opening: [['goblimon'], ['bakemon'], ['monodramon'], ['mushmon'], ['gotsumon']],
     fights: [
+      ['betamon'],
+      ['gotsumon', 'kuramon'],
+      ['betamon', 'kuramon'],
+      ['betamon', 'hagurumon'],
       ['goblimon', 'kuramon'],
-      ['hagurumon', 'kuramon'],
       ['monodramon', 'kuramon'],
-      ['mushmon', 'kuramon'],
+      ['mushmon', 'hagurumon'],
     ],
     elites: [['devidramon'], ['icedevimon']],
     bosses: [['leomon'], ['ogremon']],
@@ -54,20 +57,23 @@ export const CHAPTERS: Chapter[] = [
     opening: [
       ['knightmon', 'kuramon'],
       ['bakemon', 'hagurumon'],
-      ['dokugumon', 'kuramon'],
+      ['seadramon', 'kuramon'],
     ],
     fights: [
       ['knightmon', 'goblimon'],
       ['monodramon', 'bakemon'],
       ['dokugumon', 'hagurumon'],
       ['clockmon', 'mushmon'],
+      ['seadramon', 'betamon'],
+      ['gekomon', 'knightmon'],
+      ['gekomon', 'dokugumon'],
     ],
     elites: [['devimon'], ['rookchessmon']],
     bosses: [['skullgreymon'], ['andromon']],
     chase: { foes: ['knightmon', 'dokugumon', 'clockmon'], rounds: 3 },
     scale: {
-      fight: { hp: 1.5, damage: 1.45 },
-      elite: { hp: 0.97, damage: 0.97 },
+      fight: { hp: 1.55, damage: 1.5 },
+      elite: { hp: 1.03, damage: 1.03 },
       boss: { hp: 0.98, damage: 1 },
     },
   },
@@ -76,27 +82,30 @@ export const CHAPTERS: Chapter[] = [
     opening: [
       ['dokugumon', 'kuramon'],
       ['knightmon', 'monodramon'],
-      ['clockmon', 'kuramon'],
+      ['knightchessmonblack', 'kuramon'],
     ],
     fights: [
-      ['clockmon', 'hagurumon'],
       ['knightmon', 'hagurumon'],
       ['clockmon', 'monodramon'],
       ['mushmon', 'bakemon'],
+      ['knightchessmonblack', 'seadramon'],
+      ['knightchessmonblack', 'gotsumon'],
+      ['bishopchessmon', 'gekomon'],
+      ['bishopchessmon', 'mushmon'],
     ],
     elites: [['machinedramon'], ['chaosdukemon']],
     bosses: [['beelzebumon']],
     chase: { foes: ['knightmon', 'dokugumon', 'clockmon'], rounds: 3 },
     scale: {
-      fight: { hp: 1.75, damage: 1.62 },
+      fight: { hp: 1.82, damage: 1.68 },
       elite: { hp: 1.08, damage: 1.02 },
-      boss: { hp: 1.1, damage: 1.16 },
+      boss: { hp: 1.15, damage: 1.19 },
     },
   },
 ];
 
 /** 每章几站，包括首领。 */
-export const CHAPTER_STOPS = 5;
+export const CHAPTER_STOPS = 7;
 export const LAST_STOP = CHAPTERS.length * CHAPTER_STOPS - 1;
 /** 第几章，从 0 起。 */
 export const chapterAt = (index: number) => Math.floor(index / CHAPTER_STOPS);
@@ -123,10 +132,40 @@ export function scaled(def: EnemyDef, { hp, damage }: Scale): EnemyDef {
     ...def,
     hp: Math.round(def.hp * hp),
     pattern: def.pattern.map((actions) =>
-      actions.map((a) => (a.damage ? { ...a, damage: Math.round(a.damage * damage) } : a)),
+      actions.map((a) => ({
+        ...a,
+        ...(a.damage && { damage: Math.round(a.damage * damage) }),
+        ...(a.heal && { heal: Math.round(a.heal * hp) }),
+      })),
     ),
   };
 }
+
+/** 第一站之后的五站怎么走：三条道各有几种排法，开局时各挑一种。 */
+type Lane = Exclude<StopKind, 'boss'>[];
+const LANES: Record<'chest' | 'calm' | 'elite', Lane[]> = {
+  // 宝箱道：白拿一枚徽章，但打得多，进首领之前不一定歇得上。
+  chest: [
+    ['event', 'chest', 'fight', 'fight', 'camp'],
+    ['fight', 'chest', 'event', 'fight', 'fight'],
+    ['fight', 'fight', 'chest', 'fight', 'event'],
+    ['event', 'fight', 'chest', 'fight', 'camp'],
+  ],
+  // 中间的道：打得最少，没有徽章。
+  calm: [
+    ['event', 'fight', 'camp', 'event', 'camp'],
+    ['fight', 'event', 'event', 'fight', 'camp'],
+    ['event', 'fight', 'event', 'fight', 'camp'],
+  ],
+  // 精英道：打完精英总能歇一歇。
+  elite: [
+    ['fight', 'event', 'camp', 'elite', 'camp'],
+    ['event', 'fight', 'fight', 'elite', 'camp'],
+    ['event', 'event', 'fight', 'elite', 'camp'],
+  ],
+};
+/** 精英在第几站；拿了宝箱的，走到这里时已经换不到精英道上。 */
+const ELITE_ROW = LANES.elite[0].indexOf('elite');
 
 /** 开局时一次画好整张地图，之后怎么走、怎么打都不影响它。每一排是一站，排里是可选的几处。 */
 export function drawMap(rand: () => number): Stop[][] {
@@ -138,30 +177,45 @@ export function drawMap(rand: () => number): Stop[][] {
       return left.splice(Math.floor(rand() * left.length), 1)[0];
     };
   };
-  const flip = <T>(pair: T[]) => (rand() < 0.5 ? pair : pair.reverse());
+  const pick = <T>(from: T[]) => from[Math.floor(rand() * from.length)];
   return CHAPTERS.flatMap((chapter): Stop[][] => {
     const fight = dealer(chapter.fights);
     const elite = dealer(chapter.elites);
-    const early = rand() < 0.5;
-    const both = [0, 1];
-    /** 第二排两处都能直着走，只有一处还能斜着走。 */
-    const wide = rand() < 0.5 ? 0 : 1;
-    const second: Stop[] = flip([
-      { kind: 'event', foes: elite(), links: both, nest: early },
-      { kind: 'fight', foes: fight(), links: both },
-    ]);
-    second[1 - wide].links = [1 - wide];
+    const lanes = [pick(LANES.chest), pick(LANES.calm), pick(LANES.elite)];
+    const chest = lanes[0].indexOf('chest');
+    const nests = lanes.map((lane) =>
+      pick(lane.flatMap((kind, row) => (kind === 'event' ? [row] : []))),
+    );
+    /** 左右翻个面，宝箱不总在同一边。 */
+    const turn = rand() < 0.5 ? (lane: number) => lane : (lane: number) => 2 - lane;
+    const rows = lanes[0].map((_, row): Stop[] => {
+      // 直走总是可以，另外只有一处能换到旁边那条道。
+      const swaps = [
+        [0, 1],
+        [1, 0],
+        [1, 2],
+        [2, 1],
+      ].filter(([from, to]) => {
+        // 拿过宝箱的到不了精英那里：那一排之前，不能从宝箱道换出去。
+        const taken = from === 0 && row >= chest;
+        return !(taken && to === 1 && row + 1 < ELITE_ROW);
+      });
+      const [from, to] = pick(swaps);
+      const stops = lanes.map((lane, i): Stop => {
+        const kind = lane[row];
+        const last = row === lane.length - 1;
+        return {
+          kind,
+          foes: kind === 'fight' ? fight() : ['elite', 'event'].includes(kind) ? elite() : [],
+          links: last ? [0] : [i, ...(i === from ? [to] : [])].map(turn).sort(),
+          nest: nests[i] === row,
+        };
+      });
+      return stops.map((_, col) => stops[turn(col)]);
+    });
     return [
-      [{ kind: 'fight', foes: dealer(chapter.opening)(), links: both }],
-      second,
-      flip([
-        { kind: 'fight', foes: fight(), links: both },
-        { kind: 'elite', foes: elite(), links: both },
-      ]),
-      flip([
-        { kind: 'camp', foes: [], links: [0] },
-        { kind: 'event', foes: elite(), links: [0], nest: !early },
-      ]),
+      [{ kind: 'fight', foes: dealer(chapter.opening)(), links: [0, 1, 2] }],
+      ...rows,
       [{ kind: 'boss', foes: dealer(chapter.bosses)(), links: [0] }],
     ];
   });

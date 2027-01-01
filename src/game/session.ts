@@ -30,6 +30,7 @@ import {
   BOSS_HEAL,
   CAMP,
   chapterAt,
+  CHAPTER_STOPS,
   CHAPTERS,
   drawMap,
   FORKS_AT,
@@ -75,7 +76,7 @@ export interface Session {
   maxHp: number;
   /** 带入下一场的羁绊。 */
   bond: number;
-  /** 带着的徽章，和刚打赢精英时摆出来的两枚。 */
+  /** 带着的徽章，和打赢精英、打开宝箱时摆出来的两枚。 */
   badges: BadgeId[];
   medals: BadgeId[];
   /** 希望徽章还没用过。 */
@@ -107,6 +108,31 @@ function randomFrom(seed: number, salt: number) {
     rng = (Math.imul(1664525, rng) + 1013904223) >>> 0;
     return rng / 4294967296;
   };
+}
+
+/** v0.15 及以前每章五站，地图一共十五排。 */
+export const OLD_STOPS = 15;
+/** 把旧地图上没走完的一局搬到现在的地图上：站着的那一处原样放进差不多的位置，前面换成新的路。 */
+export function stretch(s: Session): Session {
+  const moved = (index: number) =>
+    Math.floor(index / 5) * CHAPTER_STOPS + [0, 1, 4, 5, 6][index % 5];
+  const map = drawMap(randomFrom(s.seed, 1));
+  const index = moved(s.index);
+  const { kind, foes, nest } = s.map[s.index][s.col];
+  const col = Math.max(
+    0,
+    map[index].findIndex((stop) => stop.kind === kind),
+  );
+  map[index][col] = { ...map[index][col], kind, foes, nest };
+  const next = {
+    ...s,
+    map,
+    index,
+    col,
+    records: s.records.map((record) => ({ ...record, index: moved(record.index) })),
+  };
+  avoidSelf(next);
+  return next;
 }
 
 /** 眼下这一站。 */
@@ -154,6 +180,7 @@ export function travel(s: Session, col: number): boolean {
   const { kind } = stopOf(s);
   if (kind === 'camp') s.phase = 'camp';
   else if (kind === 'event') meetEvent(s);
+  else if (kind === 'chest') openMedals(s);
   else beginBattle(s);
   return true;
 }
@@ -361,7 +388,7 @@ function closeBattle(s: Session, won: boolean) {
 /** 打完这一场该选的路线，还不看条件。 */
 export const choices = (s: Session) =>
   nextRoutes(s.partner, s.route).filter((id) => FORKS_AT[ROUTES[id].after] <= s.index);
-/** 打赢精英：还没有的徽章里摆出两枚，选一枚，再抽牌。 */
+/** 打赢精英或打开宝箱：还没有的徽章里摆出两枚，选一枚；精英之后还要抽牌。 */
 function openMedals(s: Session) {
   s.phase = 'badge';
   s.medals = deal(
@@ -374,7 +401,8 @@ export function takeBadge(s: Session, id: BadgeId): boolean {
   if (s.phase !== 'badge' || !s.medals.includes(id)) return false;
   s.badges = [...s.badges, id];
   s.medals = [];
-  openRewards(s, spoils(s));
+  if (stopOf(s).kind === 'chest') backToMap(s);
+  else openRewards(s, spoils(s));
   return true;
 }
 /** 刚打赢的这一场抽几次奖励；事件里的精英不给徽章，多抽两次。 */
@@ -617,7 +645,9 @@ function meetEvent(s: Session) {
   );
   // 都遇到过了就再来一眼泉水。
   const [next] = deal(fresh.length ? fresh : [eventOf('spring')], 1, rand);
-  const { id } = stopOf(s).nest && s.helped === chapter ? NEST[chapter] : next;
+  // 每条道都有一处；这一章已经遇到过的，不再遇一次。
+  const nest = NEST[chapter];
+  const { id } = stopOf(s).nest && s.helped === chapter && !s.met.includes(nest.id) ? nest : next;
   s.phase = 'event';
   s.met = [...s.met, id];
   s.event = { id, said: null };

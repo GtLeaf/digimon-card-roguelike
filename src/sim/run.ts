@@ -21,6 +21,7 @@ import {
   travel,
   waysOn,
 } from '../game/session';
+import type { StopKind } from '../game/journey';
 import type { BattleRecord, Session } from '../game/session';
 import type { PartnerId, RouteId } from '../game/types';
 import { BOTS, makePlanner } from './bots';
@@ -46,7 +47,7 @@ export const CARD_VALUES: Record<string, number> = {
   barrier: 8, slumber: 5, mist: 4, izuna: 2, mirage: 1, ambush: 1, snare: 1, pipefox: 0, bind: -1, drain: -4,
   veil: 5, feast: 5, deathshot: 5, finale: 4, darkclaw: 3, banquet: 1, gale: 1, snatch: 1, trick: -2, reap: -2,
   bats: 6, bloodfeast: 5, bloodmoon: 5, clot: 3, fang: 3, nightraid: 1, deathscream: 0, bloodwing: -1, torrent: -3, bloodrite: -5,
-  vanish: 8, overlord: 7, bastion: 5, deathclaw: 4, web: 3, glare: 2, scale: 2, chime: 2, spore: 2, club: 2, nibble: 1, windup: 0,
+  vanish: 8, overlord: 7, bastion: 5, deathclaw: 4, web: 3, glare: 2, scale: 2, chime: 2, spore: 2, club: 2, leap: 2, lullaby: 2, icearrow: 2, prayer: 1, boulder: 1, zap: 1, nibble: 1, windup: 0,
   'sakuya:overheat': -10, 'sakuya:amplify': -14, 'sakuya:devour': -8, 'sakuya:fangs': -5, 'sakuya:heatwave': -4, 'sakuya:hellfire': -5, 'sakuya:detonate': -5,
   'blaster:amplify': -10, 'blaster:hellfire': -7, 'blaster:overheat': -4, 'blaster:heatwave': -4,
   'phantom:ambush': -9, 'phantom:bind': -5, 'phantom:trick': -4, 'megidra:amplify': -5, 'megidra:detonate': -3,
@@ -125,15 +126,26 @@ export const BUILDERS: Builder[] = [
   { id: 'greedy', name: '来者不拒，营地休息', reward: smart(-99), camp: () => null },
 ];
 
-/** 走哪一处：伤得重先找营地，伤得轻才去碰精英；其余按局内随机数挑。 */
-function wander(s: Session, rand: () => number) {
+/**
+ * 走哪一处：把往后到首领为止的路都看一遍，近的看得重。伤得重先找营地，伤得轻才去碰精英；
+ * 其余按局内随机数挑。seek 是一心要去的那一种，用来单独量它值不值得。
+ */
+function wander(s: Session, rand: () => number, seek?: StopKind) {
   const health = s.hp / s.maxHp;
-  const worth = (col: number) => {
-    const { kind } = s.map[s.index + 1][col];
-    const base = { camp: health < 0.7 ? 3 : 0.3, elite: health > 0.6 ? 1 : -1, event: 0.6 };
-    return (base[kind as keyof typeof base] ?? 0.5) + rand();
+  const base = {
+    camp: health < 0.7 ? 3 : 0.3,
+    elite: health > 0.6 ? 1 : -1,
+    event: 0.6,
+    chest: 1.5,
+    fight: 0.5,
+    boss: 0,
   };
-  const rated = waysOn(s).map((col) => ({ col, worth: worth(col) }));
+  const worth = (row: number, col: number): number => {
+    const { kind, links } = s.map[row][col];
+    const here = base[kind] + (kind === seek ? 50 : 0);
+    return kind === 'boss' ? 0 : here + 0.7 * Math.max(...links.map((to) => worth(row + 1, to)));
+  };
+  const rated = waysOn(s).map((col) => ({ col, worth: worth(s.index + 1, col) + rand() }));
   return rated.sort((x, y) => y.worth - x.worth)[0].col;
 }
 /** 遇到事件：代价付得起就选第一项；要挑牌的和营地用同一套办法。 */
@@ -166,6 +178,8 @@ export interface RunConfig {
   builder: string;
   /** 选路线之前按「只想两张」的打法去做这条路线的进化条件。 */
   aim?: RouteId;
+  /** 一路上专门去找哪一种站。 */
+  seek?: StopKind;
   /** 从第几站（0 起）开始，把一张利爪换成这张牌，用来单独量它。 */
   plant?: { id: string; from: number };
 }
@@ -204,7 +218,7 @@ export function simulateRun(seed: number, config: RunConfig): RunResult {
       const slot = s.deck.indexOf('claw');
       s.deck.splice(Math.max(0, slot), slot < 0 ? 0 : 1, plant.id);
     }
-    if (s.phase === 'map') travel(s, wander(s, rand));
+    if (s.phase === 'map') travel(s, wander(s, rand, config.seek));
     else if (s.phase === 'event') {
       if (s.event!.said !== null) leaveEvent(s);
       else decide(s, builder);

@@ -499,6 +499,36 @@ describe('敌人特性', () => {
   });
 });
 
+describe('辅助类的敌人', () => {
+  it('祷告让活着的全体敌人回复，不超过上限；打断了就没有', () => {
+    const pray = { at: 2, name: '祷告', heal: 9 };
+    const b = setup([foe([pray]), foe([])], ['claw']);
+    b.enemies[0].hp -= 4;
+    b.enemies[1].hp -= 20;
+    const [one, two] = b.enemies.map((e) => e.hp);
+    end(b);
+    expect(b.enemies.map((e) => e.hp)).toEqual([one + 4, two + 9]);
+    const stopped = setup([foe([pray], { poise: 1 })], ['claw']);
+    stopped.enemies[0].hp -= 20;
+    play(stopped, 0);
+    const { hp } = stopped.enemies[0];
+    end(stopped);
+    expect(stopped.enemies[0].hp).toBe(hp);
+  });
+
+  it('催眠曲唱完少一点羁绊，没有羁绊时不会变成负数', () => {
+    const song = { at: 3, name: '催眠曲', unbond: 1 };
+    const b = setup([foe([song])], ['claw']);
+    b.bond = 3;
+    end(b);
+    // 下回合开始照常加 1。
+    expect(b.bond).toBe(3);
+    b.bond = 0;
+    end(b);
+    expect(b.bond).toBe(1);
+  });
+});
+
 describe('噬能', () => {
   /** 小妖兽的战斗，先攒好几点噬能。 */
   const imp = (hand: string[], charge = 0, over: Partial<BattleSetup> = {}) => {

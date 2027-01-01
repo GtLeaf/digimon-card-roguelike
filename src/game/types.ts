@@ -158,6 +158,10 @@ export interface EnemyActionDef {
   chargeFrom?: number;
   /** 迅捷：同一时刻先于玩家的牌结算。 */
   swift?: boolean;
+  /** 全体敌人回复的生命。 */
+  heal?: number;
+  /** 让玩家失去的羁绊。 */
+  unbond?: number;
   /** 举盾：本回合替同伴承受指定目标的攻击，直到被打出破绽。 */
   guardAllies?: boolean;
 }

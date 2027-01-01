@@ -79,6 +79,12 @@ FORMS: dict[str, tuple[str, tuple[int, int] | None, tuple[int, int]]] = {
     'chaosdukemon': ('ChaosDukemon', None, (8, -16)),
     'terriermon': ('Terriermon', None, (0, -2)),
     'icedevimon': ('IceDevimon', None, (0, -6)),
+    'gotsumon': ('Gotsumon', (-12, 0), (2, 0)),
+    'betamon': ('Betamon', (-5, 16), (3, -23)),
+    'gekomon': ('Gekomon', (-9, 4), (1, -12)),
+    'seadramon': ('Seadramon', (12, 0), (4, -1)),
+    'knightchessmonblack': ('KnightChessmonBlack', (14, 0), (-2, -7)),
+    'bishopchessmon': ('BishopChessmon', (30, 20), (-7, -24)),
     'rookchessmon': ('RookChessmon', None, (0, -4)),
 }
 #: 特殊牌从完全体起才有，画的是拿到它时的形态。

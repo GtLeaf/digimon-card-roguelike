@@ -36,6 +36,7 @@ import {
   growth,
   leaveEvent,
   newSession,
+  OLD_STOPS,
   openForms,
   openRoutes,
   progress,
@@ -44,6 +45,7 @@ import {
   sessionAct,
   sproutsOf,
   stopOf,
+  stretch,
   takeBadge,
   takeReward,
   travel,
@@ -85,7 +87,7 @@ function win(s: Session, broken = false) {
   expect(sessionAct(s, { type: 'play', uid: 999, target: 0 })).toBe(true);
 }
 /** 上路时先挑哪一种；默认走营地和战斗，绕开事件。 */
-const ORDER: StopKind[] = ['camp', 'fight', 'elite', 'boss', 'event'];
+const ORDER: StopKind[] = ['camp', 'fight', 'elite', 'boss', 'chest', 'event'];
 /** 不用选路线的一步：打赢、跳过奖励、休息、上路，遇到事件就走开。 */
 function step(s: Session, order = ORDER) {
   if (s.phase === 'battle') win(s);
@@ -401,9 +403,9 @@ describe('进化路线', () => {
     expect(s.deck).toHaveLength(12);
     for (const id of ROUTES.duke.core!) expect(s.deck).toContain(id);
     expect(s.deck.filter((id) => id === 'claw')).toHaveLength(1);
-    expect(s).toMatchObject({ phase: 'reward', index: 4, picks: 2, route: 'duke' });
+    expect(s).toMatchObject({ phase: 'reward', index: 6, picks: 2, route: 'duke' });
     pass(s, 'battle');
-    expect(s).toMatchObject({ phase: 'battle', index: 5, route: 'duke' });
+    expect(s).toMatchObject({ phase: 'battle', index: 7, route: 'duke' });
     expect(s.battle).toMatchObject({ route: 'duke', tier: 2 });
     expect(chooseRoute(s, 'megidra')).toBe(false);
   });
@@ -503,7 +505,7 @@ describe('小妖兽的进化网', () => {
     pass(s, 'battle');
     expect(s.battle).toMatchObject({ route: 'devil', tier: 1 });
     pass(s, 'route');
-    expect(s).toMatchObject({ phase: 'route', index: 4 });
+    expect(s).toMatchObject({ phase: 'route', index: 6 });
     expect(choices(s)).toEqual(['matador', 'vamdemon']);
     const open = (spent: number, bloodCards: number) => {
       s.records = [{ ...s.records[0], spent, bloodCards }];
@@ -567,18 +569,17 @@ describe('小妖兽的进化网', () => {
 describe('地图', () => {
   const maps = Array.from({ length: 60 }, (_, seed) => newSession(seed, 'guilmon').map);
 
-  it('三章各四站加一个首领，每章第一站是战斗，之后每站两处可选', () => {
+  it('三章各六站加一个首领，每章第一站是战斗，之后五站分三条道', () => {
     for (const map of maps) {
       expect(map).toHaveLength(LAST_STOP + 1);
       map.forEach((row, i) => {
-        const kinds = row.map(({ kind }) => kind).sort();
-        expect(kinds).toEqual(
-          [['fight'], ['event', 'fight'], ['elite', 'fight'], ['camp', 'event'], ['boss']][
-            i % CHAPTER_STOPS
-          ],
-        );
+        const at = i % CHAPTER_STOPS;
+        const kinds = row.map(({ kind }) => kind);
+        if (at === 0) expect(kinds).toEqual(['fight']);
+        else if (at === CHAPTER_STOPS - 1) expect(kinds).toEqual(['boss']);
+        else expect(kinds).toHaveLength(3);
         for (const { kind, foes } of row) {
-          expect(foes.length > 0).toBe(kind !== 'camp');
+          expect(foes.length > 0).toBe(!['camp', 'chest'].includes(kind));
           for (const id of foes) expect(ENEMIES).toHaveProperty(id);
         }
       });
@@ -592,6 +593,11 @@ describe('地图', () => {
         const reach = new Set(row.flatMap(({ links }) => links));
         expect([...reach].sort()).toEqual(map[i + 1].map((_, col) => col));
         for (const { links } of row) expect(links.length).toBeGreaterThan(0);
+        // 三条道之间只有一处能换，画出来的线不会交叉。
+        if (row.length === 3 && map[i + 1].length === 3) {
+          expect(row.flatMap(({ links }) => links)).toHaveLength(4);
+          row.forEach(({ links }, col) => expect(links).toContain(col));
+        }
       });
       for (let i = 0; i < map.length; i += CHAPTER_STOPS) {
         const rows = map.slice(i, i + CHAPTER_STOPS).flat();
@@ -602,9 +608,76 @@ describe('地图', () => {
             .map(({ foes }) => foes.join());
           expect(new Set(groups).size).toBe(groups.length);
         }
-        // 每章恰好有一处会遇上库拉蒙。
-        expect(rows.filter(({ nest }) => nest)).toHaveLength(1);
+        // 每条道都有一处会遇上库拉蒙。
+        expect(rows.filter(({ nest }) => nest).map(({ kind }) => kind)).toEqual(
+          Array(3).fill('event'),
+        );
+        for (const kind of ['chest', 'elite'])
+          expect(rows.filter((stop) => stop.kind === kind)).toHaveLength(1);
       }
+    }
+  });
+
+  it('宝箱和精英只能要一样：拿了宝箱的，这一章走不到精英那里', () => {
+    for (const map of maps)
+      map.forEach((row, i) =>
+        row.forEach((stop, col) => {
+          if (stop.kind !== 'chest') return;
+          let reach = [col];
+          for (let r = i; map[r][0].kind !== 'boss'; r++) {
+            expect(reach.map((c) => map[r][c].kind)).not.toContain('elite');
+            reach = [...new Set(reach.flatMap((c) => map[r][c].links))];
+          }
+        }),
+      );
+  });
+
+  it('打开宝箱二选一拿一枚徽章，不用打，也没有奖励牌', () => {
+    const s = newSession(42, 'guilmon');
+    const toChest: StopKind[] = ['chest', 'event', 'fight', 'camp', 'elite', 'boss'];
+    const row = s.map.findIndex((stops) => stops.some(({ kind }) => kind === 'chest'));
+    const col = s.map[row].findIndex(({ kind }) => kind === 'chest');
+    s.map.slice(0, row).forEach((stops) => stops.forEach((stop) => (stop.links = [col])));
+    while (stopOf(s).kind !== 'chest') step(s, toChest);
+    expect(s).toMatchObject({ phase: 'badge', index: row });
+    expect(s.medals).toHaveLength(2);
+    const [medal] = s.medals;
+    const { deck, hp, records } = structuredClone(s);
+    expect(takeBadge(s, medal)).toBe(true);
+    expect(s).toMatchObject({ phase: 'map', badges: [medal], medals: [], deck, hp, records });
+  });
+
+  it('旧地图上没走完的一局搬到新地图上，站着的地方和后面的路都接得上', () => {
+    for (let index = 0; index < OLD_STOPS; index++) {
+      const s = newSession(index + 3, 'guilmon');
+      const kinds: StopKind[] = ['fight', 'event', 'elite', 'camp', 'boss'];
+      // 照旧版的样子：每章五站，中间三站各两处。
+      const old = {
+        ...s,
+        index,
+        col: 0,
+        phase: 'map' as const,
+        battle: null,
+        map: Array.from({ length: OLD_STOPS }, (_, i) => [
+          { kind: kinds[i % 5], foes: ['goblimon'], links: [0] },
+        ]),
+        records: [
+          {
+            ...s.battle!.stats,
+            index,
+            kind: kinds[index % 5],
+            enemies: [],
+            won: true,
+            hpBefore: 1,
+          },
+        ],
+      };
+      const now = stretch(old);
+      expect(now.map).toHaveLength(LAST_STOP + 1);
+      expect(chapterAt(now.index)).toBe(Math.floor(index / 5));
+      expect(stopOf(now)).toMatchObject({ kind: kinds[index % 5], foes: ['goblimon'] });
+      expect(now.records[0].index).toBe(now.index);
+      if (now.index < LAST_STOP) expect(travel(now, waysOn(now)[0])).toBe(true);
     }
   });
 
@@ -939,15 +1012,26 @@ describe('整局模拟', () => {
 });
 
 describe('徽章', () => {
+  /** 每一站都连到有精英的那条道上。 */
+  const toElite = (s: Session) => {
+    s.map.forEach((row, i) => {
+      const chapter = s.map.slice(chapterAt(i) * CHAPTER_STOPS, (chapterAt(i) + 1) * CHAPTER_STOPS);
+      const lane = chapter.flat().findIndex(({ kind }) => kind === 'elite');
+      // 第一站只有一处，之后每排三处。
+      const col = (lane - 1) % 3;
+      if (s.map[i + 1]?.length === 3) row.forEach((stop) => (stop.links = [col]));
+    });
+    return s;
+  };
   /** 走到打赢第一只精英、正要选徽章的时候。 */
   const won = (seed = 42) =>
     (function go(s: Session) {
       while (s.phase !== 'badge') {
         if (s.phase === 'route') enterRoute(s, openRoutes(s)[0]);
-        else step(s, ['elite', 'fight', 'camp', 'boss', 'event']);
+        else step(s, ['elite', 'camp', 'fight', 'boss', 'event', 'chest']);
       }
       return s;
-    })(newSession(seed, 'guilmon'));
+    })(toElite(newSession(seed, 'guilmon')));
 
   it('打赢精英先从两枚里选一枚，再抽一次牌；选过的不会再摆出来', () => {
     const s = won();
@@ -961,7 +1045,7 @@ describe('徽章', () => {
     expect(s).toMatchObject({ phase: 'reward', badges: [first], medals: [], picks: 1 });
     pass(s, 'route');
     enterRoute(s, openRoutes(s)[0]);
-    while (s.phase !== 'badge') step(s, ['elite', 'fight', 'camp', 'boss', 'event']);
+    while (s.phase !== 'badge') step(s);
     expect(s.medals).not.toContain(first);
   });
 

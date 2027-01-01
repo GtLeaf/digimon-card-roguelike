@@ -101,10 +101,10 @@ describe('本地存档', () => {
     const session = newSession(7, 'impmon');
     expect(find([], session)).toEqual(['impmon']);
     // 打败第一章的首领后选了路线，下一场是完全体。
-    Object.assign(session, { index: 4, phase: 'reward', path: ['sorcery', 'matador'] });
+    Object.assign(session, { index: 6, phase: 'reward', path: ['sorcery', 'matador'] });
     const met = ['impmon', 'sorcerymon', 'matadormon'];
     expect(find([], session)).toEqual(met);
-    Object.assign(session, { index: 10, phase: 'battle' });
+    Object.assign(session, { index: 14, phase: 'battle' });
     expect(find([], session)).toEqual([...met, 'beelzebumon']);
     // 换一局走隐藏路线，之前的还在。
     Object.assign(session, { index: 0, phase: 'reward', path: ['blaster'] });

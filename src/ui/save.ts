@@ -4,7 +4,7 @@ import { BADGES } from '../game/badges';
 import { baseId, CARDS, ENEMIES, FORM_NAMES, PARTNERS, poolCards, ROUTES } from '../game/content';
 import { isEvent } from '../game/events';
 import { LAST_STOP } from '../game/journey';
-import { giftOf, stopOf, unlockedForms } from '../game/session';
+import { giftOf, OLD_STOPS, stopOf, stretch, unlockedForms } from '../game/session';
 import type { Session } from '../game/session';
 import type { BattleStats, PartnerId, RouteId } from '../game/types';
 
@@ -64,13 +64,13 @@ function validSession(value: unknown): value is Session {
     [s.route, ...(s.path ?? [])].every((id) => id == null || validRoute(id)) &&
     Number.isInteger(s.index) &&
     s.index! >= 0 &&
-    s.index! <= LAST_STOP &&
     Array.isArray(s.deck) &&
     s.deck.every(validCard) &&
     Array.isArray(s.drops) &&
     s.drops.every(validCard) &&
     Array.isArray(s.map) &&
-    s.map.length === LAST_STOP + 1 &&
+    [LAST_STOP + 1, OLD_STOPS].includes(s.map.length) &&
+    s.index! < s.map.length &&
     s.map.flat().every(({ foes }) => foes.every((id) => Object.hasOwn(ENEMIES, id))) &&
     !!s.map[s.index!][s.col!] &&
     (s.phase !== 'event' || isEvent(s.event?.id)) &&
@@ -82,8 +82,9 @@ function validSession(value: unknown): value is Session {
   );
 }
 
-/** 旧对局里还没有的几项补上，正在玩的一局更新后照样能接着打。 */
-function complete(s: Session): Session {
+/** 旧对局里还没有的几项补上，旧地图换成新的，正在玩的一局更新后照样能接着打。 */
+function complete(saved: Session): Session {
+  const s = saved.map.length === OLD_STOPS ? stretch(saved) : saved;
   const fill = <T extends BattleStats>(stats: T): T => ({
     ...stats,
     bloodCards: stats.bloodCards ?? 0,

@@ -9,6 +9,8 @@ import type { Stop, StopKind } from '../game/journey';
 import { canChoose, eventHeal, rushRounds, stopOf, waysOn } from '../game/session';
 import type { Session } from '../game/session';
 import { CardText, Head } from './Card';
+import { Emblem } from './Emblem';
+import type { EmblemName } from './Emblem';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 import { Note } from './Note';
@@ -18,12 +20,13 @@ import { Figure } from './Sprite';
 import { hasThing, Thing } from './Thing';
 import { TopBar } from './TopBar';
 
-const STOPS: Record<StopKind, [icon: IconName, name: string]> = {
-  fight: ['sword', '战斗'],
-  elite: ['horns', '精英'],
-  event: ['help', '事件'],
-  camp: ['tent', '营地'],
-  boss: ['skull', '首领'],
+const STOPS: Record<StopKind, [icon: IconName, name: string, emblem: EmblemName]> = {
+  fight: ['sword', '战斗', 'sword'],
+  elite: ['horns', '精英', 'horns'],
+  event: ['help', '事件', 'help'],
+  camp: ['tent', '营地', 'tent'],
+  chest: ['chest', '宝箱', 'chest'],
+  boss: ['skull', '首领', 'horns'],
 };
 
 export function MapPage({
@@ -45,13 +48,13 @@ export function MapPage({
   const rows = s.map.slice(first, first + CHAPTER_STOPS - 1);
   const boss = s.map[first + CHAPTER_STOPS - 1][0];
   const form = evolvedForm(s.partner, s.route, 0);
-  const x = (row: Stop[], col: number) => (row.length === 1 ? 50 : col ? 76 : 24);
+  const x = (row: Stop[], col: number) => (row.length === 1 ? 50 : 24 + col * 26);
   const y = (row: number) => ((rows.length - row - 0.5) / rows.length) * 100;
   const target = picked === null ? null : s.map[next][picked];
   /** 一站的样子：走过的、站着的、能去的、还远的。 */
   const stop = ({ kind }: Stop, row: number, col: number, body?: ReactNode) => {
     const index = first + row;
-    const [icon, name] = STOPS[kind];
+    const [, name, emblem] = STOPS[kind];
     const here = index === s.index && col === s.col;
     const ready = index === next && ways.includes(col);
     const tone = here
@@ -61,9 +64,9 @@ export function MapPage({
         : index < next
           ? 'is-past'
           : '';
-    const face = body ?? (here ? <Head id={form} size={40} /> : <Icon name={icon} size={24} />);
+    const face = body ?? (here ? <Head id={form} size={40} /> : <Emblem name={emblem} />);
     const props = {
-      className: `${body ? 'tl-lair' : 'tl-stop'} ${tone}`,
+      className: `${body ? 'tl-lair' : `tl-stop is-${kind}`} ${tone}`,
       style: body ? undefined : { left: `${x(rows[row], col)}%`, top: `${y(row)}%` },
       'aria-label': here ? `现在在这里：${name}` : name,
     };
@@ -83,6 +86,20 @@ export function MapPage({
       </span>
     );
   };
+  const roads = rows.flatMap((row, r) =>
+    row.flatMap(({ links }, col) =>
+      links.map((to) => (
+        <line
+          key={`${r}-${col}-${to}`}
+          className={first + r === s.index && col === s.col ? 'is-ready' : ''}
+          x1={x(row, col)}
+          y1={y(r)}
+          x2={r + 1 < rows.length ? x(rows[r + 1], to) : 50}
+          y2={r + 1 < rows.length ? y(r + 1) : 0}
+        />
+      )),
+    ),
+  );
   return (
     <div className="tl-page">
       <header className="tl-view is-map" style={backdrop(first)}>
@@ -101,20 +118,8 @@ export function MapPage({
         )}
         <div className="tl-map">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {rows.flatMap((row, r) =>
-              row.flatMap(({ links }, col) =>
-                links.map((to) => (
-                  <line
-                    key={`${r}-${col}-${to}`}
-                    className={first + r === s.index && col === s.col ? 'is-ready' : ''}
-                    x1={x(row, col)}
-                    y1={y(r)}
-                    x2={r + 1 < rows.length ? x(rows[r + 1], to) : 50}
-                    y2={r + 1 < rows.length ? y(r + 1) : 0}
-                  />
-                )),
-              ),
-            )}
+            <g className="is-base">{roads}</g>
+            {roads}
           </svg>
           {rows.map((row, r) => row.map((item, col) => stop(item, r, col)))}
         </div>
@@ -139,18 +144,8 @@ export function MapPage({
   );
 }
 
-const iconFor = ({ fight, pick, join, hp = 0 }: EventOption): IconName =>
-  fight
-    ? 'sword'
-    : pick === 'train'
-      ? 'star'
-      : pick || join
-        ? 'deck'
-        : hp > 0
-          ? 'heal'
-          : hp
-            ? 'heart'
-            : 'next';
+const emblemFor = ({ fight, pick, join, hp = 0 }: EventOption): EmblemName =>
+  fight ? 'sword' : pick === 'train' ? 'train' : pick || join ? 'cards' : hp ? 'heart' : 'boot';
 
 export function EventPage({
   session: s,
@@ -215,7 +210,7 @@ export function EventPage({
                 disabled={!canChoose(s, item)}
                 onClick={() => setPicked(i)}
               >
-                <Icon name={iconFor(item)} size={24} />
+                <Emblem name={emblemFor(item)} />
                 <strong>{item.label}</strong>
                 <small>
                   {!!item.hp && (
@@ -260,7 +255,8 @@ export function EventPage({
           </button>
         </footer>
       </section>
-      {choosing && option && verb && (
+      {/* 挑完就收起来，别盖住后面的那句话。 */}
+      {choosing && said === null && option && verb && (
         <PickSheet
           title={option.pick === 'trade' ? `「${cardDef(gift!).name}」换掉哪一张` : `${verb}哪一张`}
           deck={s.deck.filter(option.pick === 'train' ? upgradable : movable)}

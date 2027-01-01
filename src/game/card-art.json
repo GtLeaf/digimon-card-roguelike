@@ -54,6 +54,12 @@
       "web",
       "spore",
       "chime",
+      "boulder",
+      "zap",
+      "icearrow",
+      "lullaby",
+      "leap",
+      "prayer",
       "glare",
       "deathclaw",
       "overlord",
@@ -90,13 +96,19 @@
       "ogremon",
       "mushmon",
       "clockmon",
-      "devidramon"
+      "devidramon",
+      "gotsumon",
+      "betamon",
+      "gekomon",
+      "seadramon",
+      "knightchessmonblack",
+      "bishopchessmon"
     ]
   },
   "portrait": {
     "w": 104,
     "h": 84,
-    "top": 304,
+    "top": 368,
     "cols": 7,
     "ids": [
       "wargrowlmon",
@@ -119,7 +131,7 @@
   "head": {
     "w": 32,
     "h": 32,
-    "top": 556,
+    "top": 620,
     "cols": 24,
     "ids": [
       "guilmon",
@@ -161,13 +173,19 @@
       "chaosdukemon",
       "terriermon",
       "icedevimon",
+      "gotsumon",
+      "betamon",
+      "gekomon",
+      "seadramon",
+      "knightchessmonblack",
+      "bishopchessmon",
       "rookchessmon"
     ]
   },
   "bust": {
     "w": 66,
     "h": 50,
-    "top": 622,
+    "top": 686,
     "cols": 11,
     "ids": [
       "roar"

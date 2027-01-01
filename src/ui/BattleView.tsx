@@ -21,7 +21,7 @@ import { GoalPop } from './Goals';
 import { Hand } from './Hand';
 import { Icon } from './icons';
 import { Note } from './Note';
-import { actionIcon, Rail } from './Rail';
+import { actionAmount, actionIcon, Rail } from './Rail';
 import type { Trail } from './Rail';
 import { calm, useReplay } from './replay';
 import type { Replay } from './replay';
@@ -345,7 +345,7 @@ export function BattleView({
         {patternAt(looked, b.round + 1).map((item, i) => (
           <span key={i}>
             <Icon name={actionIcon(item)} label={item.name} />
-            {actionDamage(looked, item) || item.shield || `＋${item.strength}`}
+            {actionDamage(looked, item) || actionAmount(item)}
           </span>
         ))}
       </Note>

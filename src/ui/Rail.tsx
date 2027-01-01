@@ -21,7 +21,18 @@ export interface Trail {
 }
 
 export const actionIcon = (action: EnemyActionDef): IconName =>
-  action.damage ? 'sword' : action.shield || action.guardAllies ? 'shield' : 'up';
+  action.damage
+    ? 'sword'
+    : action.heal
+      ? 'heal'
+      : action.shield || action.guardAllies
+        ? 'shield'
+        : action.unbond
+          ? 'spark'
+          : 'up';
+/** 不是攻击的行动，轨道上写的数字。 */
+export const actionAmount = ({ heal, shield, unbond, strength }: EnemyActionDef) =>
+  heal ? `＋${heal}` : shield || (unbond ? `－${unbond}` : strength ? `＋${strength}` : '');
 
 function Token({
   enemy,
@@ -80,7 +91,7 @@ function Token({
               ? state === 'is-hurt'
                 ? `－${lost}`
                 : actionDamage(enemy, action)
-              : action.shield || (action.strength ? `＋${action.strength}` : '')}
+              : actionAmount(action)}
           </>
         )}
         {action.swift && <sup>迅</sup>}

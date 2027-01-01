@@ -87,8 +87,10 @@ export function cueOf(e: BattleEvent, battle: Battle, strike: Cue): Cue {
       return e.player ? 'hurt' : 'block';
     case 'shift':
       return e.amount! > 0 ? 'delay' : 'hasten';
-    case 'act':
-      return battle.enemies[e.enemy!].actions[e.action!].strength ? 'rage' : 'brace';
+    case 'act': {
+      const { strength, unbond } = battle.enemies[e.enemy!].actions[e.action!];
+      return strength || unbond ? 'rage' : 'brace';
+    }
     case 'seal':
       return 'charge';
     case 'endure':

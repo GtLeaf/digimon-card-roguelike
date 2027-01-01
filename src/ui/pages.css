@@ -15,7 +15,7 @@
 }
 .tl-page > .tl-body {
   gap: 14px;
-  padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+  padding: 20px 14px calc(16px + env(safe-area-inset-bottom));
 }
 /* 点一张牌正好写两行：平时的效果，和进化后的变化。 */
 .tl-page .tl-note,
@@ -41,7 +41,7 @@
   gap: 14px;
   margin: -6px -14px calc(-16px - env(safe-area-inset-bottom));
   padding: 8px 14px calc(16px + env(safe-area-inset-bottom));
-  background: var(--body);
+  background: var(--grain), var(--body);
 }
 .tl-row {
   display: flex;
@@ -306,9 +306,67 @@
 
 /* ---------- 途中 ---------- */
 .tl-offers {
+  position: relative;
+  isolation: isolate;
   display: flex;
   justify-content: space-evenly;
   padding: 10px 0 4px;
+}
+/* 得到东西的一刻：背后亮一下，牌或徽章一样接一样跳出来。只有这一下，之后都静着。 */
+:is(.tl-offers, .tl-medals)::before {
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  background: repeating-conic-gradient(
+    from 6deg,
+    rgb(255 226 138 / 0.55) 0 12deg,
+    transparent 12deg 30deg
+  );
+  mask-image: radial-gradient(closest-side, #000 40%, transparent);
+  opacity: 0;
+  animation: tl-gleam 0.9s steps(9);
+  content: '';
+  pointer-events: none;
+}
+@keyframes tl-gleam {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+  }
+}
+:is(.tl-offers, .tl-medals) > * {
+  animation: tl-gift 0.28s steps(6) backwards;
+}
+:is(.tl-offers, .tl-medals) > :nth-child(2) {
+  animation-delay: 0.09s;
+}
+:is(.tl-offers, .tl-medals) > :nth-child(3) {
+  animation-delay: 0.18s;
+}
+/* 箱子打开以后，徽章才出来。 */
+.tl-page:has(.is-shut) .tl-medals::before,
+.tl-page:has(.is-shut) .tl-medals > * {
+  animation-delay: 0.45s;
+}
+.tl-page:has(.is-shut) .tl-medals > :nth-child(2) {
+  animation-delay: 0.54s;
+}
+@keyframes tl-gift {
+  from {
+    opacity: 0;
+    transform: translateY(44px) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.06);
+  }
 }
 .tl-offers .is-selected {
   transform: translateY(-8px);
@@ -326,20 +384,44 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 14px 6px;
-  background: rgb(23 19 33 / 0.55);
+  padding: 12px 6px 14px;
   color: #fff;
   font-size: 16px;
   line-height: 18px;
 }
-.tl-option.is-selected {
-  box-shadow: 0 0 0 2px var(--go);
+/* 没选的是一格凹槽，选中的凸出来、描黄边。 */
+:is(.tl-option, .tl-medals button):not(.is-selected),
+.tl-records {
+  background: linear-gradient(rgb(0 0 0 / 0.4) 3px, transparent 3px), var(--well);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 2px 0 2px rgb(255 255 255 / 0.14);
 }
-.tl-option .tl-icon-tent,
-.tl-option .tl-icon-train,
-.tl-option .tl-icon-deck {
+:is(.tl-option, .tl-medals button).is-selected {
+  --top: #8a80ab;
+  --face: #4b4163;
+  --half: #423957;
+  --low: #2a2339;
+  box-shadow:
+    0 0 0 2px var(--go),
+    0 0 0 4px var(--ink),
+    0 8px 0 rgb(0 0 0 / 0.3);
+}
+.tl-option.is-selected {
+  animation: tl-press 0.14s steps(3);
+}
+@keyframes tl-press {
+  from {
+    transform: translateY(4px);
+  }
+}
+.tl-option small .tl-icon-deck {
   color: #ffb14a;
+}
+.tl-emblem {
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.45));
 }
 .tl-option .tl-icon-heart {
   color: #ff8b79;
@@ -374,18 +456,26 @@
 }
 
 /* ---------- 地图与事件 ---------- */
-/* 首领站在最上面，下面四排站点平分剩下的高度；最矮的屏幕上首领从顶端那一行的两颗按钮之间露头。 */
+/* 首领站在最上面，下面六排站点平分剩下的高度；最矮的屏幕上首领从顶端那一行的两颗按钮之间露头。 */
 .tl-view.is-map {
   background:
-    linear-gradient(rgb(23 19 33 / 0.55), rgb(23 19 33 / 0.72)),
+    linear-gradient(rgb(23 19 33 / 0.35), rgb(23 19 33 / 0.55)),
     var(--place) 50% 100% / cover no-repeat;
 }
 .tl-place {
   margin: 0;
+  padding: 0 16px;
+  background: linear-gradient(#6a6187 2px, #3f3754 2px calc(100% - 3px), #241e33 calc(100% - 3px));
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 -4px 0 var(--metal),
+    0 4px 0 var(--metal-dark),
+    -4px 0 0 var(--metal),
+    4px 0 0 var(--metal-dark);
   color: #fff;
   font-size: 16px;
   font-weight: 400;
-  line-height: 36px;
+  line-height: 28px;
 }
 .tl-lair {
   position: relative;
@@ -396,6 +486,10 @@
   justify-content: center;
   margin-top: calc(64px + env(safe-area-inset-top));
   padding: 0 24px;
+}
+/* 还没轮到首领时它不接点击：矮屏上隐去的下半身压着中间那一站，Safari 里会把点击挡住。 */
+span.tl-lair {
+  pointer-events: none;
 }
 .tl-lair .is-shadow .sprite-wrap {
   filter: brightness(0) drop-shadow(0 0 1px #b9b4c9);
@@ -415,27 +509,25 @@
   max-height: 560px;
   margin: 14px 0 6px;
 }
-.tl-map svg {
+.tl-map > svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.tl-stop svg {
-  position: static;
-  width: 24px;
-  height: 24px;
-}
+/* 路：先铺一层深色的路基，再铺路面，交叉的地方才接得上。 */
 .tl-map line {
-  stroke: #b9b4c9;
-  stroke-dasharray: 4 8;
-  stroke-width: 4;
-  opacity: 0.55;
+  stroke: #a8905f;
+  stroke-width: 6;
+  shape-rendering: crispEdges;
   vector-effect: non-scaling-stroke;
+}
+.tl-map .is-base line {
+  stroke: var(--ink);
+  stroke-width: 11;
 }
 .tl-map line.is-ready {
   stroke: var(--go);
-  opacity: 1;
 }
 .tl-stop {
   position: absolute;
@@ -443,28 +535,72 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  background: var(--ink);
-  color: #b9b4c9;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 7px 0 rgb(0 0 0 / 0.35);
   transform: translate(-50%, -50%);
 }
+/* 一种站点一种颜色，远远就认得出。 */
+.tl-stop.is-elite {
+  --top: #ff8a6e;
+  --face: #a82a2a;
+  --half: #952326;
+  --low: #5e1420;
+}
+.tl-stop.is-event {
+  --top: #8fc6ff;
+  --face: #2763a8;
+  --half: #225896;
+  --low: #15345f;
+}
+.tl-stop.is-camp {
+  --top: #ffb95a;
+  --face: #b55f1a;
+  --half: #a35416;
+  --low: #63300d;
+}
+.tl-stop.is-chest {
+  --top: #ffe48a;
+  --face: #b98a1e;
+  --half: #a67a18;
+  --low: #664708;
+}
 .tl-stop.is-past {
-  color: #5d576f;
+  filter: brightness(0.5) saturate(0.45);
 }
 .tl-stop.is-here {
-  box-shadow: 0 0 0 3px var(--evo);
+  --top: #a7f4ff;
+  --face: #1d6c80;
+  --half: #195f71;
+  --low: #0c3542;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 6px var(--evo);
 }
 .tl-stop.is-here .tl-head {
   transform: scaleX(-1);
 }
+/* 走得到的描白边，一高一低地招手；选中的站定，换成黄边。 */
 .tl-stop.is-ready {
-  background: var(--paper);
-  color: var(--ink);
-}
-.tl-stop.is-selected {
-  background: var(--go);
   box-shadow:
     0 0 0 3px var(--ink),
-    0 0 0 6px var(--go);
+    0 0 0 6px var(--paper);
+  animation: tl-beckon 0.6s steps(3) infinite alternate;
+}
+.tl-stop.is-selected {
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 7px var(--go),
+    0 0 0 9px var(--ink);
+  animation: none;
+}
+.tl-stop.is-ready:active {
+  filter: brightness(1.15);
+}
+@keyframes tl-beckon {
+  to {
+    translate: 0 -4px;
+  }
 }
 /* 地图上只写名字和血条。 */
 .tl-ally.is-flat {
@@ -482,6 +618,37 @@
 }
 .tl-thing svg {
   display: block;
+}
+/* 宝箱：先合着晃两下，再打开。 */
+.tl-thing .is-shut {
+  visibility: hidden;
+  animation: tl-shut 0.5s steps(1);
+}
+.tl-thing .is-shut ~ g {
+  animation: tl-open-up 0.5s steps(1);
+}
+.tl-thing:has(.is-shut) svg {
+  animation: tl-rattle 0.5s steps(1);
+}
+@keyframes tl-shut {
+  from {
+    visibility: visible;
+  }
+}
+@keyframes tl-open-up {
+  from {
+    visibility: hidden;
+  }
+}
+@keyframes tl-rattle {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
 }
 .tl-thing::before {
   position: absolute;
@@ -506,8 +673,12 @@
   }
 }
 @media (max-height: 600px) {
+  /* 六排站点要紧：高个子的首领只露上半身，下面隐进夜色里。 */
   .tl-lair {
+    align-items: flex-start;
+    max-height: 124px;
     margin-top: calc(10px + env(safe-area-inset-top));
+    mask-image: linear-gradient(#000 88px, transparent 124px);
   }
   .tl-map {
     margin-top: 10px;
@@ -577,11 +748,14 @@
 .tl-records {
   width: 100%;
   border-collapse: collapse;
-  background: rgb(23 19 33 / 0.55);
   text-align: right;
 }
+.tl-records tr:not(:last-child) td {
+  border-bottom: 2px solid var(--ink);
+}
 .tl-records th {
-  padding: 10px 0 4px;
+  padding: 10px 0 4px 10px;
+  white-space: nowrap;
   color: rgb(255 255 255 / 0.65);
   font-size: 12px;
   font-weight: 400;
@@ -620,7 +794,11 @@
   max-height: 90vh;
   max-height: 90dvh;
   background: #241d33;
-  box-shadow: 0 -3px 0 var(--body-light);
+  box-shadow:
+    0 -2px 0 var(--ink),
+    0 -4px 0 var(--metal),
+    0 -6px 0 var(--metal-light),
+    0 -8px 0 var(--ink);
   animation: tl-rise 0.18s steps(5);
 }
 @keyframes tl-rise {
@@ -635,7 +813,8 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--pad) 12px;
-  background: var(--body);
+  background: var(--grain), var(--body);
+  box-shadow: 0 3px 0 var(--ink);
   font-size: 16px;
 }
 .tl-sheet-body {
@@ -676,7 +855,8 @@
   height: 100vh;
   height: 100dvh;
   max-height: none;
-  background: var(--body);
+  background: var(--grain), var(--body);
+  box-shadow: none;
 }
 .tl-sheet.is-page > header {
   padding-top: calc(var(--pad) + env(safe-area-inset-top));
@@ -738,10 +918,15 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px 10px;
 }
-/* 一层超过十二张时排四列，仍是四行。 */
+/* 一层超过十二张时排五列，仍是四行。 */
 .tl-tiles.is-many {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 6px;
+}
+@media (max-width: 374px) {
+  .tl-tiles.is-many .tl-card {
+    --name: 12px;
+  }
 }
 /* 最多的一页有四行。矮一点的手机上牌一起缩短，还是一屏放得下，不会只差几像素要滚动。 */
 .tl-tiles .tl-card {
@@ -756,7 +941,7 @@
   align-items: center;
   gap: 16px;
   padding: 24px 14px calc(16px + env(safe-area-inset-bottom));
-  background: var(--body);
+  background: var(--grain), var(--body);
   overflow-y: auto;
 }
 .tl-sheet .tl-entry .tl-note {
@@ -975,7 +1160,8 @@
   justify-content: space-between;
   height: 33px;
   padding: 4px 7px;
-  background: rgb(23 19 33 / 0.6);
+  background: var(--well);
+  box-shadow: 0 0 0 1px var(--metal);
   font-size: 14px;
   line-height: 17px;
   white-space: nowrap;
@@ -1392,6 +1578,7 @@
 @media (max-height: 600px) {
   .tl-page > .tl-body {
     gap: 9px;
+    padding-top: 14px;
   }
   .tl-entry {
     gap: 9px;
@@ -1456,6 +1643,8 @@
 
 /* ---------- 选徽章 ---------- */
 .tl-medals {
+  position: relative;
+  isolation: isolate;
   display: flex;
   justify-content: center;
   gap: 18px;
@@ -1469,14 +1658,9 @@
   gap: 14px;
   padding: 24px 4px 18px;
   border: 0;
-  background: var(--ink);
   color: #fff;
   font: inherit;
   font-size: 16px;
-  box-shadow: 0 0 0 2px var(--body-light);
-}
-.tl-medals .is-selected {
-  box-shadow: 0 0 0 3px var(--go);
 }
 .tl-medals .is-dim {
   opacity: 0.55;

@@ -344,6 +344,7 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
   if (a.shield) e.block += a.shield;
   if (a.strength) e.strength += a.strength;
   if (a.guardAllies) e.guarding = true;
+  if (a.unbond) b.bond = Math.max(0, b.bond - a.unbond);
   if (!a.damage) {
     emit(b, {
       kind: 'act',
@@ -351,6 +352,7 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
       enemy: index,
       action,
     });
+    if (a.heal) for (const ally of alive(b)) mendEnemy(b, ally, a.heal);
     return;
   }
   if (b.dodge > 0) {
@@ -386,10 +388,20 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
     player: total,
   });
   if (endured) endure(b);
-  const gained = e.def.rule === 'drain' ? Math.min(total, e.def.hp - e.hp) : 0;
-  if (!gained) return;
+  if (e.def.rule === 'drain') mendEnemy(b, e, total);
+}
+
+/** 敌人回复生命，不超过上限。 */
+function mendEnemy(b: Battle, e: Enemy, amount: number) {
+  const gained = Math.min(amount, e.def.hp - e.hp);
+  if (gained <= 0) return;
   e.hp += gained;
-  emit(b, { kind: 'heal', text: `${e.def.name}回复 ${gained} 生命`, enemy: index, amount: gained });
+  emit(b, {
+    kind: 'heal',
+    text: `${e.def.name}回复 ${gained} 生命`,
+    enemy: b.enemies.indexOf(e),
+    amount: gained,
+  });
 }
 
 /** 结算某一时刻上的敌方行动；swift 为 true 只结算迅捷行动，false 只结算其余。 */

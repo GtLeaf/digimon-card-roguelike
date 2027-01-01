@@ -470,7 +470,9 @@ export const attackResults = (preview: Preview | null) =>
 export function describeEnemyAction(e: Enemy, a: EnemyAction) {
   const parts: string[] = [];
   if (a.damage) parts.push(`${actionDamage(e, a)} 伤害`);
+  if (a.heal) parts.push(`全体回复 ${a.heal} 生命`);
   if (a.shield) parts.push(`${a.shield} 护盾`);
+  if (a.unbond) parts.push(`羁绊－${a.unbond}`);
   if (a.strength) parts.push(`每段伤害＋${a.strength}`);
   if (a.guardAllies) parts.push('替同伴承伤');
   if (a.swift && a.state === 'pending') parts.push('迅：同格先出手');

@@ -159,6 +159,104 @@ export const enemies: EnemyDef[] = [
     ],
   },
   {
+    // 考打破绽：石头身子韧性高，硬化的回合几乎打不动，滚过来之前要挡准。
+    id: 'gotsumon',
+    name: '矿石兽',
+    hp: 92,
+    poise: 9,
+    pattern: [
+      [
+        { at: 2, name: '愤怒之石', damage: 8 },
+        { at: 5, name: '愤怒之石', damage: 8 },
+      ],
+      [{ at: 1, name: '硬化', shield: 16, swift: true }],
+      [{ at: 4, name: '滚石', damage: 19, chargeFrom: 2 }],
+    ],
+  },
+  {
+    // 考提前架盾：电击又快又轻，挡不了准的，只能先把护盾举起来。
+    id: 'betamon',
+    name: '贝塔兽',
+    hp: 72,
+    poise: 4,
+    pattern: [
+      [
+        { at: 2, name: '电击', damage: 5, swift: true },
+        { at: 4, name: '电击', damage: 5, swift: true },
+      ],
+      [{ at: 6, name: '高压电流', damage: 15, chargeFrom: 4 }],
+      [
+        { at: 1, name: '潜水', shield: 8 },
+        { at: 5, name: '电击', damage: 6, swift: true },
+      ],
+    ],
+  },
+  {
+    // 考长线：盘起来的回合积攒护盾，最后一格的冰息可以推迟掉。
+    id: 'seadramon',
+    name: '海龙兽',
+    hp: 96,
+    poise: 6,
+    pattern: [
+      [{ at: 3, name: '冰箭', damage: 5, hits: 2 }],
+      [
+        { at: 1, name: '盘绕', shield: 12, swift: true },
+        { at: 5, name: '甩尾', damage: 11 },
+      ],
+      [{ at: 6, name: '冰之息', damage: 20, chargeFrom: 3 }],
+    ],
+  },
+  {
+    // 考打断：歌唱完就少一点羁绊，先打它、推迟它或者打出破绽都来得及。
+    id: 'gekomon',
+    name: '怪蛙兽',
+    trait: '唱完一首歌，你的羁绊就少 1。',
+    hp: 62,
+    poise: 4,
+    pattern: [
+      [{ at: 5, name: '催眠曲', unbond: 1 }],
+      [
+        { at: 2, name: '音波', damage: 5 },
+        { at: 6, name: '催眠曲', unbond: 1 },
+      ],
+      [{ at: 4, name: '音波', damage: 10 }],
+    ],
+  },
+  {
+    // 考应变：快慢夹着来，快的挡不准，慢的才是重的。
+    id: 'knightchessmonblack',
+    name: '马棋兽',
+    hp: 84,
+    poise: 6,
+    pattern: [
+      [
+        { at: 1, name: '跃进', damage: 5, swift: true },
+        { at: 4, name: '投枪', damage: 9 },
+      ],
+      [
+        { at: 3, name: '跃进', damage: 5, swift: true },
+        { at: 6, name: '投枪', damage: 9 },
+      ],
+      [{ at: 2, name: '整队', shield: 8, strength: 1 }],
+    ],
+  },
+  {
+    // 考击杀顺序：祷告让全体回复，留着它就打不完。
+    id: 'bishopchessmon',
+    name: '相棋兽',
+    trait: '祷告让它和同伴都回复生命。',
+    hp: 74,
+    poise: 5,
+    pattern: [
+      [
+        { at: 3, name: '祷告', heal: 9 },
+        { at: 6, name: '圣光', damage: 7 },
+      ],
+      [{ at: 5, name: '权杖', damage: 14, chargeFrom: 3 }],
+      [{ at: 4, name: '祷告', heal: 9, shield: 6 }],
+    ],
+  },
+  {
     // 第一章的精英：红瞳每回合定住一张手牌，挡准一次才解得开。
     id: 'devidramon',
     name: '邪龙兽',
@@ -221,7 +319,7 @@ export const enemies: EnemyDef[] = [
   {
     // 第二章的精英：不打出破绽就啃不动，拳头慢而重。
     id: 'rookchessmon',
-    name: '城堡棋兽',
+    name: '车棋兽',
     trait: '露出破绽之前，受到的伤害减半。',
     rule: 'armor',
     hp: 240,

@@ -6,12 +6,18 @@ export interface EventOption {
   hp?: number;
   /** 最大生命增加，按钮上不写。 */
   maxHp?: number;
-  /** 挑一张牌升级、拿掉，或者换成对方拿出来的那张。 */
-  pick?: 'train' | 'trade' | 'remove';
+  /** 挑一张牌升级、拿掉、喂给它，或者换成对方拿出来的那张。 */
+  pick?: 'train' | 'trade' | 'remove' | 'feed';
+  /** 对方拿出来的那张直接加进牌组。 */
+  join?: boolean;
   /** 之后抽几次奖励，按钮上不写。 */
   picks?: number;
-  /** 打起来：打赢多抽一次奖励。 */
+  /** 打起来：对手是精英，打赢多抽一次奖励。 */
   fight?: boolean;
+  /** 赶着救人：对手是平常的一只，奖励也照平常，要在几回合之内打赢才有下文。 */
+  rush?: boolean;
+  /** 之后还有下文：再打赢几场就遇到哪件事。 */
+  later?: { id: string; wins: number };
   /** 帮了库拉蒙。 */
   help?: boolean;
   says?: string;
@@ -20,6 +26,10 @@ export interface EventDef {
   id: string;
   /** 站在对面的数码兽，或者一件东西。 */
   figure: string;
+  /** 有对手正追着它，两边都画出来。 */
+  chased?: boolean;
+  /** 第几章为止才会遇到：下文要再打几场的，太晚就来不及了。 */
+  until?: number;
   text: string;
   options: [EventOption, EventOption];
 }
@@ -37,20 +47,23 @@ export const NEST: EventDef[] = [
   {
     id: 'keramon',
     figure: 'keramon',
-    text: '有东西一直跟着你。它长大了。',
+    text: '它长大了，盯着你手里的牌。',
     options: [
-      { label: '喂它', hp: -8, maxHp: 8, help: true, says: '它笑了。你觉得身体结实了一些。' },
+      {
+        label: '喂一张',
+        pick: 'feed',
+        maxHp: 8,
+        help: true,
+        says: '它笑了。你觉得身体结实了一些。',
+      },
       { label: '赶走它' },
     ],
   },
   {
     id: 'chrysalimon',
     figure: 'chrysalimon',
-    text: '它结成了蛹，里面有心跳声。',
-    options: [
-      { label: '守着它', hp: -10, picks: 2, help: true, says: '蛹裂开一条缝，掉出了几张牌。' },
-      LEAVE,
-    ],
+    text: '它结成了蛹。有东西朝这边来了。',
+    options: [{ label: '守着它', fight: true, help: true, later: { id: 'hatch', wins: 1 } }, LEAVE],
   },
 ];
 
@@ -91,20 +104,61 @@ export const EVENTS: EventDef[] = [
   {
     id: 'gears',
     figure: 'hagurumon',
-    text: '齿轮兽在修一座断桥。',
-    options: [{ label: '搭把手', hp: -10, maxHp: 10, says: '桥修好了，你也练结实了。' }, LEAVE],
+    chased: true,
+    text: '有家伙追着齿轮兽不放。',
+    options: [
+      { label: '拦住它', fight: true, rush: true, later: { id: 'saved', wins: 1 } },
+      { label: '绕过去' },
+    ],
   },
   {
     id: 'lost',
     figure: 'terriermon',
+    until: 1,
     text: '大耳兽迷路了，快哭出来了。',
     options: [
-      { label: '送它回家', hp: -6, picks: 1, says: '「谢谢！这个给你！」' },
+      {
+        label: '带上它',
+        join: true,
+        later: { id: 'home', wins: 2 },
+        says: '「好耶！」它蹦蹦跳跳地跟了上来。',
+      },
       { label: '指个方向' },
     ],
   },
 ];
 
-const all = Object.fromEntries([...NEST, ...EVENTS].map((event) => [event.id, event]));
+/** 帮过的数码兽回来道谢。不会自己遇到，只接在上面那些的后面。 */
+export const THANKS: EventDef[] = [
+  {
+    id: 'home',
+    figure: 'terriermon',
+    text: '大耳兽到家了，非要谢谢你。',
+    options: [
+      { label: '收下', join: true },
+      { label: '吃顿饭', hp: 20 },
+    ],
+  },
+  {
+    id: 'saved',
+    figure: 'hagurumon',
+    text: '齿轮兽追上来，高兴得直转。',
+    options: [
+      { label: '收下', join: true },
+      { label: '打磨一张', pick: 'train' },
+    ],
+  },
+  {
+    id: 'hatch',
+    figure: 'chrysalimon',
+    text: '蛹裂开一条缝，吐出一张牌。',
+    options: [
+      { label: '拿回来', join: true },
+      { label: '再翻翻', picks: 1 },
+    ],
+  },
+];
+
+const all = Object.fromEntries([...NEST, ...EVENTS, ...THANKS].map((event) => [event.id, event]));
 export const eventOf = (id: string): EventDef => all[id];
 export const isEvent = (id: unknown) => typeof id === 'string' && Object.hasOwn(all, id);

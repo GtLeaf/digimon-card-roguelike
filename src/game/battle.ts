@@ -505,6 +505,13 @@ function bonusDamage(b: Battle, e: Enemy, effect: Effect) {
     (effect.bloodDamage ?? 0) * b.paid
   );
 }
+/** 随战况追加的护盾；吞噬灼烧的那部分要看打谁，不在这里。卡面上的数字也用它。 */
+export const bonusShield = (b: Battle, effect: Effect) =>
+  Math.floor((effect.burnShield ?? 0) * alive(b).reduce((total, e) => total + e.burn, 0)) +
+  (effect.sealShield ?? 0) * b.seals.length +
+  (effect.delayShield ?? 0) * alive(b).reduce((total, e) => total + e.delayed, 0) +
+  (effect.chargeShield ?? 0) * b.charge +
+  (effect.bloodShield ?? 0) * b.paid;
 /** 用掉噬能，返回用了几点。 */
 function spendCharge(b: Battle, most: number) {
   const spent = Math.min(most, b.charge);
@@ -573,13 +580,7 @@ function applyEffect(
       ? [b.enemies[redirect(b, target, tick)]]
       : [];
 
-  let shield =
-    (effect.shield ?? 0) +
-    Math.floor((effect.burnShield ?? 0) * alive(b).reduce((total, e) => total + e.burn, 0)) +
-    (effect.sealShield ?? 0) * b.seals.length +
-    (effect.delayShield ?? 0) * alive(b).reduce((total, e) => total + e.delayed, 0) +
-    (effect.chargeShield ?? 0) * b.charge +
-    (effect.bloodShield ?? 0) * b.paid;
+  let shield = (effect.shield ?? 0) + bonusShield(b, effect);
   if (effect.devour)
     for (const e of targets) {
       shield += e.burn * effect.devour;

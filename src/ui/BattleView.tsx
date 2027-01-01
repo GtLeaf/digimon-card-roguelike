@@ -15,7 +15,7 @@ import {
 } from '../game/battle';
 import { cardDef, FORM_NAMES, lootOf } from '../game/content';
 import type { Action, Battle, BattleStats } from '../game/types';
-import { Card } from './Card';
+import { Card, Head } from './Card';
 import { mainCue, pitchOf } from './cues';
 import { GoalPop } from './Goals';
 import { Hand } from './Hand';
@@ -58,6 +58,7 @@ export function BattleView({
   battle: b,
   stageIndex,
   boss,
+  rescue,
   records,
   replay,
   learning,
@@ -69,6 +70,8 @@ export function BattleView({
   stageIndex: number;
   /** 首领战：血条横在最上面，显出分量；别的战斗血条跟着敌人。 */
   boss: boolean;
+  /** 正赶着救谁，要在几回合之内打赢。 */
+  rescue: { id: string; rounds: number } | null;
   /** 之前打完的几场，用来数进化条件。 */
   records: BattleStats[];
   /** 上一个行动的经过，用来逐条播放。 */
@@ -380,7 +383,16 @@ export function BattleView({
           />
         }
       >
-        <TopBar onOpen={onOpen} />
+        <TopBar onOpen={onOpen}>
+          {rescue && (
+            <span className={`tl-rescue${view.round > rescue.rounds ? ' is-lost' : ''}`}>
+              <Head id={rescue.id} />
+              {view.round > rescue.rounds
+                ? '被带走了'
+                : `还有 ${rescue.rounds - view.round + 1} 回合`}
+            </span>
+          )}
+        </TopBar>
         {frame?.event.kind === 'evolve' && (
           <div className="tl-evolution">
             <Figure id={form} flip />

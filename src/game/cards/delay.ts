@@ -60,6 +60,7 @@ export const delay: CardDef[] = [
   {
     id: 'pipefox',
     name: '管狐',
+    only: 'renamon',
     pool: 'delay',
     stage: 2,
     base: 'brace',

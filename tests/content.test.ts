@@ -10,7 +10,7 @@ import {
   ROUND_TICKS,
   isBlood,
 } from '../src/game/battle';
-import type { Action, CardDef, Enemy, Goal } from '../src/game/types';
+import type { Action, Battle, CardDef, Enemy, Goal } from '../src/game/types';
 import {
   ABILITIES,
   baseId,
@@ -32,7 +32,7 @@ import {
   routesFrom,
   usersOf,
 } from '../src/game/content';
-import { EVENTS, NEST } from '../src/game/events';
+import { EVENTS, NEST, THANKS } from '../src/game/events';
 import { CHAPTERS } from '../src/game/journey';
 import { newSession, sessionAct } from '../src/game/session';
 import art from '../src/game/card-art.json';
@@ -207,7 +207,7 @@ describe('内容完整性', () => {
       ...Object.values(ROUTES).flatMap((route) => route.forms),
     ];
     expect(Object.keys(FORM_NAMES).sort()).toEqual([...forms].sort());
-    const figures = [...NEST, ...EVENTS].map(({ figure }) => figure);
+    const figures = [...NEST, ...EVENTS, ...THANKS].map(({ figure }) => figure);
     // 事件里的东西由界面画，不算；几处共用同一只的，立绘只有一份。
     const met = figures.filter((id) => id && !['computer', 'spring', 'bin'].includes(id));
     const used = [...new Set([...forms, ...Object.keys(ENEMIES), ...met])];
@@ -246,13 +246,14 @@ describe('内容完整性', () => {
   });
 
   it('特殊牌以外的都有招式图案，掉牌的敌人都有出招的样子，时间轴上的都有头像', () => {
-    const plain = Object.values(CARDS).filter((card) => !card.base);
+    const plain = Object.values(CARDS).filter((card) => !card.base && !card.guest);
     expect([...art.motif.ids, ...art.bust.ids].sort()).toEqual(plain.map((card) => card.id).sort());
     const forms = Object.keys(FORM_NAMES);
     // 自己的牌只画招式。
     const figures = Object.values(CARDS).flatMap((card) => card.from ?? []);
     expect([...art.figure.ids].sort()).toEqual(figures.sort());
-    const heads = new Set([...forms, ...Object.keys(ENEMIES)]);
+    const guests = Object.values(CARDS).flatMap((card) => card.guest ?? []);
+    const heads = new Set([...forms, ...Object.keys(ENEMIES), ...guests]);
     expect([...art.head.ids].sort()).toEqual([...heads].sort());
   });
 
@@ -273,7 +274,8 @@ describe('内容完整性', () => {
         }
       }
     }
-    expect([...drawn].sort()).toEqual([...art.portrait.ids].sort());
+    const guests = Object.values(CARDS).flatMap((card) => card.guest ?? []);
+    expect([...drawn, ...guests].sort()).toEqual([...art.portrait.ids].sort());
     // 完全体的牌和究极体的牌画的不是同一个。
     const duke = { partner: 'guilmon', route: 'duke', found: [] } as const;
     expect(wearerOf('bash', { ...duke, found: [] })).toBe('wargrowlmon');
@@ -283,6 +285,14 @@ describe('内容完整性', () => {
     // 斗牛士兽的吸血是带过来的，画的是吸血魔兽。
     expect(wearerOf('bats', { ...idle, found: [] })).toBe('vamdemon');
     expect(wearerOf('ember', { ...idle, found: ['sakuyamon'] })).toBe('sakuyamon');
+  });
+
+  it('管狐只有妖狐兽拿得到，别人一路上都抽不到', () => {
+    for (const partner of PARTNER_IDS)
+      for (const { route, until } of formsOf(partner))
+        if (partner !== 'renamon')
+          expect(cardsFor(partner, route, until), `${route}`).not.toContain('pipefox');
+    expect(cardsFor('renamon', 'kuzuha', 2)).toContain('pipefox');
   });
 
   it('图鉴把每张牌都摆出来一次，没有空着的一层', () => {
@@ -405,6 +415,34 @@ describe('卡面文字', () => {
     expect(summarize(CARDS.detonate, b)[0].text).toBe('45');
     b.counter = true;
     expect(summarize(CARDS.claw, b)[0].text).toBe('12');
+  });
+
+  it('随战况成长的护盾显示当前值，和打出后得到的一样多', () => {
+    const shown = (
+      id: string,
+      partner: 'guilmon' | 'renamon' | 'impmon',
+      set: (b: Battle) => void,
+    ) => {
+      const b = newSession(42, partner).battle!;
+      b.enemies = b.enemies.slice(0, 1);
+      b.enemies[0].actions = [];
+      set(b);
+      b.hand = [{ uid: 900, id }];
+      const text = summarize(cardFace(id, false), b).find((part) => part.icon === 'shield')!.text;
+      expect(applyAction(b, { type: 'play', uid: 900, target: 0 }), id).toBe(true);
+      expect(`${b.block}`, id).toBe(text);
+      return text;
+    };
+    expect(summarize(CARDS.veil)[0].text).toBe('4＋');
+    expect(shown('veil', 'impmon', (b) => (b.charge = 6))).toBe('10');
+    expect(shown('bloodwing', 'impmon', (b) => (b.paid = 3))).toBe('15');
+    expect(shown('ember', 'guilmon', (b) => (b.enemies[0].burn = 6))).toBe('8');
+    expect(shown('devour', 'guilmon', (b) => (b.enemies[0].burn = 4))).toBe('10');
+    expect(shown('drain', 'renamon', (b) => (b.enemies[0].delayed = 2))).toBe('9');
+    // 打谁还没定时，吞焰得到多少说不准。
+    const two = newSession(42, 'guilmon').battle!;
+    two.enemies = [two.enemies[0], structuredClone(two.enemies[0])];
+    expect(summarize(CARDS.devour, two)[0].text).toBe('2＋');
   });
 });
 

@@ -12,6 +12,7 @@ import {
   gainOf,
   leaveEvent,
   newSession,
+  rescueOf,
   sessionAct,
   takeReward,
   stopOf,
@@ -165,6 +166,7 @@ function Game() {
         battle={session.battle}
         stageIndex={session.index}
         boss={stopOf(session).kind === 'boss'}
+        rescue={rescueOf(session)}
         // 刚打完、结尾还在播放时，这一场已经记进去了。
         records={session.phase === 'battle' ? session.records : session.records.slice(0, -1)}
         replay={replay}
@@ -195,7 +197,8 @@ function Game() {
         onChoose={(index, card) => {
           const next = structuredClone(session);
           chooseEvent(next, index, card);
-          if (card) playSound(next.deck.length < session.deck.length ? 'discard' : 'upgrade');
+          if (next.deck.length > session.deck.length) playSound('gain');
+          else if (card) playSound(next.deck.length < session.deck.length ? 'discard' : 'upgrade');
           else if (next.hp < session.hp) playSound('hurt');
           else if (next.hp > session.hp) playSound('heal');
           else playSound('tap');

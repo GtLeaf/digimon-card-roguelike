@@ -112,13 +112,14 @@
       "beelzebumon",
       "vamdemon",
       "belialvamdemon",
-      "beelzebumonblaster"
+      "beelzebumonblaster",
+      "terriermon"
     ]
   },
   "head": {
     "w": 32,
     "h": 32,
-    "top": 472,
+    "top": 556,
     "cols": 24,
     "ids": [
       "guilmon",
@@ -157,13 +158,14 @@
       "skullgreymon",
       "andromon",
       "machinedramon",
-      "chaosdukemon"
+      "chaosdukemon",
+      "terriermon"
     ]
   },
   "bust": {
     "w": 66,
     "h": 50,
-    "top": 538,
+    "top": 622,
     "cols": 11,
     "ids": [
       "roar"

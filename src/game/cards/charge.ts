@@ -59,7 +59,7 @@ export const charge: CardDef[] = [
   },
   {
     id: 'gale',
-    name: '疾风加农',
+    name: '影刃乱舞',
     pool: 'charge',
     stage: 2,
     base: 'sweep',

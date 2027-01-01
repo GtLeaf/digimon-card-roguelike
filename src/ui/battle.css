@@ -52,6 +52,23 @@
   background: rgb(23 19 33 / 0.55);
   color: #fff;
 }
+/* 赶着救谁，还剩几回合。 */
+.tl-rescue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px 0 4px;
+  background: rgb(23 19 33 / 0.55);
+  color: var(--go);
+  font-size: 14px;
+}
+.tl-rescue.is-lost {
+  color: #a79fbd;
+}
+.tl-rescue.is-lost .tl-head {
+  filter: grayscale(1) brightness(0.6);
+}
 /* 牌组有几张。 */
 .tl-tool small {
   position: absolute;
@@ -1021,6 +1038,10 @@
 @media (max-height: 600px) {
   .tl-top {
     padding-top: calc(5px + env(safe-area-inset-top));
+  }
+  .tl-rescue {
+    align-self: flex-start;
+    height: 30px;
   }
   .tl-ally {
     gap: 7px;

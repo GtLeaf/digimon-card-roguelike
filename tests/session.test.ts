@@ -10,7 +10,7 @@ import {
   ROUTE_IDS,
   ROUTES,
 } from '../src/game/content';
-import { EVENTS, eventOf, NEST } from '../src/game/events';
+import { EVENTS, eventOf, NEST, THANKS } from '../src/game/events';
 import {
   CHAPTER_STOPS,
   CHAPTERS,
@@ -38,6 +38,7 @@ import {
   openForms,
   openRoutes,
   progress,
+  rescueOf,
   restHeal,
   sessionAct,
   sproutsOf,
@@ -681,7 +682,8 @@ describe('事件', () => {
           help(chapterAt(s.index))
         ) {
           s.hp = s.maxHp;
-          expect(chooseEvent(s, 0)).toBe(true);
+          const feed = eventOf(s.event!.id).options[0].pick ? s.deck[0] : undefined;
+          expect(chooseEvent(s, 0, feed)).toBe(true);
           leaveEvent(s);
         } else step(s);
       }
@@ -700,19 +702,19 @@ describe('事件', () => {
   });
 
   it('按钮上写的生命照扣，会倒下的不能选', () => {
-    const s = at('gears');
-    const [help] = eventOf('gears').options;
+    const s = at('kuramon');
+    const [help] = eventOf('kuramon').options;
     expect(chooseEvent(s, 0)).toBe(true);
-    expect(s).toMatchObject({ hp: 30, maxHp: 80, phase: 'event', event: { said: 0 } });
+    expect(s).toMatchObject({ hp: 32, helped: 1, phase: 'event', event: { said: 0 } });
     expect(chooseEvent(s, 1)).toBe(false);
     expect(leaveEvent(s)).toBe(true);
     expect(s).toMatchObject({ phase: 'map', event: null });
-    const weak = at('gears');
-    weak.hp = 10;
+    const weak = at('kuramon');
+    weak.hp = 8;
     expect(canChoose(weak, help)).toBe(false);
     expect(chooseEvent(weak, 0)).toBe(false);
     expect(chooseEvent(weak, 1)).toBe(true);
-    expect(weak).toMatchObject({ phase: 'map', hp: 10, maxHp: 70 });
+    expect(weak).toMatchObject({ phase: 'map', hp: 8, helped: 0 });
   });
 
   it('升级要指定牌组里还没升级的一张', () => {
@@ -753,16 +755,99 @@ describe('事件', () => {
     win(s);
     expect(s).toMatchObject({ phase: 'reward', picks: 3 });
     expect(s.records.at(-1)).toMatchObject({ kind: 'elite', won: true });
-    const lost = at('lost');
-    chooseEvent(lost, 0);
-    leaveEvent(lost);
-    expect(lost).toMatchObject({ phase: 'reward', picks: 1, hp: 34 });
-    expect(lost.offers).toHaveLength(3);
+  });
+
+  it('带上大耳兽，牌组多一张动不了的牌；再打赢两场它就到家，留下一张升级过的牌', () => {
+    const s = at('lost', { gift: 'terrier' });
+    const size = s.deck.length;
+    chooseEvent(s, 0);
+    expect(s.deck).toHaveLength(size + 1);
+    leaveEvent(s);
+    for (const act of [campRemove, campTrain]) {
+      const camp = { ...structuredClone(s), phase: 'camp' as const };
+      expect(act(camp, 'terrier')).toBe(false);
+    }
+    let wins = 0;
+    while (s.deck.includes('terrier')) {
+      if (s.phase === 'route') enterRoute(s, choices(s)[0]);
+      else {
+        if (s.phase === 'battle') wins++;
+        step(s);
+      }
+    }
+    expect(wins).toBe(2);
+    expect(s).toMatchObject({ phase: 'event', event: { id: 'home', said: null }, ahead: [] });
+    const { gift } = s.event!;
+    expect(gift).toMatch(/\+$/);
+    expect(s.deck).not.toContain(gift);
+    expect(chooseEvent(s, 0)).toBe(true);
+    expect(s.phase).toBe('map');
+    expect(s.deck).toContain(gift);
+  });
+
+  it('大耳兽只在来得及送到家的两章里出现', () => {
+    for (let seed = 0; seed < 60; seed++) {
+      const s = newSession(seed, 'renamon');
+      while (s.phase !== 'won') {
+        if (s.phase === 'event' && s.event!.id === 'lost')
+          expect(chapterAt(s.index)).toBeLessThan(2);
+        if (s.phase === 'route') enterRoute(s, choices(s)[0]);
+        else step(s, ['event', 'camp', 'fight', 'elite', 'boss']);
+      }
+    }
+  });
+
+  it('救齿轮兽按平常的战斗算；赶得上才有人道谢，赶不上只有平常的奖励', () => {
+    const fight = (round: number) => {
+      const s = at('gears');
+      s.met.push('gears');
+      expect(chooseEvent(s, 0)).toBe(true);
+      expect(rescueOf(s)).toEqual({ id: 'hagurumon', rounds: 4 });
+      s.battle!.stats.rounds = round;
+      win(s);
+      expect(s).toMatchObject({ phase: 'reward', picks: 1 });
+      expect(rescueOf(s)).toBeNull();
+      takeReward(s, null);
+      return s;
+    };
+    const saved = fight(4);
+    expect(saved).toMatchObject({ phase: 'event', event: { id: 'saved', gift: 'windup+' } });
+    chooseEvent(saved, 0);
+    expect(saved.phase).toBe('map');
+    expect(saved.deck).toContain('windup+');
+    expect(fight(5)).toMatchObject({ phase: 'map', ahead: [], event: null });
+  });
+
+  it('喂给库拉蒙的牌，守住蛹以后能拿回来，而且升级过', () => {
+    const s = at('keramon');
+    s.deck.push('terrier');
+    expect(chooseEvent(s, 0)).toBe(false);
+    expect(chooseEvent(s, 0, 'terrier')).toBe(false);
+    expect(chooseEvent(s, 0, 'charm')).toBe(false);
+    const size = s.deck.length;
+    expect(chooseEvent(s, 0, 'fireball')).toBe(true);
+    expect(s).toMatchObject({ fed: 'fireball', helped: 1, maxHp: 78, event: { said: 0 } });
+    expect(s.deck).toHaveLength(size - 1);
+    s.event = { id: 'chrysalimon', said: null };
+    chooseEvent(s, 0);
+    expect(s).toMatchObject({ phase: 'battle', helped: 2 });
+    win(s);
+    expect(s).toMatchObject({ phase: 'reward', picks: 3 });
+    while (s.phase === 'reward') takeReward(s, null);
+    expect(s).toMatchObject({ phase: 'event', event: { id: 'hatch', gift: 'fireball+' } });
+    const other = structuredClone(s);
+    chooseEvent(s, 0);
+    expect(s.deck).toContain('fireball+');
+    expect(s.phase).toBe('map');
+    chooseEvent(other, 1);
+    expect(other).toMatchObject({ phase: 'reward', picks: 1 });
+    takeReward(other, null);
+    expect(other.phase).toBe('map');
   });
 
   it('每个事件都有一条不用付代价的路', () => {
-    for (const { options } of [...NEST, ...EVENTS])
-      expect(options.some(({ hp = 0, fight }) => hp >= 0 && !fight)).toBe(true);
+    for (const { options } of [...NEST, ...EVENTS, ...THANKS])
+      expect(options.some(({ hp = 0, fight, pick }) => hp >= 0 && !fight && !pick)).toBe(true);
   });
 });
 

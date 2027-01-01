@@ -77,12 +77,15 @@ FORMS: dict[str, tuple[str, tuple[int, int] | None, tuple[int, int]]] = {
     'andromon': ('Andromon', None, (0, -4)),
     'machinedramon': ('Machinedramon', None, (4, -8)),
     'chaosdukemon': ('ChaosDukemon', None, (8, -16)),
+    'terriermon': ('Terriermon', None, (0, -2)),
 }
 #: 特殊牌从完全体起才有，画的是拿到它时的形态。
 EVOLVED = [
     'wargrowlmon', 'dukemon', 'blackwargrowlmon', 'megidramon',
     'taomon', 'sakuyamon', 'doumon', 'kuzuhamon',
     'phantomon', 'matadormon', 'beelzebumon', 'vamdemon', 'belialvamdemon', 'beelzebumonblaster',
+    # 路上的同伴。
+    'terriermon',
 ]
 #: 让立绘从同色的底纹里跳出来的浅色描边。
 RIM = (252, 251, 247, 255)

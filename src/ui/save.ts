@@ -3,7 +3,7 @@
 import { baseId, CARDS, ENEMIES, FORM_NAMES, PARTNERS, poolCards, ROUTES } from '../game/content';
 import { isEvent } from '../game/events';
 import { LAST_STOP } from '../game/journey';
-import { stopOf, unlockedForms } from '../game/session';
+import { giftOf, stopOf, unlockedForms } from '../game/session';
 import type { Session } from '../game/session';
 import type { BattleStats, PartnerId, RouteId } from '../game/types';
 
@@ -73,21 +73,25 @@ function validSession(value: unknown): value is Session {
     s.map.flat().every(({ foes }) => foes.every((id) => Object.hasOwn(ENEMIES, id))) &&
     !!s.map[s.index!][s.col!] &&
     (s.phase !== 'event' || isEvent(s.event?.id)) &&
+    (s.ahead ?? []).every(({ id }) => isEvent(id)) &&
     Array.isArray(s.offers) &&
     Array.isArray(s.records) &&
     (s.phase !== 'battle' || (typeof s.battle === 'object' && s.battle !== null))
   );
 }
 
-/** 旧对局里还没有的几项记数补成 0，正在玩的一局更新后照样能接着打。 */
+/** 旧对局里还没有的几项补上，正在玩的一局更新后照样能接着打。 */
 function complete(s: Session): Session {
   const fill = <T extends BattleStats>(stats: T): T => ({
     ...stats,
     bloodCards: stats.bloodCards ?? 0,
   });
-  const { battle } = s;
+  const { battle, event } = s;
   return {
     ...s,
+    fed: s.fed ?? null,
+    ahead: s.ahead ?? [],
+    event: event && { ...event, gift: event.gift ?? giftOf(event.id) },
     records: s.records.map(fill),
     battle: battle && {
       ...battle,

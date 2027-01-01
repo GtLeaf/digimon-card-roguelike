@@ -15,7 +15,7 @@ export type RouteId =
 /** 能力：会同一种能力的数码兽，抽的是同一池牌。 */
 export type Ability = 'counter' | 'burn' | 'seal' | 'delay' | 'charge' | 'blood';
 /** 卡池：起始牌只在开局牌组里，通用池谁都能抽，敌人牌靠掉落得到，其余按能力区分。 */
-export type Pool = 'starter' | 'common' | 'loot' | Ability;
+export type Pool = 'starter' | 'common' | 'loot' | 'friend' | Ability;
 
 /** 卡牌效果。伤害类字段作用于目标，其余作用于自己或整条时间轴。 */
 export interface Effect {
@@ -129,6 +129,10 @@ export interface CardDef extends Effect {
   exhaust?: boolean;
   /** 敌人牌：掉落它的敌人。 */
   from?: string;
+  /** 同伴：跟着走的是谁。 */
+  guest?: string;
+  /** 只有这位搭档抽得到，用在别人拿着不像样的牌上。 */
+  only?: PartnerId;
   /** 进化面：进化的那一回合，用这里的字段覆盖基础面。 */
   evo: Effect & { time?: number };
 }

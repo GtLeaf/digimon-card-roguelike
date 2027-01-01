@@ -10,6 +10,7 @@ import {
   FORM_NAMES,
   growsInto,
   STAGE_NAMES,
+  upgradable,
   usersOf,
 } from '../game/content';
 import type { Pool } from '../game/types';
@@ -22,14 +23,17 @@ const TABS: [pool: Pool, name: string][] = [
   ['starter', '起始'],
   ['common', '通用'],
   ...ABILITIES.map((id): [Pool, string] => [id, ABILITY_NAMES[id]]),
-  ['loot', '敌人'],
+  ['loot', '途中'],
 ];
+/** 同伴和敌人牌摆在同一页。 */
+const pageOf = (id: string): Pool => (CARDS[id].pool === 'friend' ? 'loot' : CARDS[id].pool);
 /** 一张张往后翻的顺序，和摆的顺序一样。 */
 const ORDER = TABS.flatMap(([pool]) => shelvesOf(pool).flatMap(([, ids]) => ids));
 
 /** 怎么得到：一句话，加上拿得到它的数码兽；敌人牌是掉落它的敌人。 */
 function sourceOf(id: string): { text: string; heads: string[] } {
-  const { pool, stage, from } = CARDS[id];
+  const { pool, stage, from, guest } = CARDS[id];
+  if (guest) return { text: '路上带着走', heads: [guest] };
   if (from) return { text: `${ENEMIES[from].name}掉落`, heads: [from] };
   if (pool === 'common') return { text: '谁都能抽到', heads: [] };
   if (pool === 'starter') return { text: '开局就有', heads: ownersOf(id) };
@@ -49,12 +53,12 @@ export function Gallery({
   card?: string;
   onClose: () => void;
 }) {
-  const [pool, setPool] = useState(card ? CARDS[card].pool : first);
+  const [pool, setPool] = useState(card ? pageOf(card) : first);
   /** 点开的那张。 */
   const [look, setLook] = useState<string | null>(card ?? null);
   const [upgraded, setUpgraded] = useState(false);
   const show = (id: string) => {
-    setPool(CARDS[id].pool);
+    setPool(pageOf(id));
     setLook(id);
   };
   const back = () => {
@@ -101,7 +105,7 @@ export function Gallery({
           {shelvesOf(pool).map(([name, ids]) => (
             <section key={name}>
               {name && <h3>{name}</h3>}
-              <div className="tl-tiles">{ids.map(tile)}</div>
+              <div className={`tl-tiles${ids.length > 12 ? ' is-many' : ''}`}>{ids.map(tile)}</div>
             </section>
           ))}
         </div>
@@ -142,7 +146,8 @@ function Entry({
 }) {
   const { base } = CARDS[id];
   const met = seen.includes(id);
-  const face = met && upgraded ? `${id}+` : id;
+  const better = met && upgradable(id);
+  const face = better && upgraded ? `${id}+` : id;
   const { text, heads } = sourceOf(id);
   const kin = met ? (base ? [base] : growsInto(id)).filter((other) => seen.includes(other)) : [];
   return (
@@ -168,7 +173,7 @@ function Entry({
         </div>
       )}
       <Turner onTurn={onTurn}>
-        {met && (
+        {better && (
           <button type="button" className="tl-button" onClick={onUpgrade}>
             {upgraded ? '升级前' : '升级后'}
           </button>

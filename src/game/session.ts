@@ -9,9 +9,9 @@ import {
   ENEMIES,
   evolvedForm,
   growsInto,
-  isUpgraded,
   keptAt,
   lootOf,
+  movable,
   PARTNERS,
   PLAYER_MAX_HP,
   nextRoutes,
@@ -19,6 +19,8 @@ import {
   routeForms,
   ROUTES,
   routesFrom,
+  suits,
+  upgradable,
 } from './content';
 import { eventOf, EVENTS, NEST } from './events';
 import type { EventOption } from './events';
@@ -38,6 +40,8 @@ import type { Stop, StopKind } from './journey';
 import type { Ability, Action, Battle, BattleStats, Effect, PartnerId, RouteId } from './types';
 
 export const REWARD_CHOICES = 3;
+/** 跟着走的同伴那张牌。 */
+const GUEST = poolCards('friend')[0];
 
 export interface BattleRecord extends BattleStats {
   /** 在第几站，那是哪一种。 */
@@ -79,8 +83,11 @@ export interface Session {
   event: { id: string; said: number | null; gift?: string } | null;
   /** 遇到过的事件，同一局不重复。 */
   met: string[];
-  /** 帮过几次库拉蒙。 */
+  /** 帮过几次库拉蒙，喂给它的是哪张牌。 */
   helped: number;
+  fed: string | null;
+  /** 还有下文的事：再打赢几场就会遇到；rounds 是要在几回合之内打赢。 */
+  ahead: { id: string; wins: number; rounds?: number }[];
   battle: Battle | null;
   records: BattleRecord[];
 }
@@ -96,8 +103,18 @@ function randomFrom(seed: number, salt: number) {
 
 /** 眼下这一站。 */
 export const stopOf = (s: Session) => s.map[s.index][s.col];
-/** 眼下这一站打起来算哪一种：事件里叫醒的是精英。 */
-const fightKind = (s: Session) => (stopOf(s).kind === 'event' ? 'elite' : stopOf(s).kind);
+/** 在这一章里救人，要几回合之内打赢。 */
+export const rushRounds = (s: Session) => CHAPTERS[chapterAt(s.index)].chase.rounds;
+/** 这一场要在几回合之内打赢，才救得下来；没有限制时为空。 */
+export const deadline = (s: Session) => s.ahead.find(({ rounds }) => rounds)?.rounds;
+/** 正赶着救谁：是谁，还有要在几回合之内打赢；平常为空。 */
+export const rescueOf = (s: Session) => {
+  const rounds = deadline(s);
+  return rounds ? { id: eventOf(s.met[s.met.length - 1]).figure, rounds } : null;
+};
+/** 眼下这一站打起来算哪一种：事件里的是精英，限了回合的照平常算。 */
+const fightKind = (s: Session) =>
+  stopOf(s).kind !== 'event' ? stopOf(s).kind : deadline(s) ? 'fight' : 'elite';
 
 function beginBattle(s: Session) {
   const kind = fightKind(s);
@@ -152,6 +169,8 @@ export function newSession(seed: number, partner: PartnerId): Session {
     event: null,
     met: [],
     helped: 0,
+    fed: null,
+    ahead: [],
     battle: null,
     records: [],
   };
@@ -194,7 +213,9 @@ export function sproutsOf(s: Session, id: string) {
     : skillsOf(s, openStage(s));
   return growsInto(id).filter(
     (special) =>
-      pools.includes(cardDef(special).pool) && !s.deck.some((owned) => baseId(owned) === special),
+      pools.includes(cardDef(special).pool) &&
+      suits(s.partner, special) &&
+      !s.deck.some((owned) => baseId(owned) === special),
   );
 }
 
@@ -236,7 +257,9 @@ function deal<T>(from: T[], count: number, rand: () => number) {
 }
 /** 这种能力里已经开放、牌组也配得上的牌。 */
 const openCards = (s: Session, ability: Ability) =>
-  poolCards(ability).filter((id) => cardDef(id).stage! <= openStage(s) && fits(s.deck, id));
+  poolCards(ability).filter(
+    (id) => cardDef(id).stage! <= openStage(s) && suits(s.partner, id) && fits(s.deck, id),
+  );
 /** 其中不必等别的牌长成，直接抽得到的。 */
 const directCards = (s: Session, ability: Ability) =>
   openCards(s, ability).filter((id) => !cardDef(id).base || s.deck.includes(id));
@@ -296,6 +319,10 @@ function closeBattle(s: Session, won: boolean) {
     won,
     hpBefore: s.hp,
   });
+  // 下文近了一步；限了回合又没赶上的，就没有下文。
+  s.ahead = s.ahead
+    .filter(({ rounds }) => !rounds || battle.stats.rounds <= rounds)
+    .map(({ id, wins }) => ({ id, wins: wins - 1 }));
   s.hp = battle.hp;
   if (!won) {
     s.phase = 'lost';
@@ -318,9 +345,11 @@ function closeBattle(s: Session, won: boolean) {
 /** 打完这一场该选的路线，还不看条件。 */
 export const choices = (s: Session) =>
   nextRoutes(s.partner, s.route).filter((id) => FORKS_AT[ROUTES[id].after] <= s.index);
-/** 这一场打赢抽几次奖励；从事件里打起来的多一次。 */
-const spoils = (s: Session) =>
-  picksAt(s.index, fightKind(s)) + (stopOf(s).kind === 'event' ? 1 : 0);
+/** 刚打赢的这一场抽几次奖励；事件里的精英多一次。 */
+const spoils = (s: Session) => {
+  const { kind } = s.records[s.records.length - 1];
+  return picksAt(s.index, kind) + (stopOf(s).kind === 'event' && kind === 'elite' ? 1 : 0);
+};
 
 function openRewards(s: Session, count: number) {
   s.phase = 'reward';
@@ -338,8 +367,14 @@ function backToMap(s: Session) {
   s.hp += restHeal(s);
   s.offers = [];
   s.drops = [];
+  goOn(s);
+}
+/** 上路之前，先见见赶来道谢的。 */
+function goOn(s: Session) {
   s.event = null;
-  s.phase = 'map';
+  const next = s.ahead.findIndex(({ wins }) => wins <= 0);
+  if (next < 0) s.phase = 'map';
+  else meetAgain(s, s.ahead.splice(next, 1)[0].id);
 }
 
 /** 战斗中执行一个行动；战斗结束时自动进入奖励或结算。onEvent 逐条接收结算经过。 */
@@ -479,7 +514,7 @@ export function enterRoute(s: Session, id: RouteId) {
 /** 升级牌组里的一张；升级过的不行。 */
 function train(s: Session, id: string): boolean {
   const slot = s.deck.indexOf(id);
-  if (slot < 0 || isUpgraded(id)) return false;
+  if (slot < 0 || !upgradable(id)) return false;
   s.deck[slot] = `${id}+`;
   sortDeck(s.deck);
   return true;
@@ -488,7 +523,7 @@ function train(s: Session, id: string): boolean {
 /** 从牌组里拿掉一张。 */
 function remove(s: Session, id: string): boolean {
   const slot = s.deck.indexOf(id);
-  if (slot < 0) return false;
+  if (slot < 0 || !movable(id)) return false;
   s.deck.splice(slot, 1);
   return true;
 }
@@ -516,11 +551,8 @@ export function campRemove(s: Session, id: string): boolean {
   return true;
 }
 
-/** 走进一处事件：该遇上库拉蒙、而且之前每次都帮了它，就是它；否则从没遇到过的里面抽。 */
-function meetEvent(s: Session) {
-  const rand = randomFrom(s.seed, 500 + s.index);
-  const chapter = chapterAt(s.index);
-  // 拿来换的牌：主要能力里还没有的一张，已经升级过。
+/** 拿来送人的牌：主要能力里还没有的一张，已经升级过。 */
+function giftFrom(s: Session, rand: () => number) {
   const [gift] = deal(
     directCards(s, abilitiesOf(s.partner, s.route)[0]).filter(
       (id) => !s.deck.some((owned) => baseId(owned) === id),
@@ -528,33 +560,66 @@ function meetEvent(s: Session) {
     1,
     rand,
   );
-  const [next] = deal(
-    EVENTS.filter(({ id }) => !s.met.includes(id) && (id !== 'trader' || gift)),
-    1,
-    rand,
+  return gift && `${gift}+`;
+}
+/** 帮过的数码兽带着东西回来。 */
+function meetAgain(s: Session, id: string) {
+  const any = giftFrom(s, randomFrom(s.seed, 700 + s.index)) ?? 'step+';
+  s.phase = 'event';
+  // 到家了，就不再占牌组里的一张。
+  if (id === 'home') s.deck = s.deck.filter(movable);
+  const gift = { saved: `${lootOf('hagurumon')}+`, hatch: s.fed && `${baseId(s.fed)}+` }[id];
+  s.event = { id, said: null, gift: gift || any };
+}
+
+/** 从这件事里会得到的，固定是哪张牌；大多数没有。 */
+export const giftOf = (id: string): string | undefined => ({ lost: GUEST })[id];
+/** 走进一处事件：该遇上库拉蒙、而且之前每次都帮了它，就是它；否则从没遇到过的里面抽。 */
+function meetEvent(s: Session) {
+  const rand = randomFrom(s.seed, 500 + s.index);
+  const chapter = chapterAt(s.index);
+  const gift = giftFrom(s, rand);
+  const fresh = EVENTS.filter(
+    ({ id, until = chapter }) =>
+      !s.met.includes(id) && chapter <= until && (id !== 'trader' || gift),
   );
+  // 都遇到过了就再来一眼泉水。
+  const [next] = deal(fresh.length ? fresh : [eventOf('spring')], 1, rand);
   const { id } = stopOf(s).nest && s.helped === chapter ? NEST[chapter] : next;
   s.phase = 'event';
   s.met = [...s.met, id];
-  s.event = { id, said: null, ...(id === 'trader' && { gift: `${gift}+` }) };
+  s.event = { id, said: null };
+  const offered = id === 'trader' ? gift : giftOf(id);
+  if (offered) s.event.gift = offered;
+  if (eventOf(id).chased) {
+    const [chaser] = deal(CHAPTERS[chapter].chase.foes, 1, randomFrom(s.seed, 600 + s.index));
+    stopOf(s).foes = [chaser];
+  }
 }
 /** 这个选择实际会让生命增减多少；会倒下的不能选。 */
 export const eventHeal = (s: Session, { hp = 0 }: EventOption) => Math.min(s.maxHp - s.hp, hp);
 export const canChoose = (s: Session, { hp = 0, pick }: EventOption) =>
-  s.hp + hp > 0 && (pick !== 'train' || s.deck.some((id) => !isUpgraded(id)));
+  s.hp + hp > 0 && (pick !== 'train' || s.deck.some(upgradable));
 /** 在事件里选一项；要挑牌的用 card 指定是哪一张。 */
 export function chooseEvent(s: Session, index: number, card = ''): boolean {
   if (s.phase !== 'event' || !s.event || s.event.said !== null) return false;
   const option = eventOf(s.event.id).options[index];
   if (!option || !canChoose(s, option)) return false;
   if (option.pick === 'train' && !train(s, card)) return false;
-  if (option.pick === 'remove' && !remove(s, card)) return false;
+  if (['remove', 'feed'].includes(option.pick!) && !remove(s, card)) return false;
+  if (option.pick === 'feed') s.fed = card;
   if (option.pick === 'trade') {
     const slot = s.deck.indexOf(card);
-    if (slot < 0) return false;
+    if (slot < 0 || !movable(card)) return false;
     s.deck[slot] = s.event.gift!;
     sortDeck(s.deck);
   }
+  if (option.join) {
+    s.deck.push(s.event.gift!);
+    sortDeck(s.deck);
+  }
+  if (option.later)
+    s.ahead.push({ ...option.later, ...(option.rush && { rounds: rushRounds(s) }) });
   s.hp += eventHeal(s, option);
   s.maxHp += option.maxHp ?? 0;
   if (option.help) s.helped++;
@@ -562,15 +627,13 @@ export function chooseEvent(s: Session, index: number, card = ''): boolean {
     s.event = null;
     beginBattle(s);
   } else if (option.says) s.event = { ...s.event, said: index };
-  else backToMap(s);
+  else if (option.picks) openRewards(s, option.picks);
+  else goOn(s);
   return true;
 }
-/** 看完选择的结果，继续上路；有牌拿的先去拿牌。 */
+/** 看完选择的结果，继续上路。 */
 export function leaveEvent(s: Session): boolean {
   if (s.phase !== 'event' || !s.event || s.event.said === null) return false;
-  const { picks } = eventOf(s.event.id).options[s.event.said];
-  s.event = null;
-  if (picks) openRewards(s, picks);
-  else backToMap(s);
+  goOn(s);
   return true;
 }

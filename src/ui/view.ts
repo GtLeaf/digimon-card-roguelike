@@ -4,6 +4,7 @@ import {
   applyAction,
   canEvolve,
   cardEffect,
+  bonusShield,
   cardFace,
   cardTime,
   cloneBattle,
@@ -310,7 +311,7 @@ function currentBonus(e: Effect, b: Battle) {
   return { total, exact: !!only };
 }
 
-/** 卡面摘要：只有图标和数字。给出战斗状态时，随战况成长的伤害直接显示当前值。 */
+/** 卡面摘要：只有图标和数字。给出战斗状态时，随战况成长的伤害和护盾直接显示当前值。 */
 export function summarize(e: Effect, b?: Battle): Part[] {
   const parts: Part[] = [];
   const add = (on: unknown, icon: PartIcon, value: string | number, pre = '', post = '') =>
@@ -334,11 +335,14 @@ export function summarize(e: Effect, b?: Battle): Part[] {
     const hits = (e.hits ?? 1) + (spendsForHits(e) ? spent : 0);
     add(true, 'damage', each, all, `${times(hits)}${open ? '＋' : ''}`);
   }
-  const grows =
-    e.burnShield || e.sealShield || e.delayShield || e.chargeShield || e.bloodShield || e.devour
-      ? '＋'
-      : '';
-  add(e.shield, 'shield', e.shield!, '', grows);
+  if (e.shield) {
+    const grows = e.burnShield || e.sealShield || e.delayShield || e.chargeShield || e.bloodShield;
+    const living = b?.enemies.filter((enemy) => enemy.hp > 0) ?? [];
+    const only = living.length === 1 ? living[0] : null;
+    const open = (grows && !b) || (e.devour && !only);
+    const extra = b ? bonusShield(b, e) + (e.devour ?? 0) * (only?.burn ?? 0) : 0;
+    add(true, 'shield', e.shield + extra, '', open ? '＋' : '');
+  }
   add(e.counter, 'counter', 2, '×');
   add(e.riposte, 'counter', e.riposte!);
   add(e.burn, 'burn', e.burn!, e.damage ? '' : all);
@@ -565,7 +569,9 @@ export function shelvesOf(pool: Pool): [name: string, ids: string[]][] {
     name,
     ids.filter(has),
   ];
-  if (pool === 'loot' || pool === 'common') return [['', ids]];
+  if (pool === 'common') return [['', ids]];
+  // 同伴不多，接在敌人牌后面。
+  if (pool === 'loot') return [['', [...ids, ...poolCards('friend')]]];
   if (pool === 'starter')
     return [
       shelf('都有', (id) => ownersOf(id).length > 1),

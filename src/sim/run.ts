@@ -1,5 +1,5 @@
 // 脚本模拟一整局：与界面共用 session 流程。打法（bot）与组牌（builder）分开，便于单独对照。
-import { cardDef, isUpgraded, PARTNERS, ROUTES } from '../game/content';
+import { cardDef, isUpgraded, PARTNERS, ROUTES, upgradable } from '../game/content';
 import { eventOf } from '../game/events';
 import {
   campRemove,
@@ -82,9 +82,7 @@ const weakest = (s: Session) =>
 
 /** 最值得升级的一张。 */
 const best = (s: Session) =>
-  s.deck
-    .filter((id) => !isUpgraded(id))
-    .sort((x, y) => (CARD_VALUES[y] ?? -9) - (CARD_VALUES[x] ?? -9))[0];
+  s.deck.filter(upgradable).sort((x, y) => (CARD_VALUES[y] ?? -9) - (CARD_VALUES[x] ?? -9))[0];
 /** 新牌要比这个数更有用才拿：牌多了，好牌就轮得慢。升级和长成不占张数，不受限制。 */
 const WORTH_ADDING = 2;
 /** 生命多于这个比例，营地才舍得少回复一些。 */
@@ -144,7 +142,7 @@ function decide(s: Session, builder: Builder) {
   const safe = s.hp + (first.hp ?? 0) >= s.maxHp * (first.fight ? 0.7 : 0.4);
   const cardFor = (option: typeof first) => {
     if (option.pick === 'trade') return builder.id === 'skip' ? undefined : weakest(s);
-    if (option.pick === 'remove') return weakest(s);
+    if (option.pick === 'remove' || option.pick === 'feed') return weakest(s);
     if (option.pick === 'train') return best(s);
     return '';
   };

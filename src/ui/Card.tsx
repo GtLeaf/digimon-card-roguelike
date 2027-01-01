@@ -77,10 +77,11 @@ export const Wearer = createContext<{
   found: string[];
 }>({ partner: 'guilmon', route: null, found: [] });
 
-/** 卡面的画，底色由样式按种类给。平常是正中一幅招式；特殊牌是数码兽；敌人牌的右上另有出招的敌人。 */
+/** 卡面的画，底色由样式按种类给。平常是正中一幅招式；特殊牌和同伴是数码兽；敌人牌的右上另有出招的敌人。 */
 function CardArt({ id }: { id: string }) {
   const wearer = useContext(Wearer);
-  const { from, base } = cardDef(id);
+  const { from, base, guest } = cardDef(id);
+  if (guest) return <Cut kind="portrait" id={guest} />;
   if (base) return <Cut kind="portrait" id={wearerOf(id, wearer)} />;
   const skill = baseId(id);
   if (art.bust.ids.includes(skill)) return <Cut kind="bust" id={skill} />;
@@ -187,7 +188,7 @@ export function Card({
   return (
     <button
       type="button"
-      className={`tl-card is-${size} is-${def.kind}${def.from ? ' is-loot' : def.base ? ' is-special' : ''}${unmet ? ' is-unmet' : ''}${evolved ? ' is-evolved' : ''}${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''} ${className}`}
+      className={`tl-card is-${size} is-${def.kind}${def.from ? ' is-loot' : def.base || def.guest ? ' is-special' : ''}${unmet ? ' is-unmet' : ''}${evolved ? ' is-evolved' : ''}${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''} ${className}`}
       aria-pressed={selected}
       {...rest}
     >

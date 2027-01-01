@@ -25,6 +25,8 @@ export interface Chapter {
   fights: string[][];
   elites: string[][];
   bosses: string[][];
+  /** 事件里追着齿轮兽的是哪一只，要在几回合之内打赢它。 */
+  chase: { foes: string[]; rounds: number };
   scale: { fight: Scale; elite: Scale; boss: Scale };
 }
 
@@ -40,6 +42,7 @@ export const CHAPTERS: Chapter[] = [
     ],
     elites: [['devidramon'], ['goblimon', 'mushmon']],
     bosses: [['leomon'], ['ogremon']],
+    chase: { foes: ['goblimon', 'monodramon', 'mushmon'], rounds: 4 },
     scale: {
       fight: { hp: 1.15, damage: 1.2 },
       elite: { hp: 1.2, damage: 1.2 },
@@ -61,6 +64,7 @@ export const CHAPTERS: Chapter[] = [
     ],
     elites: [['devimon'], ['devidramon', 'bakemon']],
     bosses: [['skullgreymon'], ['andromon']],
+    chase: { foes: ['knightmon', 'dokugumon', 'clockmon'], rounds: 3 },
     scale: {
       fight: { hp: 1.5, damage: 1.45 },
       elite: { hp: 0.97, damage: 0.97 },
@@ -82,6 +86,7 @@ export const CHAPTERS: Chapter[] = [
     ],
     elites: [['machinedramon'], ['chaosdukemon']],
     bosses: [['beelzebumon']],
+    chase: { foes: ['knightmon', 'dokugumon', 'clockmon'], rounds: 3 },
     scale: {
       fight: { hp: 1.75, damage: 1.62 },
       elite: { hp: 1.08, damage: 1.02 },

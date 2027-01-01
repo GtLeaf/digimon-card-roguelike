@@ -3,6 +3,7 @@ import { poolCards } from '../src/game/content';
 import { LAST_STOP } from '../src/game/journey';
 import type { Battle, BattleStats } from '../src/game/types';
 import { newSession } from '../src/game/session';
+import type { Session } from '../src/game/session';
 import { face, find, loadSave, meet, storeSave } from '../src/ui/save';
 import type { SaveData } from '../src/ui/save';
 
@@ -112,6 +113,24 @@ describe('本地存档', () => {
       found: ['removed-form', 'beelzebumonblaster'],
     });
     expect(loadSave().found).toEqual(['beelzebumonblaster']);
+  });
+
+  it('上一版没打完的对局补齐后接着玩，遇到一半的大耳兽也带得走', () => {
+    const old: Partial<Session> = newSession(7, 'guilmon');
+    delete old.fed;
+    delete old.ahead;
+    Object.assign(old, { phase: 'event', battle: null, event: { id: 'lost', said: null } });
+    storeSave({ ...empty, session: old as Session });
+    expect(loadSave().session).toMatchObject({
+      fed: null,
+      ahead: [],
+      event: { id: 'lost', gift: 'terrier' },
+    });
+    store[KEY] = JSON.stringify({
+      version: 4,
+      session: { ...newSession(7, 'guilmon'), ahead: [{ id: 'removed-event', wins: 1 }] },
+    });
+    expect(loadSave().session).toBeNull();
   });
 
   it('旧结构的对局会放弃，但保留战绩、图鉴和形态', () => {

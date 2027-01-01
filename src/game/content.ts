@@ -9,6 +9,7 @@ import { charge } from './cards/charge';
 import { common } from './cards/common';
 import { counter } from './cards/counter';
 import { delay } from './cards/delay';
+import { friend } from './cards/friend';
 import { loot } from './cards/loot';
 import { seal } from './cards/seal';
 import { starter } from './cards/starter';
@@ -40,6 +41,7 @@ const cards: CardDef[] = [
   ...charge,
   ...blood,
   ...loot,
+  ...friend,
 ];
 export const CARDS: Record<string, CardDef> = Object.fromEntries(cards.map((c) => [c.id, c]));
 
@@ -80,8 +82,10 @@ export function cardDef(id: string): CardDef {
   }
   return def;
 }
-/** 能升级的牌：未升级过即可。 */
-export const upgradable = (id: string) => !isUpgraded(id);
+/** 能拿掉、换掉的牌：同伴不行，要送它到家。 */
+export const movable = (id: string) => !cardDef(id).guest;
+/** 能升级的牌：未升级过，也不是同伴。 */
+export const upgradable = (id: string) => !isUpgraded(id) && movable(id);
 
 /** 敌人掉落的牌；首领没有。 */
 export const lootOf = (enemy: string) => cards.find((card) => card.from === enemy)?.id;
@@ -166,6 +170,9 @@ export const formsOf = (partner: PartnerId): FormDef[] => [
 export const poolCards = (pool: CardDef['pool']) =>
   cards.filter((card) => card.pool === pool).map((card) => card.id);
 
+/** 这位搭档能不能抽到这张牌。 */
+export const suits = (partner: PartnerId, id: string) => (cardDef(id).only ?? partner) === partner;
+
 /** 现在会的能力：选定路线之后只看路线。 */
 export const abilitiesOf = (partner: PartnerId, route: RouteId | null) =>
   route ? ROUTES[route].abilities : PARTNERS[partner].abilities;
@@ -184,7 +191,7 @@ export function cardsFor(partner: PartnerId, route: RouteId | null, stage: numbe
   const found = new Set([...PARTNERS[partner].deck, ...poolCards('common')]);
   const open = [...abilitiesOf(partner, route), ...keptAt(route, stage)]
     .flatMap(poolCards)
-    .filter((id) => CARDS[id].stage! <= Math.min(stage, cap));
+    .filter((id) => CARDS[id].stage! <= Math.min(stage, cap) && suits(partner, id));
   // 特殊牌也可以由另一张特殊牌长成，一直找到没有新的为止。
   for (let size = 0; size < found.size;) {
     size = found.size;

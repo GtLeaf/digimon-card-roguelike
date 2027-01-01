@@ -1,12 +1,12 @@
 // 地图与事件。地图一屏摆一章：从下往上走，首领站在最上面，没见过的只有影子。
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { cardDef, evolvedForm, FORM_NAMES, upgradable } from '../game/content';
+import { cardDef, evolvedForm, FORM_NAMES, movable, upgradable } from '../game/content';
 import { eventOf } from '../game/events';
 import type { EventOption } from '../game/events';
 import { CHAPTER_STOPS, chapterAt, CHAPTERS } from '../game/journey';
 import type { Stop, StopKind } from '../game/journey';
-import { canChoose, eventHeal, stopOf, waysOn } from '../game/session';
+import { canChoose, eventHeal, rushRounds, stopOf, waysOn } from '../game/session';
 import type { Session } from '../game/session';
 import { CardText, Head } from './Card';
 import { Icon } from './icons';
@@ -139,13 +139,13 @@ export function MapPage({
   );
 }
 
-const iconFor = ({ fight, pick, hp = 0 }: EventOption): IconName =>
+const iconFor = ({ fight, pick, join, hp = 0 }: EventOption): IconName =>
   fight
     ? 'sword'
-    : pick === 'trade' || pick === 'remove'
-      ? 'deck'
-      : pick
-        ? 'star'
+    : pick === 'train'
+      ? 'star'
+      : pick || join
+        ? 'deck'
         : hp > 0
           ? 'heal'
           : hp
@@ -167,10 +167,12 @@ export function EventPage({
   const [picked, setPicked] = useState<number | null>(null);
   const [choosing, setChoosing] = useState(false);
   const { id, said, gift } = s.event!;
-  const { figure, text, options } = eventOf(id);
+  const { figure, chased, text, options } = eventOf(id);
   const option = picked === null ? null : options[picked];
-  const verb = option?.pick && { train: '升级', trade: '换掉', remove: '移除' }[option.pick];
-  const foes = figure ? [figure] : stopOf(s).foes;
+  const verb =
+    option?.pick && { train: '升级', trade: '换掉', remove: '移除', feed: '喂掉' }[option.pick];
+  // 追着它的走在前面，它在后面躲着。
+  const foes = figure ? [...(chased ? stopOf(s).foes : []), figure] : stopOf(s).foes;
   const form = evolvedForm(s.partner, s.route, 0);
   return (
     <div className="tl-page">
@@ -195,7 +197,7 @@ export function EventPage({
         />
       </header>
       <section className="tl-body">
-        {gift && picked === 0 ? (
+        {gift && said === null && (option?.join || option?.pick === 'trade') ? (
           <Note>
             <CardText id={gift} />
           </Note>
@@ -228,14 +230,16 @@ export function EventPage({
                       ＋1
                     </>
                   )}
-                  {item.pick === 'remove' && (
+                  {(item.pick === 'remove' || item.pick === 'feed') && (
                     <>
                       <Icon name="deck" label="拿掉一张牌" />
                       －1
                     </>
                   )}
                   {item.pick === 'trade' && cardDef(gift!).name}
-                  {item.fight && <Icon name="horns" label="精英" />}
+                  {item.join && cardDef(gift!).name}
+                  {item.fight &&
+                    (item.rush ? `${rushRounds(s)} 回合内` : <Icon name="horns" label="精英" />)}
                 </small>
               </button>
             ))}
@@ -258,8 +262,8 @@ export function EventPage({
       </section>
       {choosing && option && verb && (
         <PickSheet
-          title={gift ? `「${cardDef(gift).name}」换掉哪一张` : `${verb}哪一张`}
-          deck={option.pick === 'train' ? s.deck.filter(upgradable) : s.deck}
+          title={option.pick === 'trade' ? `「${cardDef(gift!).name}」换掉哪一张` : `${verb}哪一张`}
+          deck={s.deck.filter(option.pick === 'train' ? upgradable : movable)}
           upgrade={option.pick === 'train'}
           tag={option.pick === 'train' ? undefined : verb}
           action={verb}

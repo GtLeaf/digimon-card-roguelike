@@ -7,6 +7,7 @@ import {
   cardsFor,
   evolvedForm,
   FORM_NAMES,
+  movable,
   nextRoutes,
   PARTNER_IDS,
   PARTNERS,
@@ -449,7 +450,7 @@ export function CampPage({
       {choice === 'remove' && (
         <PickSheet
           title="移除哪一张"
-          deck={s.deck}
+          deck={s.deck.filter(movable)}
           tag="移除"
           action="移除"
           onPick={onRemove}

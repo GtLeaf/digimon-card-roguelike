@@ -31,26 +31,27 @@ const PART_ICONS: Record<PartIcon, IconName> = {
   cost: 'cost',
 };
 
-/** 图集：招式图案、敌人牌上的敌人、特殊牌上的数码兽、头像各占一片。 */
+/** 图集：招式图案、敌人牌上的敌人、特殊牌上的数码兽、头像、满幅的画各占一片。 */
 const SHEET = new URL(`${import.meta.env.BASE_URL}cards.webp`, document.baseURI).href;
 /** 从图集里取一格。 */
 function Cut({ kind, id, scale }: { kind: keyof typeof art; id: string; scale?: number }) {
   const { w, h, top, cols, ids } = art[kind];
   const index = ids.indexOf(id);
-  const fit = kind === 'bust';
+  // 半身像和满幅的画随画框缩放，宽度由样式给。
+  const fit = kind === 'bust' || kind === 'scene';
   const x = -(index % cols) * w;
   const y = -top - Math.floor(index / cols) * h;
   return (
     <i
       className={`is-${kind}`}
       style={{
-        width: fit ? 'var(--bust-width)' : w,
+        width: fit ? 'var(--fit)' : w,
         height: fit ? 'auto' : h,
         aspectRatio: fit ? `${w} / ${h}` : undefined,
         backgroundImage: `url("${SHEET}")`,
-        backgroundSize: fit ? `${(art.bust.sheetWidth / w) * 100}% auto` : undefined,
+        backgroundSize: fit ? `${(art[kind].sheetWidth / w) * 100}% auto` : undefined,
         backgroundPosition: fit
-          ? `calc(var(--bust-width) * ${x / w}) calc(var(--bust-width) * ${y / w})`
+          ? `calc(var(--fit) * ${x / w}) calc(var(--fit) * ${y / w})`
           : `${x}px ${y}px`,
         ...(scale && { transform: `translateX(-50%) scale(${scale})` }),
       }}
@@ -78,18 +79,21 @@ export const Wearer = createContext<{
   found: string[];
 }>({ partner: 'guilmon', route: null, found: [] });
 
-/** 卡面的画，底色由样式按种类给。平常是正中一幅招式；特殊牌和同伴是数码兽；敌人牌的右上另有出招的敌人。 */
-function CardArt({ id }: { id: string }) {
+/** 卡面的画，底色由样式按种类给。平常是正中一幅招式，换过画法的后面另有底景，有几张整幅都是画；特殊牌和同伴是数码兽；敌人牌的右上另有出招的敌人。 */
+function CardArt({ id, unmet }: { id: string; unmet: boolean }) {
   const wearer = useContext(Wearer);
   const { from, base, guest } = cardDef(id);
   if (guest) return <Cut kind="portrait" id={guest} />;
   if (base) return <Cut kind="portrait" id={wearerOf(id, wearer)} />;
   const skill = baseId(id);
   if (art.bust.ids.includes(skill)) return <Cut kind="bust" id={skill} />;
+  // 没见过的牌只露影子，满幅的画没有轮廓，仍用图案的。
+  const scene = !unmet && art.scene.ids.includes(skill);
   return (
     <>
       {from && <Cut kind="figure" id={from} />}
-      <Cut kind="motif" id={skill} />
+      {scene && <Cut kind="scene" id={skill} />}
+      {!(scene && art.scene.full.includes(skill)) && <Cut kind="motif" id={skill} />}
     </>
   );
 }
@@ -201,7 +205,7 @@ export function Card({
     >
       <span key={evolved ? 'evolved' : 'base'} className="tl-card-face">
         <span className="tl-card-art">
-          <CardArt id={id} />
+          <CardArt id={id} unmet={unmet} />
           {!bare && <Pips time={time} />}
           {!bare && isUpgraded(id) && <Icon name="star" label={t('已升级', 'Upgraded')} />}
         </span>

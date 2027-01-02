@@ -87,7 +87,7 @@
   padding: 7px 9px;
   background: var(--ink);
   box-shadow: 0 0 0 1px var(--metal);
-  font-size: 14px;
+  font-size: 12px;
   line-height: 18px;
   text-align: left;
 }
@@ -104,7 +104,7 @@
   background: var(--well);
   box-shadow: 0 0 0 1px var(--metal);
   color: var(--go);
-  font-size: 14px;
+  font-size: 12px;
 }
 .tl-rescue.is-lost {
   color: #a79fbd;
@@ -242,7 +242,7 @@
   flex-direction: column;
   gap: 5px;
   color: #fff;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 16px;
 }
 .tl-plate-name {
@@ -422,7 +422,7 @@
   align-items: center;
   gap: 2px;
   color: #9ed2ff;
-  font-size: 16px;
+  font-size: var(--mid);
   animation: tl-bump 0.25s steps(4);
 }
 .tl-block.is-next {
@@ -478,7 +478,7 @@
   top: 2%;
   margin-left: 0;
   color: var(--go);
-  font-size: 32px;
+  font-size: 36px;
 }
 @keyframes tl-pop {
   0% {
@@ -536,7 +536,7 @@
 }
 .tl-evolution strong {
   color: #fff;
-  font-size: 32px;
+  font-size: 36px;
   line-height: 1;
   text-shadow:
     2px 0 var(--ink),
@@ -675,7 +675,7 @@
   height: calc(var(--row) - 2px);
   margin: 0 1px 0 2px;
   color: #fff;
-  font-size: 14px;
+  font-size: 12px;
 }
 .tl-token > span {
   display: flex;
@@ -828,7 +828,7 @@
   padding: 0 3px;
   background: #e9dcff;
   color: #5b25a8;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 20px;
   text-align: center;
   box-shadow:
@@ -978,6 +978,12 @@
   padding-top: 11px;
   white-space: nowrap;
 }
+/* 最长的一句在最窄的手机上差几像素，字挨紧一点。 */
+@media (max-width: 340px) {
+  .tl-battle .tl-note {
+    letter-spacing: -0.6px;
+  }
+}
 .tl-hand > p {
   align-self: center;
   opacity: 0.8;
@@ -1081,7 +1087,7 @@
   justify-content: center;
   gap: 6px;
   height: 50px;
-  font-size: 16px;
+  font-size: var(--mid);
   line-height: 16px;
 }
 .tl-evolve {
@@ -1154,7 +1160,7 @@
   gap: 3px;
   margin-top: -2px;
   color: #ff9a8c;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 14px;
 }
 .tl-end:disabled {
@@ -1309,21 +1315,12 @@
   --strip: 22px;
   --nums: 46px;
   --zoom: 1.3333;
-  --name: 16px;
-  --main: 28px;
+  --name: 12px;
+  --main: 24px;
 }
 /* 四个字的牌名刚好写满。 */
 .is-field .tl-card.is-m strong {
   padding-left: 2px;
-}
-/* 牌叠起来时两位数也要露全。 */
-.is-field .is-crowded .tl-card.is-m {
-  --main: 24px;
-}
-@media (max-width: 385px) {
-  .is-field .tl-card.is-m {
-    --name: 14px;
-  }
 }
 @media (min-height: 800px) {
   .is-field {
@@ -1358,7 +1355,7 @@
     --nums: 35px;
     --zoom: 0.6667;
     --name: 12px;
-    --main: 20px;
+    --main: 24px;
   }
   .is-field .tl-foe .tl-plate {
     --tip: 32px;

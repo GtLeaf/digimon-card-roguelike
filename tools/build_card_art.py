@@ -3,7 +3,8 @@
 
 普通招式图案每张 48×48，半身像按原尺寸单独排。底是透明的。`assets/skill-art/<卡牌编号>.png` 里有画好的就用它
 （画法见 docs/assets/卡片美术风格.md），还没有的先用 card_motifs.py 画的旧图案。
-特殊牌没有招式图案，只画数码兽。敌人牌分两层：左下是招式，右上是掉落它的敌人。图案也用来画图鉴里还没见过的牌的影子。
+换过画法的牌后面另有一张满幅的底景，其中五张整幅都是画，不叠图案（见 card_scenes.py）；`assets/skill-scene/<卡牌编号>.png`
+里有画好的就用它。特殊牌没有招式图案，只画数码兽。敌人牌分两层：左下是招式，右上是掉落它的敌人。图案也用来画图鉴里还没见过的牌的影子。
 加图、改动图案或裁切位置后重跑：
 
     /opt/homebrew/opt/python@3.11/bin/python3.11 tools/build_card_art.py
@@ -16,6 +17,7 @@ import json
 import sys
 from pathlib import Path
 
+import card_scenes
 import numpy as np
 from card_motifs import MOTIFS
 from PIL import Image
@@ -24,6 +26,7 @@ from sprite_recolor import RECOLORS, recolor
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'assets/vendor/digimon-ds/original'
 PAINTED = ROOT / 'assets/skill-art'
+SCENES = ROOT / 'assets/skill-scene'
 WIDTH = 768
 MOTIF = 48
 # 半身像从原精灵左上角取到腰带，保留原始像素和颜色。
@@ -32,6 +35,8 @@ BUSTS = {'roar': 'Leomon'}
 #: 一张招式图案最多用几种颜色。
 COLORS = 28
 FIGURE = (48, 64)
+#: 满幅的画，随卡框等比放大，盖满为止。
+SCENE = (56, 72)
 #: 特殊牌上的数码兽，和原画一样大；牌窄时两边裁掉，脸在正中。
 PORTRAIT = (104, 84)
 HEAD = 32
@@ -176,6 +181,13 @@ def motif(name: str) -> Image.Image:
     return cell
 
 
+def scene(name: str) -> Image.Image:
+    painted = SCENES / f'{name}.png'
+    if painted.exists():
+        return Image.open(painted).convert('RGBA').resize(SCENE, Image.Resampling.BOX)
+    return card_scenes.scene(name)
+
+
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT
     painted = [path.stem for path in sorted(PAINTED.glob('*.png'))]
@@ -186,6 +198,7 @@ def main() -> None:
         'figure': (FIGURE, {form: figure(name, corner) for form, (name, corner, _) in FORMS.items() if corner}),
         'portrait': (PORTRAIT, {form: portrait(FORMS[form][0], FORMS[form][2]) for form in EVOLVED}),
         'head': ((HEAD, HEAD), {form: head(name, offset) for form, (name, _, offset) in FORMS.items()}),
+        'scene': (SCENE, {name: scene(name) for name in card_scenes.IDS}),
         'bust': (BUST, {card: load(name).crop((0, 0, *BUST)) for card, name in BUSTS.items()}),
     }
     places: dict[str, dict] = {}
@@ -200,8 +213,9 @@ def main() -> None:
         for i, picture in enumerate(pictures.values()):
             images.append((picture, (i % cols * w, top + i // cols * h)))
         top += -(-len(pictures) // cols) * h
-    # 半身像随卡框缩放，图集宽度不一定是格宽的整数倍。
-    places['bust']['sheetWidth'] = WIDTH
+    # 这两类随卡框缩放，图集宽度不一定是格宽的整数倍。
+    places['bust']['sheetWidth'] = places['scene']['sheetWidth'] = WIDTH
+    places['scene']['full'] = list(card_scenes.FULL)
     sheet = Image.new('RGBA', (WIDTH, top))
     for picture, place in images:
         sheet.paste(picture, place)

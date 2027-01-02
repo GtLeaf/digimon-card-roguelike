@@ -12,7 +12,7 @@
   --nums: 40px;
   --art: calc(var(--ch) - var(--strip) - var(--nums));
   --zoom: 1;
-  --name: 14px;
+  --name: 12px;
   --main: 24px;
   --kind: var(--skill);
   /* 图案背后的底色：同种类的暗色，平的，让图案自己显眼。 */
@@ -48,7 +48,7 @@
   --strip: 22px;
   --nums: 44px;
   --zoom: 1.3333;
-  --name: 16px;
+  --name: var(--mid);
 }
 .tl-card.is-s {
   --cw: 100%;
@@ -57,7 +57,7 @@
   --nums: 20px;
   --zoom: 0.6667;
   --name: 12px;
-  --main: 16px;
+  --main: var(--mid);
   --lift: 0 4px 0 rgb(0 0 0 / 0.25);
 }
 /* 图鉴里摆着的牌：只有图案和名字，图案放大，名字以外的高度都给它。 */
@@ -67,7 +67,7 @@
   --strip: 21px;
   --nums: 0px;
   --zoom: 1.3333;
-  --name: 16px;
+  --name: var(--mid);
   --lift: 0 4px 0 rgb(0 0 0 / 0.25);
 }
 /* 图鉴里点开的一张：画放大两倍，几项数字排在同一行。 */
@@ -119,13 +119,21 @@
   transform: translate(-50%, 50%) scale(var(--zoom));
 }
 /* 咆哮的半身像随画框等比缩放，给鬃毛和双拳留边。 */
-.tl-card-art:has(> .is-bust) {
+.tl-card-art:has(> .is-bust, > .is-scene) {
   container-type: size;
 }
 .tl-card-art > .is-bust {
-  --bust-width: min(94cqw, 115cqh);
+  --fit: min(94cqw, 115cqh);
   --zoom: 1;
   background-repeat: no-repeat;
+}
+/* 满幅的画盖满画框，多出来的裁掉；略大一圈，免得像素取整时露出旁边那张。 */
+.tl-card-art > .is-scene {
+  --fit: max(102cqw, 79.4cqh);
+  top: 42%;
+  left: 50%;
+  background-repeat: no-repeat;
+  transform: translate(-50%, -42%);
 }
 /* 敌人牌：敌人在右上，招式缩到左下打出去。 */
 .is-loot .tl-card-art > .is-figure {
@@ -192,6 +200,7 @@
     inset 0 -2px 0 rgb(0 0 0 / 0.3);
   font-size: var(--name);
   line-height: var(--strip);
+  text-shadow: 1px 1px 0 var(--ink);
   white-space: nowrap;
 }
 /* 英文的同伴名字太长，字挨紧一些。 */
@@ -264,6 +273,9 @@
 .is-tile.is-unmet strong {
   visibility: hidden;
 }
+.tl-card :is(.tl-card-main, .tl-card-more) {
+  text-shadow: 1px 1px 0 var(--ink);
+}
 .tl-card-main {
   display: flex;
   flex: 1;
@@ -289,7 +301,11 @@
 }
 .tl-card-main.is-long b,
 .is-crowded .tl-card-main.is-wide b {
-  font-size: calc(var(--main) * 0.7);
+  font-size: var(--mid);
+}
+/* 叠起来时两位数要整个露在外面，只看见前一位会认错。 */
+.is-crowded .tl-card-main.is-long b {
+  font-size: 12px;
 }
 .tl-card-more {
   display: flex;
@@ -339,7 +355,7 @@
   margin-left: 14px;
 }
 .is-xl :is(.tl-card-main small, .tl-card-more, .tl-card-more small) {
-  font-size: 16px;
+  font-size: var(--mid);
 }
 .is-xl .tl-part .tl-icon {
   width: 16px;
@@ -422,7 +438,7 @@
   color: var(--go);
 }
 .is-l .tl-card-main s {
-  font-size: 16px;
+  font-size: var(--mid);
 }
 /* 小牌只放得下两个数字。 */
 .is-s .tl-part:has(s) small {
@@ -454,9 +470,15 @@
   gap: 12px 8px;
   padding: 2px;
 }
+/* 窄手机上叠着的牌，「全体 16」只留字：牌名那一条已经是攻击的红色。 */
+@media (max-width: 385px) {
+  .is-crowded .tl-card-main.is-long .tl-icon {
+    display: none;
+  }
+}
 @media (max-width: 340px) {
   .tl-card.is-s {
-    --main: 14px;
+    --main: 12px;
   }
   /* 四个字的牌名刚好放下。 */
   .tl-card:is(.is-m, .is-s) :is(strong, .tl-card-main, .tl-card-more) {
@@ -476,7 +498,7 @@
     font-size: 12px;
   }
   .tl-card.is-tile {
-    --name: 14px;
+    --name: 12px;
   }
 }
 @media (min-height: 800px) {
@@ -513,15 +535,15 @@
     --nums: 35px;
     --zoom: 0.6667;
     --name: 12px;
-    --main: 20px;
+    --main: 24px;
   }
   .tl-card.is-l {
     --ch: 108px;
     --strip: 17px;
     --nums: 38px;
     --zoom: 0.6667;
-    --name: 14px;
-    --main: 20px;
+    --name: 12px;
+    --main: 24px;
   }
   .tl-card.is-s {
     --ch: 72px;
@@ -533,7 +555,7 @@
     --strip: 28px;
     --nums: 40px;
     --zoom: 1.3333;
-    --name: 20px;
-    --main: 28px;
+    --name: 24px;
+    --main: 24px;
   }
 }

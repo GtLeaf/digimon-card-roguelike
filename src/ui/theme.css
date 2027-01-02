@@ -5,6 +5,9 @@
  * 只用来看的凹进去。明暗都是平的一格一格，不用渐变；选中、可用或进化时描边才换成亮色，显眼的只有要紧的那几样。
  */
 .tl-app {
+  /* 中号字。像素字体一格十二点，字号要让一格正好占整数个屏幕像素，笔画才一样粗：全游戏只用 12、24、36 这些倍数，
+     中间这一档按屏幕的精细程度取 16 或 18。 */
+  --mid: 16px;
   --ink: #171321;
   --paper: #fcfbf7;
   --go: #ffd033;
@@ -36,7 +39,7 @@
   min-height: 100dvh;
   margin: 0 auto;
   background: var(--ink);
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.35;
 }
 /* 机身的颜色与上沿的亮边，随搭档。进化图里翻到另一位搭档时，那一页也跟着换。 */
@@ -98,7 +101,7 @@
   gap: 8px;
   min-height: 46px;
   padding: 0 14px;
-  font-size: 16px;
+  font-size: var(--mid);
 }
 /* 按下去：整块落到影子上。 */
 :is(.tl-button, .tl-end, .tl-evolve, .tl-tool):active:not(:disabled) {
@@ -178,7 +181,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 18px;
   text-align: center;
 }
@@ -206,11 +209,11 @@
   flex-direction: row;
   gap: 10px;
   color: var(--go);
-  font-size: 20px;
+  font-size: 24px;
   line-height: 24px;
 }
 .tl-note.is-title small {
-  font-size: 14px;
+  font-size: 12px;
 }
 .tl-wins {
   display: inline-flex;
@@ -385,5 +388,12 @@ button.tl-goals::after {
   }
   .tl-fire g:first-of-type {
     visibility: visible;
+  }
+}
+
+/* 两倍屏上 16px 的一格占不满整数个像素，18px 刚好三个。 */
+@media (min-resolution: 1.9dppx) and (max-resolution: 2.1dppx) {
+  .tl-app {
+    --mid: 18px;
   }
 }

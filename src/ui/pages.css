@@ -24,7 +24,7 @@
 }
 .tl-page h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 16px;
 }
 .tl-page h2 small {
@@ -133,7 +133,7 @@
 }
 .tl-trio .tl-plate strong,
 .tl-stand .tl-plate strong {
-  font-size: 16px;
+  font-size: var(--mid);
 }
 .tl-stand .tl-plate small {
   font-size: 12px;
@@ -161,7 +161,7 @@
   z-index: 2;
   margin: calc(52px + env(safe-area-inset-top)) 0 0;
   color: #fff;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 400;
   line-height: 24px;
   text-shadow:
@@ -206,7 +206,7 @@
   gap: 6px;
 }
 .tl-paths .tl-plate strong {
-  font-size: 16px;
+  font-size: var(--mid);
 }
 .tl-paths .tl-meter {
   height: 18px;
@@ -256,7 +256,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 18px;
 }
 .tl-route > p,
@@ -274,7 +274,7 @@
   gap: 5px;
   margin-left: 4px;
   color: #9ed2ff;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 18px;
 }
 .tl-route > .is-bad {
@@ -397,7 +397,7 @@
   gap: 6px;
   padding: 12px 6px 14px;
   color: #fff;
-  font-size: 16px;
+  font-size: var(--mid);
   line-height: 18px;
 }
 /* 没选的是一格凹槽，选中的凸出来、描黄边。 */
@@ -442,7 +442,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: 14px;
+  font-size: 12px;
 }
 .tl-options small .tl-icon-star,
 .tl-options small .tl-icon-heart ~ .tl-icon-deck {
@@ -482,7 +482,7 @@
     -4px 0 0 var(--metal),
     4px 0 0 var(--metal-dark);
   color: #fff;
-  font-size: 16px;
+  font-size: var(--mid);
   font-weight: 400;
   line-height: 28px;
 }
@@ -771,7 +771,7 @@ span.tl-lair {
 }
 .tl-records td {
   padding: 4px 0;
-  font-size: 16px;
+  font-size: var(--mid);
   line-height: 24px;
 }
 .tl-records :first-child:is(th, td) {
@@ -824,7 +824,7 @@ span.tl-lair {
   padding: var(--pad) 12px;
   background: var(--grain), var(--body);
   box-shadow: 0 3px 0 var(--ink);
-  font-size: 16px;
+  font-size: var(--mid);
 }
 .tl-sheet-body {
   display: flex;
@@ -874,7 +874,7 @@ span.tl-lair {
 .tl-sheet > header small {
   margin-left: 10px;
   color: rgb(255 255 255 / 0.66);
-  font-size: 14px;
+  font-size: 12px;
 }
 .tl-sheet.is-page > .tl-sheet-body {
   position: relative;
@@ -932,10 +932,8 @@ span.tl-lair {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   column-gap: 6px;
 }
-@media (max-width: 374px) {
-  .tl-tiles.is-many .tl-card {
-    --name: 12px;
-  }
+.tl-tiles.is-many .tl-card {
+  --name: 12px;
 }
 /* 最多的一页有四行。矮一点的手机上牌一起缩短，还是一屏放得下，不会只差几像素要滚动。 */
 .tl-tiles .tl-card {
@@ -960,7 +958,7 @@ span.tl-lair {
   margin: 0;
   padding: 0;
   background: none;
-  font-size: 16px;
+  font-size: var(--mid);
   line-height: 22px;
 }
 /* 窄屏上最长的几句要折成两行：在逗号后面断开，两行差不多长，图标跟着字走。 */
@@ -994,7 +992,7 @@ span.tl-lair {
   --cw: 76px;
   --ch: 85px;
   --zoom: 1;
-  --name: 14px;
+  --name: 12px;
   margin-left: 5px;
 }
 /* 翻到前后一张。 */
@@ -1036,7 +1034,7 @@ span.tl-lair {
   }
   .tl-sheet > header > .tl-tabs button {
     gap: 3px;
-    font-size: 14px;
+    font-size: 12px;
   }
 }
 .tl-tabs button:not(.is-selected) .tl-head {
@@ -1055,7 +1053,7 @@ span.tl-lair {
   overflow-y: auto;
 }
 .tl-tree h3 {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 400;
   line-height: 16px;
   white-space: nowrap;
@@ -1074,7 +1072,7 @@ span.tl-lair {
   flex-direction: column;
   align-items: center;
   gap: var(--gap);
-  font-size: 16px;
+  font-size: var(--mid);
   line-height: 18px;
   white-space: nowrap;
 }
@@ -1171,7 +1169,7 @@ span.tl-lair {
   padding: 4px 7px;
   background: var(--well);
   box-shadow: 0 0 0 1px var(--metal);
-  font-size: 14px;
+  font-size: 12px;
   line-height: 17px;
   white-space: nowrap;
 }
@@ -1245,7 +1243,7 @@ span.tl-lair {
 }
 .tl-web .tl-node {
   --gap: 5px;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 16px;
 }
 .tl-web-root {
@@ -1320,7 +1318,7 @@ span.tl-lair {
   gap: 8px;
   padding: 0 14px calc(16px + env(safe-area-inset-bottom));
   background: var(--body);
-  font-size: 16px;
+  font-size: var(--mid);
   line-height: 22px;
   overflow-y: auto;
 }
@@ -1348,7 +1346,7 @@ span.tl-lair {
 .tl-form h2 small {
   margin-left: 10px;
   color: rgb(255 255 255 / 0.66);
-  font-size: 14px;
+  font-size: 12px;
 }
 .tl-form > p {
   display: flex;
@@ -1361,12 +1359,12 @@ span.tl-lair {
   gap: 0 10px;
 }
 .tl-form > .tl-perks > span {
-  font-size: 16px;
+  font-size: var(--mid);
   line-height: 22px;
 }
 .tl-form > .is-hint {
   color: rgb(255 255 255 / 0.66);
-  font-size: 14px;
+  font-size: 12px;
   line-height: 18px;
 }
 .tl-form h3 {
@@ -1382,12 +1380,12 @@ span.tl-lair {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  margin-bottom: 8px;
+  margin: 5px 0 8px;
 }
 .tl-opens .tl-card {
   --ch: 80px;
   --zoom: 1;
-  --name: 14px;
+  --name: 12px;
 }
 /* 语言：名字在左，两种写法在右，正在用的是行动的黄色。 */
 .tl-langs {
@@ -1530,7 +1528,7 @@ span.tl-lair {
   justify-content: center;
   gap: 24px;
   padding: 24px;
-  font-size: 16px;
+  font-size: var(--mid);
   text-align: center;
 }
 .tl-warning {
@@ -1662,7 +1660,7 @@ span.tl-lair {
     --name: 12px;
   }
   .tl-sheet .tl-entry .tl-note {
-    font-size: 14px;
+    font-size: 12px;
     line-height: 20px;
   }
 }
@@ -1686,7 +1684,7 @@ span.tl-lair {
   border: 0;
   color: #fff;
   font: inherit;
-  font-size: 16px;
+  font-size: var(--mid);
 }
 .tl-medals .is-dim {
   opacity: 0.55;
@@ -1699,7 +1697,7 @@ span.tl-lair {
   line-height: 15px;
 }
 .tl-note.is-title:lang(en) {
-  font-size: 16px;
+  font-size: var(--mid);
   line-height: 20px;
   text-wrap: balance;
 }
@@ -1734,13 +1732,6 @@ span.tl-lair {
   text-align: center;
   white-space: normal;
 }
-.tl-card-main:lang(en) small {
-  word-spacing: -3px;
-}
-/* 一行摆四张时，名字小一号。 */
-.tl-tiles.is-many:lang(en) strong {
-  font-size: 12px;
-}
 .is-hint:lang(en) {
   text-align: center;
   text-wrap: balance;
@@ -1752,7 +1743,7 @@ span.tl-lair {
 }
 .tl-album > .tl-tabs:lang(en) button {
   min-height: 40px;
-  font-size: 14px;
+  font-size: 12px;
 }
 @media (max-width: 380px) {
   .tl-row:lang(en) .tl-button {

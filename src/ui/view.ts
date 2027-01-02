@@ -462,6 +462,10 @@ const PHRASES: [(keyof Effect)[], (e: Effect) => string | number | boolean | und
       ),
   ],
   [['heal'], (e) => e.heal && t(`回复 ${e.heal} 生命`, `Heal ${e.heal} HP`)],
+  [
+    ['chase'],
+    (e) => e.chase && t('本回合推迟过敌人，耗时就是 0', 'Time 0 if an enemy was delayed this turn'),
+  ],
   [['bond'], (e) => e.bond && t(`羁绊＋${e.bond}`, `+${e.bond} Bond`)],
 ];
 

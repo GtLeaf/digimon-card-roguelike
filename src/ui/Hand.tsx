@@ -1,6 +1,6 @@
 // 手牌：点一下预览、再点一下打出；也可以按住往上拖，拖到敌人身上或时间轴的某一格松手。
 import type { CSSProperties } from 'react';
-import { barred, cardFace, preciseAt, ROUND_TICKS } from '../game/battle';
+import { barred, cardFace, faceTime, preciseAt, ROUND_TICKS } from '../game/battle';
 import type { Battle, Card as HandCard } from '../game/types';
 import { Card } from './Card';
 import { Icon } from './icons';
@@ -45,7 +45,7 @@ export function Hand({
     >
       {cards.map(({ uid, id }, index) => {
         const face = cardFace(id, evolved);
-        const time = Math.max(0, face.time - b.haste);
+        const time = faceTime(b, face);
         const offset = offsetOf(uid);
         const stays = kept?.includes(uid);
         return (

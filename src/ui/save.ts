@@ -115,6 +115,8 @@ function complete(saved: Session): Session {
     ahead: s.ahead ?? [],
     badges: s.badges ?? [],
     medals: s.medals ?? [],
+    passed: s.passed ?? [],
+    resting: s.resting ?? [],
     hope: s.hope ?? true,
     event: event && { ...event, gift: event.gift ?? giftOf(event.id) },
     records: s.records.map(fill),

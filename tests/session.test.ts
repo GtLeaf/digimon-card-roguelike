@@ -295,6 +295,29 @@ describe('特殊牌', () => {
     expect(gainOf(s.deck, 'holylight').kind).toBe('upgrade');
   });
 
+  it('没要的长成牌歇一次奖励再来', () => {
+    /** 把这一次奖励全部跳过，返回摆出来过的牌。 */
+    const skip = (s: Session) => {
+      const shown: string[] = [];
+      for (let left = s.picks; left > 0; left--) {
+        shown.push(...s.offers);
+        takeReward(s, null);
+      }
+      return shown;
+    };
+    for (let seed = 0; seed < 20; seed++) {
+      const s = newSession(seed, 'guilmon');
+      pass(s, 'route');
+      enterRoute(s, 'duke');
+      const times = [0, 1, 2].map(() => {
+        pass(s, 'reward');
+        return skip(s).filter((id) => id === 'holylight').length;
+      });
+      // 头一次连抽两次，也只摆一次。
+      expect(times).toEqual([1, 0, 1]);
+    }
+  });
+
   it('底牌升级过，长成的特殊牌也是升级过的', () => {
     const s = offer('sakuya', 'kagura');
     s.deck[s.deck.indexOf('claw')] = 'roar+';
@@ -408,6 +431,22 @@ describe('进化路线', () => {
     expect(s).toMatchObject({ phase: 'battle', index: 7, route: 'duke' });
     expect(s.battle).toMatchObject({ route: 'duke', tier: 2 });
     expect(chooseRoute(s, 'megidra')).toBe(false);
+  });
+
+  it('核心牌不会换掉还能长成别的牌的最后一张利爪', () => {
+    const enter = (route: RouteId, claws: number) => {
+      const s = newSession(3, 'impmon');
+      pass(s, 'route');
+      enterRoute(s, 'sorcery');
+      s.deck = [...s.deck.filter((id) => id !== 'claw'), ...Array(claws).fill('claw')];
+      const size = s.deck.length;
+      enterRoute(s, route);
+      return { claws: s.deck.filter((id) => id === 'claw').length, added: s.deck.length - size };
+    };
+    expect(enter('matador', 3)).toEqual({ claws: 1, added: 0 });
+    expect(enter('matador', 1)).toEqual({ claws: 1, added: 2 });
+    // 幻影兽停在完全体，利爪长不成暗黑之爪，不用留。
+    expect(enter('phantom', 1)).toEqual({ claws: 0, added: 1 });
   });
 
   it('利爪已经移除光时，核心牌直接加进牌组', () => {

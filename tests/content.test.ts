@@ -89,6 +89,12 @@ describe('内容完整性', () => {
     for (const pool of ['common', ...ABILITIES] as const) expect(poolCards(pool)).toHaveLength(10);
   });
 
+  it('符咒进化后仍是一枚：又快又重，连放两枚留给双符', () => {
+    const { time, seal, sealSpan } = cardFace('charm', true);
+    expect({ time, seal, sealSpan }).toEqual({ time: 1, seal: 12, sealSpan: undefined });
+    expect(cardFace('twinseal', true).sealSpan).toBe(2);
+  });
+
   it('能力牌都写明从哪个阶段开放，别的牌不写', () => {
     for (const { id, pool, stage, base } of Object.values(CARDS)) {
       const ability = ABILITIES.some((name) => name === pool);

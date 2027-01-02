@@ -59,7 +59,7 @@ export const common: CardDef[] = [
     time: 3,
     kind: 'guard',
     shield: 14,
-    evo: { time: 2, shield: 18 },
+    evo: { shield: 24 },
   },
   {
     id: 'rush',

@@ -624,8 +624,13 @@ export function cardFace(id: string, evolved: boolean): Effect & { time: number 
   return evolved ? { ...def, ...def.evo } : def;
 }
 export const cardEffect = (b: Battle, id: string) => cardFace(id, b.evolved);
-export const cardTime = (b: Battle, id: string) =>
-  Math.max(0, cardFace(id, b.evolved).time - b.haste);
+/** 敌人被推迟过之后不花时间的牌，这会儿是不是已经不花了。 */
+const chases = (b: Battle, effect: Effect) =>
+  !!effect.chase && b.enemies.some((e) => e.delayed > 0);
+/** 某一面现在要花的时间。 */
+export const faceTime = (b: Battle, face: Effect & { time: number }) =>
+  chases(b, face) ? 0 : Math.max(0, face.time - b.haste);
+export const cardTime = (b: Battle, id: string) => faceTime(b, cardFace(id, b.evolved));
 
 /** 需要指定敌人的效果。 */
 export const needsTarget = (effect: Effect) =>
@@ -996,7 +1001,8 @@ function perform(b: Battle, action: Action): boolean {
   }
   if (effect.seal && !(action.at && action.at >= 1 && action.at <= ROUND_TICKS)) return false;
   b.events = [];
-  if (effect.time > 0) b.haste = 0;
+  // 本来就不花时间的，提速留给下一张。
+  if (effect.time > 0 && !chases(b, effect)) b.haste = 0;
   b.hand = b.hand.filter((c) => c !== card);
   (cardDef(card.id).exhaust ? b.exhausted : b.discard).push(card);
   b.stats.played++;

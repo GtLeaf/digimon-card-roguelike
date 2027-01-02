@@ -122,11 +122,15 @@ describe('本地存档', () => {
     const old: Partial<Session> = newSession(7, 'guilmon');
     delete old.fed;
     delete old.ahead;
+    delete old.passed;
+    delete old.resting;
     Object.assign(old, { phase: 'event', battle: null, event: { id: 'lost', said: null } });
     storeSave({ ...empty, session: old as Session });
     expect(loadSave().session).toMatchObject({
       fed: null,
       ahead: [],
+      passed: [],
+      resting: [],
       event: { id: 'lost', gift: 'terrier' },
     });
     store[KEY] = JSON.stringify({

@@ -8,6 +8,7 @@ import {
   abilitiesOf,
   baseId,
   cardDef,
+  cardsFor,
   ENEMIES,
   evolvedForm,
   growsInto,
@@ -88,6 +89,9 @@ export interface Session {
   /** 这里还能抽几次奖励，包括当前这次；total 是一共几次。 */
   picks: number;
   total: number;
+  /** 这次奖励里没要的长成牌，和上次没要、这次先不摆出来的。 */
+  passed: string[];
+  resting: string[];
   /** 正在遇到的事件；said 为选了哪一项，正等着看结果。gift 是对方拿出来换的牌。 */
   event: { id: string; said: number | null; gift?: string } | null;
   /** 遇到过的事件，同一局不重复。 */
@@ -206,6 +210,8 @@ export function newSession(seed: number, partner: PartnerId): Session {
     offers: [],
     picks: 0,
     total: 0,
+    passed: [],
+    resting: [],
     event: null,
     met: [],
     helped: 0,
@@ -273,6 +279,7 @@ const LEANS: [effect: keyof Effect, on: 'burn' | 'seal' | 'delay' | 'cost'][] = 
   ['sealShield', 'seal'],
   ['delayDamage', 'delay'],
   ['sealHunt', 'delay'],
+  ['chase', 'delay'],
   ['delayShield', 'delay'],
   ['bloodDamage', 'cost'],
   ['bloodShield', 'cost'],
@@ -311,20 +318,24 @@ const directCards = (s: Session, ability: Ability) =>
  * 之后以主要能力为主，会另一种能力的，它的牌和通用牌混在一起抽。
  * 上一段带过来的能力不占前两张：它的特殊牌也只混在第三张里。
  * 这一场掉了敌人牌时，它占第三张；一次只摆一张，还能再抽就留到下一次。
+ * 没要的长成牌歇一次奖励再来，免得每次都占一格。
  * 已升级的牌不再出现；同一场连抽两次时，第二次不重复第一次给过的牌。
  */
 function drawOffers(s: Session) {
   const rand = randomFrom(s.seed, 100 + s.index * 10 + s.picks);
   const { deck, offers: shown } = s;
+  const growing = (id: string) => gainOf(deck, id).kind === 'grow';
+  const tired = (id: string) => s.passed.includes(id) || s.resting.includes(id);
   const draw = <T extends string>(from: T[], count: number) =>
     deal(
-      from.filter((id) => !deck.includes(`${id}+`) && !shown.includes(id)),
+      from.filter(
+        (id) => !deck.includes(`${id}+`) && !shown.includes(id) && !(tired(id) && growing(id)),
+      ),
       count,
       rand,
     );
   const open = (ability: Ability) => openCards(s, ability);
   const direct = (ability: Ability) => directCards(s, ability);
-  const growing = (id: string) => gainOf(deck, id).kind === 'grow';
 
   const count = REWARD_CHOICES - 1;
   const offers: string[] = [];
@@ -415,6 +426,8 @@ const spoils = (s: Session) => {
 function openRewards(s: Session, count: number) {
   s.phase = 'reward';
   s.picks = s.total = count;
+  s.resting = s.passed;
+  s.passed = [];
   s.offers = drawOffers(s);
 }
 
@@ -465,9 +478,11 @@ const sortDeck = (deck: string[]) =>
 
 /** 拿一张奖励牌：换掉该换的那张，新牌直接加进来。id 为 null 表示跳过。 */
 export function takeReward(s: Session, id: string | null): boolean {
-  if (s.phase !== 'reward') return false;
+  if (s.phase !== 'reward' || (id !== null && !s.offers.includes(id))) return false;
+  s.passed.push(
+    ...s.offers.filter((other) => other !== id && gainOf(s.deck, other).kind === 'grow'),
+  );
   if (id !== null) {
-    if (!s.offers.includes(id)) return false;
     const gain = gainOf(s.deck, id);
     if (gain.from) s.deck[s.deck.indexOf(gain.from)] = gain.id;
     else s.deck.push(gain.id);
@@ -555,11 +570,13 @@ export function enterRoute(s: Session, id: RouteId) {
   s.route = id;
   s.path = [...s.path, id];
   avoidSelf(s);
+  const reach = cardsFor(s.partner, id, 3);
+  const sprouts = growsInto('claw').some((special) => reach.includes(special));
   for (const card of ROUTES[id].core ?? []) {
-    // 利爪可能已经升级、长成别的或移除了：没有就直接加进来。
-    const slot = s.deck.findIndex((owned) => baseId(owned) === 'claw');
-    if (slot < 0) s.deck.push(card);
-    else s.deck[slot] = card;
+    // 利爪可能已经升级、长成别的或移除了：没有就直接加进来；这条路上还能长的，留下最后一张。
+    const claws = s.deck.filter((owned) => baseId(owned) === 'claw');
+    if (claws.length > (sprouts ? 1 : 0)) s.deck[s.deck.indexOf(claws[0])] = card;
+    else s.deck.push(card);
   }
   const { swap } = ROUTES[id];
   if (swap) {

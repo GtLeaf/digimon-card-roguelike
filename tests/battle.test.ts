@@ -337,6 +337,19 @@ describe('沙古牙兽：符印连锁', () => {
 });
 
 describe('葛叶兽：推迟行动', () => {
+  it('管狐在推迟过敌人的回合不花时间，也不会用掉提速', () => {
+    const b = setup([foe([hit(6, 9)])], ['pipefox', 'shade', 'rush', 'pipefox']);
+    expect(cardTime(b, 'pipefox')).toBe(1);
+    play(b, 1);
+    expect(cardTime(b, 'pipefox')).toBe(0);
+    play(b, 2);
+    play(b, 0);
+    expect(b).toMatchObject({ cursor: 1, haste: 1 });
+    expect(b.enemies[0].hp).toBe(100 - CARDS.pipefox.damage!);
+    end(b);
+    expect(cardTime(b, 'pipefox')).toBe(1);
+  });
+
   it('饭纲跟着踩中的行动走，每推迟一格更痛，出手时咬住它', () => {
     const b = setup([foe([hit(4, 9)])], ['izuna', 'bind']);
     play(b, 0, 0, 4);

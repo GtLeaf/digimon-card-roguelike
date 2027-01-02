@@ -57,7 +57,7 @@ export const seal: CardDef[] = [
     kind: 'skill',
     seal: 4,
     sealSpan: 4,
-    evo: { seal: 5, sealSpan: 4 },
+    evo: { time: 1, seal: 5, sealSpan: 4 },
   },
   {
     id: 'kagura',

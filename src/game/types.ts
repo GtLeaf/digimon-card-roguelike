@@ -94,6 +94,8 @@ export interface Effect {
   delay?: number;
   /** 目标本回合每被推迟一格追加的伤害。 */
   delayDamage?: number;
+  /** 本回合有敌人被推迟过时，不花时间。 */
+  chase?: boolean;
   /** 本回合每推迟一格获得的护盾。 */
   delayShield?: number;
 

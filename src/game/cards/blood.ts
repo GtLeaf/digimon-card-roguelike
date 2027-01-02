@@ -35,7 +35,7 @@ export const blood: CardDef[] = [
     kind: 'attack',
     damage: 7,
     bite: 1,
-    evo: { damage: 11 },
+    evo: { damage: 11, bite: 3 },
   },
   {
     id: 'bloodrite',

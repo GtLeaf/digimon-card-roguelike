@@ -57,7 +57,7 @@ export const starter: CardDef[] = [
     time: 2,
     kind: 'skill',
     seal: 8,
-    evo: { seal: 9, sealSpan: 2 },
+    evo: { time: 1, seal: 12 },
   },
   {
     id: 'shade',

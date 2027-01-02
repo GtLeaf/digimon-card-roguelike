@@ -1,10 +1,11 @@
 // 吸血：先付出生命，再从敌人身上咬回来。咬中要真的伤到敌人才算；付完就倒下的牌打不出。
 import type { CardDef } from '../types';
+import { t } from '../../lang';
 
 export const blood: CardDef[] = [
   {
     id: 'torrent',
-    name: '血腥之流',
+    name: t('血腥之流', 'Torrent'),
     pool: 'blood',
     stage: 2,
     time: 1,
@@ -15,7 +16,7 @@ export const blood: CardDef[] = [
   },
   {
     id: 'nightraid',
-    name: '夜袭',
+    name: t('夜袭', 'Raid'),
     pool: 'blood',
     stage: 2,
     time: 2,
@@ -27,7 +28,7 @@ export const blood: CardDef[] = [
   },
   {
     id: 'fang',
-    name: '獠牙',
+    name: t('獠牙', 'Fang'),
     pool: 'blood',
     stage: 1,
     time: 1,
@@ -38,7 +39,7 @@ export const blood: CardDef[] = [
   },
   {
     id: 'bloodrite',
-    name: '血祭',
+    name: t('血祭', 'Rite'),
     pool: 'blood',
     stage: 1,
     time: 0,
@@ -49,7 +50,7 @@ export const blood: CardDef[] = [
   },
   {
     id: 'clot',
-    name: '凝血',
+    name: t('凝血', 'Clot'),
     pool: 'blood',
     stage: 2,
     time: 1,
@@ -60,7 +61,7 @@ export const blood: CardDef[] = [
   },
   {
     id: 'bats',
-    name: '群蝠乱舞',
+    name: t('群蝠乱舞', 'Swarm'),
     pool: 'blood',
     stage: 2,
     base: 'flurry',
@@ -73,7 +74,7 @@ export const blood: CardDef[] = [
   },
   {
     id: 'bloodfeast',
-    name: '鲜血盛宴',
+    name: t('鲜血盛宴', 'Feast'),
     pool: 'blood',
     stage: 2,
     base: 'mend',
@@ -86,7 +87,7 @@ export const blood: CardDef[] = [
   },
   {
     id: 'deathscream',
-    name: '亡者尖啸',
+    name: t('亡者尖啸', 'Shriek'),
     pool: 'blood',
     stage: 3,
     time: 2,
@@ -97,7 +98,7 @@ export const blood: CardDef[] = [
   },
   {
     id: 'bloodwing',
-    name: '血翼',
+    name: t('血翼', 'Red Wing'),
     pool: 'blood',
     stage: 3,
     base: 'guard',
@@ -109,10 +110,10 @@ export const blood: CardDef[] = [
   },
   {
     id: 'bloodmoon',
-    name: '血月',
+    name: t('血月', 'Red Moon'),
     pool: 'blood',
     stage: 3,
-    base: 'night',
+    base: 'nightraid',
     time: 2,
     kind: 'attack',
     damage: 20,

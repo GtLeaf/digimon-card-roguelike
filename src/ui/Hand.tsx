@@ -1,12 +1,13 @@
 // 手牌：点一下预览、再点一下打出；也可以按住往上拖，拖到敌人身上或时间轴的某一格松手。
 import type { CSSProperties } from 'react';
-import { barred, cardFace, ROUND_TICKS } from '../game/battle';
+import { barred, cardFace, preciseAt, ROUND_TICKS } from '../game/battle';
 import type { Battle, Card as HandCard } from '../game/types';
 import { Card } from './Card';
 import { Icon } from './icons';
 import { useDrag } from './useDrag';
 import type { DragHandlers } from './useDrag';
 import { summarize } from './view';
+import { t } from '../lang';
 
 const shifted = (offset: { x: number; y: number } | null): CSSProperties =>
   offset ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : {};
@@ -39,7 +40,7 @@ export function Hand({
   return (
     <section
       className={`tl-hand${kept ? ' is-keeping' : ''}${cards.length > 5 ? ' is-crowded' : ''}`}
-      aria-label="手牌"
+      aria-label={t('手牌', 'Hand')}
       style={{ '--n': Math.max(2, cards.length) } as CSSProperties}
     >
       {cards.map(({ uid, id }, index) => {
@@ -64,24 +65,26 @@ export function Hand({
               evolved={evolved}
               face={face}
               time={time}
-              parts={summarize(face, b)}
+              parts={summarize(face, b, time > 0 && preciseAt(b, b.cursor + time))}
               selected={selected === uid}
               dim={
                 kept ? !stays : b.cursor + time > ROUND_TICKS || !!barred(b, uid, b.cursor + time)
               }
-              tag={kept ? (stays ? '留下' : undefined) : selected === uid ? hint : undefined}
-              foot={ready && selected === uid && !offset ? '打出' : undefined}
+              tag={
+                kept ? (stays ? t('留下', 'Keep') : undefined) : selected === uid ? hint : undefined
+              }
+              foot={ready && selected === uid && !offset ? t('打出', 'Play') : undefined}
               {...bind(uid)}
             />
             {b.locked === uid && !kept && (
               <span className="tl-glare">
-                <Icon name="eye" size={36} label="被红瞳定住" />
+                <Icon name="eye" size={36} label={t('被红瞳定住', 'Locked by the Red Eye')} />
               </span>
             )}
           </span>
         );
       })}
-      {!cards.length && <p>手牌已打完</p>}
+      {!cards.length && <p>{t('手牌已打完', 'No cards left')}</p>}
     </section>
   );
 }

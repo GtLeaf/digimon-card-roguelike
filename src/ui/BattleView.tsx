@@ -44,6 +44,7 @@ import {
   toAction,
 } from './view';
 import type { Selection } from './view';
+import { t } from '../lang';
 
 const KIND_ICON = { attack: 'sword', guard: 'shield', skill: 'spark' } as const;
 
@@ -172,7 +173,10 @@ export function BattleView({
   /** 走完选中的这一步，时间会经过哪些已经放下的符印。 */
   const coming = playing ? null : keeping ? endPreview : preview;
   const firing = (seal: Seal) =>
-    !!coming && !coming.battle.seals.some((s) => s.round === seal.round && s.at === seal.at);
+    !!coming &&
+    !coming.battle.seals.some((s) =>
+      seal.uid ? s.uid === seal.uid : s.round === seal.round && s.at === seal.at,
+    );
 
   const picked = selection?.kind === 'card' ? b.hand.find((c) => c.uid === selection.uid) : null;
   const pickedIcon = picked ? KIND_ICON[cardDef(picked.id).kind] : 'spark';
@@ -324,7 +328,8 @@ export function BattleView({
   // 手牌上方的一行字。出牌的经过由飘字、动作和音效表现，不再写一遍。
   let note;
   if (playing || over) note = <Note />;
-  else if (keeping) note = <Note tone="tip">留下 {keepLimit(b)} 张</Note>;
+  else if (keeping)
+    note = <Note tone="tip">{t(`留下 ${keepLimit(b)} 张`, `Keep ${keepLimit(b)}`)}</Note>;
   else if (choice && !choice.playable) note = <Note tone="bad">{choice.blocked}</Note>;
   else if (choice)
     note = (
@@ -336,12 +341,17 @@ export function BattleView({
     );
   else if (lookedSeals.length) note = <Note>{sealTiming(b, lookedSeals)}</Note>;
   else if (looked && lookedAction) note = <Note>{describeEnemyAction(looked, lookedAction)}</Note>;
-  else if (looked && drops) note = <Note>现在击败，掉落「{cardDef(drops).name}」</Note>;
+  else if (looked && drops)
+    note = (
+      <Note>
+        {t(`现在击败，掉落「${cardDef(drops).name}」`, `Beat it now to get ${cardDef(drops).name}`)}
+      </Note>
+    );
   else if (looked?.def.trait) note = <Note>{looked.def.trait}</Note>;
   else if (looked)
     note = (
       <Note>
-        下回合
+        {t('下回合', 'Next turn')}
         {patternAt(looked, b.round + 1).map((item, i) => (
           <span key={i}>
             <Icon name={actionIcon(item)} label={item.name} />
@@ -404,8 +414,11 @@ export function BattleView({
             <span className={`tl-rescue${view.round > rescue.rounds ? ' is-lost' : ''}`}>
               <Head id={rescue.id} />
               {view.round > rescue.rounds
-                ? '被带走了'
-                : `还有 ${rescue.rounds - view.round + 1} 回合`}
+                ? t('被带走了', 'Taken away')
+                : t(
+                    `还有 ${rescue.rounds - view.round + 1} 回合`,
+                    `${rescue.rounds - view.round + 1} turns left`,
+                  )}
             </span>
           )}
         </TopBar>
@@ -417,12 +430,12 @@ export function BattleView({
         )}
         {replay?.action.type === 'end' && !playing && !over && (
           <strong key={b.round} className="tl-banner">
-            第 {b.round} 回合
+            {t(`第 ${b.round} 回合`, `Turn ${b.round}`)}
           </strong>
         )}
         {over && !playing && (
           <strong className={`tl-outcome is-${b.outcome}`}>
-            {b.outcome === 'won' ? '胜利' : '败北'}
+            {b.outcome === 'won' ? t('胜利', 'Victory') : t('败北', 'Defeat')}
           </strong>
         )}
       </Scene>
@@ -476,8 +489,18 @@ export function BattleView({
             disabled={b.evolved || over}
             onClick={() => select({ kind: 'evolve' })}
           >
-            <strong>{b.evolved ? '进化中' : evolving && action ? '确认进化' : '进化'}</strong>
-            <span className="tl-bond" role="img" aria-label={`羁绊 ${view.bond}/${cost}`}>
+            <strong>
+              {b.evolved
+                ? t('进化中', 'Evolved')
+                : evolving && action
+                  ? t('确认进化', 'Evolve?')
+                  : t('进化', 'Evolve')}
+            </strong>
+            <span
+              className="tl-bond"
+              role="img"
+              aria-label={t(`羁绊 ${view.bond}/${cost}`, `Bond ${view.bond}/${cost}`)}
+            >
               {/* 够进化的几格一直画着，富余的攒到了才画。 */}
               {Array.from({ length: Math.max(cost, view.bond) }, (_, i) => (
                 <i
@@ -493,9 +516,9 @@ export function BattleView({
             disabled={ending || over}
             onClick={endTurn}
           >
-            <strong>{keeping ? '确认结束' : '结束回合'}</strong>
+            <strong>{keeping ? t('确认结束', 'Really end?') : t('结束回合', 'End Turn')}</strong>
             {endPreview?.battle.outcome === 'lost' ? (
-              <small>会被击败</small>
+              <small>{t('会被击败', "You'll fall")}</small>
             ) : endPreview?.hpLost ? (
               <small>
                 <Icon name="heart" />－{endPreview.hpLost}

@@ -1,6 +1,7 @@
 // 一局旅途的路：三章，每章六站加一个首领，对应成熟期、完全体、究极体。
 // 每章第一站固定是战斗，之后分成三条道，只有几处能换道；敌人的强弱由所在的章和这一站的种类决定。
 import type { EnemyDef } from './types';
+import { t } from '../lang';
 
 export type StopKind = 'fight' | 'elite' | 'event' | 'camp' | 'chest' | 'boss';
 export interface Stop {
@@ -32,7 +33,7 @@ export interface Chapter {
 
 export const CHAPTERS: Chapter[] = [
   {
-    name: '黄昏街道',
+    name: t('黄昏街道', 'Dusk Street'),
     opening: [['goblimon'], ['bakemon'], ['monodramon'], ['mushmon'], ['gotsumon']],
     fights: [
       ['betamon'],
@@ -53,7 +54,7 @@ export const CHAPTERS: Chapter[] = [
     },
   },
   {
-    name: '数据荒野',
+    name: t('数据荒野', 'Data Wilds'),
     opening: [
       ['knightmon', 'kuramon'],
       ['bakemon', 'hagurumon'],
@@ -78,7 +79,7 @@ export const CHAPTERS: Chapter[] = [
     },
   },
   {
-    name: '黑暗裂隙',
+    name: t('黑暗裂隙', 'Dark Rift'),
     opening: [
       ['dokugumon', 'kuramon'],
       ['knightmon', 'monodramon'],
@@ -113,7 +114,11 @@ export const chapterAt = (index: number) => Math.floor(index / CHAPTER_STOPS);
 export const tierAt = (index: number) => chapterAt(index) + 1;
 /** 某个阶段从哪一站开始。 */
 export const tierFrom = (tier: number) => Math.max(0, tier - 1) * CHAPTER_STOPS;
-export const CHAPTER_LABELS = ['第一章', '第二章', '第三章'];
+export const CHAPTER_LABELS = [
+  t('第一章', 'Chapter 1'),
+  t('第二章', 'Chapter 2'),
+  t('第三章', 'Chapter 3'),
+];
 
 /** 选路线的时候：打完第一场，或者打败第一章的首领，对应第几站。 */
 export const FORKS_AT = { fight: 0, boss: CHAPTER_STOPS - 1 };

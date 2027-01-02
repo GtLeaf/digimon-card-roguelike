@@ -4,12 +4,13 @@ import { createContext, useContext } from 'react';
 import type { ComponentProps } from 'react';
 import art from '../game/card-art.json';
 import { cardFace } from '../game/battle';
-import { baseId, cardDef, isUpgraded } from '../game/content';
+import { baseId, cardDef, isUpgraded, PLUS } from '../game/content';
 import type { Effect, PartnerId, RouteId } from '../game/types';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 import { comparedParts, comparedText, effectText, evolvedText, summarize, wearerOf } from './view';
 import type { Part, PartIcon } from './view';
+import { AND, t } from '../lang';
 
 const PART_ICONS: Record<PartIcon, IconName> = {
   damage: 'sword',
@@ -94,7 +95,13 @@ function CardArt({ id }: { id: string }) {
 }
 
 /** 耗时：几格就画几块，和时间轴上占的格子是同一个样子；不耗时的牌画闪电。 */
-export function Pips({ time, label = `耗时 ${time}` }: { time: number; label?: string }) {
+export function Pips({
+  time,
+  label = t(`耗时 ${time}`, `Time ${time}`),
+}: {
+  time: number;
+  label?: string;
+}) {
   return (
     <span className="tl-pips" role="img" aria-label={label}>
       {time ? Array.from({ length: time }, (_, i) => <i key={i} />) : <Icon name="bolt" />}
@@ -196,9 +203,11 @@ export function Card({
         <span className="tl-card-art">
           <CardArt id={id} />
           {!bare && <Pips time={time} />}
-          {!bare && isUpgraded(id) && <Icon name="star" label="已升级" />}
+          {!bare && isUpgraded(id) && <Icon name="star" label={t('已升级', 'Upgraded')} />}
         </span>
-        <strong>{unmet ? '？？？' : def.name.replace('＋', '')}</strong>
+        <strong className={def.name.length > 8 ? 'is-tight' : undefined}>
+          {unmet ? t('？？？', '???') : def.name.replace(PLUS, '')}
+        </strong>
         {!bare && (
           <span className={`tl-card-main${widthClass(main, size)}`}>
             <PartLabel part={main} size={16} />
@@ -220,10 +229,10 @@ export function Card({
 }
 
 /** 几张牌的名字连成一句。 */
-export const cardNames = (ids: string[]) => ids.map((id) => cardDef(id).name).join('、');
+export const cardNames = (ids: string[]) => ids.map((id) => cardDef(id).name).join(AND);
 
-/** 折行时数字和它说的东西不分开，只在逗号后面断。 */
-const unbroken = (text: string) => text.replace(/ /g, '\u00a0');
+/** 折行时数字和它说的东西不分开，只在逗号后面断。英文的词之间本来就要断。 */
+const unbroken = (text: string) => t(text.replace(/ /g, '\u00a0'), text);
 
 /** 一句说明；有升级前的那一句时，变了的地方写成「6→8」。 */
 function Wording({ text, was }: { text: string; was?: string }) {
@@ -258,7 +267,7 @@ export function CardText({ id, from }: { id: string; from?: string }) {
         <Wording text={plain} was={was[0]} />
       </span>
       <span className="is-evolved">
-        <Icon name="spark" label="进化后" /> <Wording text={evolved} was={was[1]} />
+        <Icon name="spark" label={t('进化后', 'Evolved')} /> <Wording text={evolved} was={was[1]} />
       </span>
     </>
   );

@@ -536,6 +536,8 @@ describe('战斗预览', () => {
     expect(say('charm', 4)).toBe('第 4 格触发，赶上敌人出手，伤害翻倍');
     expect(say('charm', 5)).toBe('第 5 格触发，那时没有敌人出手');
     expect(say('charm', 2, 2)).toMatch(/^下轮第 2 格触发，/);
+    expect(say('izuna', 4)).toBe('跟住第 4 格的行动，伤害翻倍');
+    expect(say('izuna', 5)).toBe('第 5 格触发，那时没有敌人出手');
     expect(sealTiming(b, sealsFrom(b, { seal: 8, sealDelay: 2 }, 4, 1))).toMatch(
       /翻倍并推迟 2 格$/,
     );

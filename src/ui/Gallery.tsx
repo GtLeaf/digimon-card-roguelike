@@ -18,12 +18,13 @@ import { Card, CardText, Head } from './Card';
 import { Icon } from './icons';
 import { Sheet, Turner } from './Sheet';
 import { ownersOf, shelvesOf } from './view';
+import { AND, t } from '../lang';
 
 const TABS: [pool: Pool, name: string][] = [
-  ['starter', '起始'],
-  ['common', '通用'],
+  ['starter', t('起始', 'Starter')],
+  ['common', t('通用', 'Common')],
   ...ABILITIES.map((id): [Pool, string] => [id, ABILITY_NAMES[id]]),
-  ['loot', '途中'],
+  ['loot', t('途中', 'Found')],
 ];
 /** 同伴和敌人牌摆在同一页。 */
 const pageOf = (id: string): Pool => (CARDS[id].pool === 'friend' ? 'loot' : CARDS[id].pool);
@@ -33,11 +34,16 @@ const ORDER = TABS.flatMap(([pool]) => shelvesOf(pool).flatMap(([, ids]) => ids)
 /** 怎么得到：一句话，加上拿得到它的数码兽；敌人牌是掉落它的敌人。 */
 function sourceOf(id: string): { text: string; heads: string[] } {
   const { pool, stage, from, guest } = CARDS[id];
-  if (guest) return { text: '路上带着走', heads: [guest] };
-  if (from) return { text: `${ENEMIES[from].name}掉落`, heads: [from] };
-  if (pool === 'common') return { text: '谁都能抽到', heads: [] };
-  if (pool === 'starter') return { text: '开局就有', heads: ownersOf(id) };
-  return { text: `${STAGE_NAMES[stage!]}起`, heads: usersOf(id) };
+  if (guest) return { text: t('路上带着走', 'Travels with you'), heads: [guest] };
+  if (from)
+    return {
+      text: t(`${ENEMIES[from].name}掉落`, `Dropped by ${ENEMIES[from].name}`),
+      heads: [from],
+    };
+  if (pool === 'common') return { text: t('谁都能抽到', 'Anyone can find it'), heads: [] };
+  if (pool === 'starter')
+    return { text: t('开局就有', 'In the starting deck'), heads: ownersOf(id) };
+  return { text: t(`${STAGE_NAMES[stage!]}起`, `From ${STAGE_NAMES[stage!]}`), heads: usersOf(id) };
 }
 
 export function Gallery({
@@ -74,21 +80,21 @@ export function Gallery({
         id={id}
         size="tile"
         unmet={unmet}
-        aria-label={unmet ? '还没见过的牌' : undefined}
+        aria-label={unmet ? t('还没见过的牌', "A card you haven't seen") : undefined}
         onClick={() => show(id)}
       />
     );
   };
   return (
     <Sheet
-      title="图鉴"
+      title={t('图鉴', 'Cards')}
       aside={`${seen.length}/${ORDER.length}`}
       page
       onClose={look ? back : onClose}
     >
       {/* 点开的一张盖在上面，关掉时还停在原来的地方。 */}
       <div className="tl-album" inert={look !== null}>
-        <nav className="tl-tabs" aria-label="卡牌来历">
+        <nav className="tl-tabs" aria-label={t('卡牌来历', 'Where cards come from')}>
           {TABS.map(([id, name]) => (
             <button
               key={id}
@@ -154,7 +160,7 @@ function Entry({
     <section className="tl-entry">
       <Card key={id} id={face} size="xl" unmet={!met} onClick={onBack} />
       <div className="tl-note" aria-live="polite">
-        {met ? <CardText id={face} /> : <span>还没见过</span>}
+        {met ? <CardText id={face} /> : <span>{t('还没见过', 'Not seen yet')}</span>}
       </div>
       {met && (
         <p className="tl-source">
@@ -162,20 +168,20 @@ function Entry({
           {heads.map((head) => (
             <Head key={head} id={head} />
           ))}
-          <span className="tl-unseen">{heads.map((head) => FORM_NAMES[head]).join('、')}</span>
+          <span className="tl-unseen">{heads.map((head) => FORM_NAMES[head]).join(AND)}</span>
         </p>
       )}
       {kin.length > 0 && (
         <div className="tl-kin">
           <Icon name="sprout" size={16} />
-          {base ? '由它长成' : '能长成'}
+          {base ? t('由它长成', 'Grows from') : t('能长成', 'Grows into')}
           {kin.map(tile)}
         </div>
       )}
       <Turner onTurn={onTurn}>
         {better && (
           <button type="button" className="tl-button" onClick={onUpgrade}>
-            {upgraded ? '升级前' : '升级后'}
+            {upgraded ? t('升级前', 'Before upgrade') : t('升级后', 'Upgraded')}
           </button>
         )}
       </Turner>

@@ -1,10 +1,11 @@
 // 反击：精准防御后还手。
 import type { CardDef } from '../types';
+import { t } from '../../lang';
 
 export const counter: CardDef[] = [
   {
     id: 'aegis',
-    name: '圣盾',
+    name: t('圣盾', 'Aegis'),
     pool: 'counter',
     stage: 2,
     time: 1,
@@ -15,7 +16,7 @@ export const counter: CardDef[] = [
   },
   {
     id: 'verdict',
-    name: '审判',
+    name: t('审判', 'Judgment'),
     pool: 'counter',
     stage: 2,
     time: 2,
@@ -26,7 +27,7 @@ export const counter: CardDef[] = [
   },
   {
     id: 'riposte',
-    name: '盾反',
+    name: t('盾反', 'Riposte'),
     pool: 'counter',
     stage: 1,
     time: 1,
@@ -37,7 +38,7 @@ export const counter: CardDef[] = [
   },
   {
     id: 'provoke',
-    name: '挑衅',
+    name: t('挑衅', 'Taunt'),
     pool: 'counter',
     stage: 1,
     time: 0,
@@ -48,7 +49,7 @@ export const counter: CardDef[] = [
   },
   {
     id: 'stance',
-    name: '架势',
+    name: t('架势', 'Stance'),
     pool: 'counter',
     stage: 2,
     time: 1,
@@ -59,7 +60,7 @@ export const counter: CardDef[] = [
   },
   {
     id: 'bash',
-    name: '盾击',
+    name: t('盾击', 'Bash'),
     pool: 'counter',
     stage: 2,
     base: 'ram',
@@ -72,7 +73,7 @@ export const counter: CardDef[] = [
   },
   {
     id: 'holylight',
-    name: '神圣光束',
+    name: t('神圣光束', 'Holy Ray'),
     pool: 'counter',
     stage: 2,
     base: 'fireball',
@@ -85,18 +86,18 @@ export const counter: CardDef[] = [
   },
   {
     id: 'lance',
-    name: '圣枪',
+    name: t('圣枪', 'Lance'),
     pool: 'counter',
     stage: 3,
     time: 2,
     kind: 'attack',
-    damage: 14,
-    parryDamage: 1,
-    evo: { parryDamage: 1.5, damage: 20 },
+    damage: 16,
+    clash: true,
+    evo: { damage: 22 },
   },
   {
     id: 'bulwark',
-    name: '不动之盾',
+    name: t('不动之盾', 'Bulwark'),
     pool: 'counter',
     stage: 3,
     base: 'wall',
@@ -108,7 +109,7 @@ export const counter: CardDef[] = [
   },
   {
     id: 'royal',
-    name: '皇家枪击',
+    name: t('皇家枪击', 'Saber'),
     pool: 'counter',
     stage: 3,
     base: 'rock',

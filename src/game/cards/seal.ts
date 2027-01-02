@@ -1,10 +1,11 @@
 // 符印：布下多枚，连锁触发。
 import type { CardDef } from '../types';
+import { t } from '../../lang';
 
 export const seal: CardDef[] = [
   {
     id: 'twinseal',
-    name: '双符',
+    name: t('双符', 'Twins'),
     pool: 'seal',
     stage: 2,
     time: 1,
@@ -15,7 +16,7 @@ export const seal: CardDef[] = [
   },
   {
     id: 'release',
-    name: '解印',
+    name: t('解印', 'Release'),
     pool: 'seal',
     stage: 2,
     time: 1,
@@ -26,7 +27,7 @@ export const seal: CardDef[] = [
   },
   {
     id: 'foxfire',
-    name: '狐火',
+    name: t('狐火', 'Foxfire'),
     pool: 'seal',
     stage: 1,
     time: 1,
@@ -38,7 +39,7 @@ export const seal: CardDef[] = [
   },
   {
     id: 'purify',
-    name: '净化之印',
+    name: t('净化之印', 'Purify'),
     pool: 'seal',
     stage: 1,
     time: 1,
@@ -49,7 +50,7 @@ export const seal: CardDef[] = [
   },
   {
     id: 'array',
-    name: '符阵',
+    name: t('符阵', 'Circle'),
     pool: 'seal',
     stage: 2,
     time: 2,
@@ -60,7 +61,7 @@ export const seal: CardDef[] = [
   },
   {
     id: 'kagura',
-    name: '神乐铃',
+    name: t('神乐铃', 'Kagura'),
     pool: 'seal',
     stage: 2,
     base: 'roar',
@@ -72,19 +73,20 @@ export const seal: CardDef[] = [
   },
   {
     id: 'paper',
-    name: '纸人',
+    name: t('纸人', 'Effigy'),
     pool: 'seal',
     stage: 2,
     base: 'shade',
     time: 0,
     kind: 'skill',
     seal: 5,
-    shield: 4,
-    evo: { shield: 7, sealSpan: 2 },
+    sealDelay: 1,
+    shield: 3,
+    evo: { seal: 8, shield: 6 },
   },
   {
     id: 'yinyang',
-    name: '阴阳术',
+    name: t('阴阳术', 'Yin Yang'),
     pool: 'seal',
     stage: 3,
     time: 2,
@@ -95,7 +97,7 @@ export const seal: CardDef[] = [
   },
   {
     id: 'diamond',
-    name: '金刚界',
+    name: t('金刚界', 'Kongokai'),
     pool: 'seal',
     stage: 3,
     base: 'block',
@@ -107,7 +109,7 @@ export const seal: CardDef[] = [
   },
   {
     id: 'spear',
-    name: '破魔矢',
+    name: t('破魔矢', 'Hamaya'),
     pool: 'seal',
     stage: 3,
     base: 'charm',

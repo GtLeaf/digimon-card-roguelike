@@ -26,6 +26,7 @@ import type {
   RouteId,
   Seal,
 } from './types';
+import { t } from '../lang';
 
 export const ROUND_TICKS = 6;
 export const BOND_CAP = 8;
@@ -41,6 +42,8 @@ export const KEEP_LIMIT = 2;
 export const PRECISE_BONUS = 4;
 const BREAK_RATE = 1.5;
 const COUNTER_RATE = 2;
+/** 迎着敌人的攻击落下时的伤害倍率。 */
+const CLASH_RATE = 2;
 /** 符印触发时，命中正要行动的敌人（踩中）的伤害倍率。 */
 export const STEP_RATE = 2;
 /** 每个敌人每回合最多被推迟的格数。 */
@@ -198,7 +201,7 @@ const gainCharge = (b: Battle, amount: number) => {
   const gained = Math.min(amount, CHARGE_CAP - b.charge);
   if (gained <= 0) return;
   b.charge += gained;
-  emit(b, { kind: 'energy', text: `噬能＋${gained}`, amount: gained });
+  emit(b, { kind: 'energy', text: t(`噬能＋${gained}`, `+${gained} Charge`), amount: gained });
 };
 const alive = (b: Battle) => b.enemies.filter((e) => e.hp > 0);
 /** 进化期间某种被动的数值；路线没有这种被动或未进化时为 0。 */
@@ -280,13 +283,17 @@ function beset(b: Battle) {
 
 function killEnemy(b: Battle, e: Enemy) {
   for (const a of e.actions) if (a.state === 'pending') a.state = 'cancelled';
-  emit(b, { kind: 'kill', text: `击败${e.def.name}`, enemy: b.enemies.indexOf(e) });
+  emit(b, {
+    kind: 'kill',
+    text: t(`击败${e.def.name}`, `${e.def.name} is defeated`),
+    enemy: b.enemies.indexOf(e),
+  });
   const loot = e.broken && lootOf(e.def.id);
   if (loot) {
     b.drops.push(e.def.id);
     emit(b, {
       kind: 'drop',
-      text: `掉落「${cardDef(loot).name}」`,
+      text: t(`掉落「${cardDef(loot).name}」`, `Dropped ${cardDef(loot).name}`),
       enemy: b.enemies.indexOf(e),
     });
   }
@@ -295,7 +302,10 @@ function killEnemy(b: Battle, e: Enemy) {
     if (alive(b).length)
       emit(b, {
         kind: 'rage',
-        text: `${e.def.name}消散，同伴每段伤害＋${e.def.onDeathStrength}`,
+        text: t(
+          `${e.def.name}消散，同伴每段伤害＋${e.def.onDeathStrength}`,
+          `${e.def.name} fades. Its allies deal +${e.def.onDeathStrength} per hit`,
+        ),
         enemy: b.enemies.indexOf(e),
       });
   }
@@ -316,7 +326,8 @@ function suffer(b: Battle, damage: number) {
   return endured;
 }
 
-const endure = (b: Battle) => emit(b, { kind: 'endure', text: '希望徽章留住了 1 点生命' });
+const endure = (b: Battle) =>
+  emit(b, { kind: 'endure', text: t('希望徽章留住了 1 点生命', 'Hope kept 1 HP') });
 
 function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
   if (b.outcome !== 'ongoing' || e.hp <= 0 || a.state !== 'pending') return;
@@ -330,7 +341,7 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
     b.stats.burned += scorched;
     emit(b, {
       kind: 'burn',
-      text: `${e.def.name}受到 ${scorched} 灼烧`,
+      text: t(`${e.def.name}受到 ${scorched} 灼烧`, `${e.def.name} takes ${scorched} Burn damage`),
       enemy: index,
       amount: scorched,
     });
@@ -348,7 +359,7 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
   if (!a.damage) {
     emit(b, {
       kind: 'act',
-      text: `${e.def.name}使用${a.name}`,
+      text: t(`${e.def.name}使用${a.name}`, `${e.def.name} uses ${a.name}`),
       enemy: index,
       action,
     });
@@ -359,7 +370,7 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
     b.dodge--;
     emit(b, {
       kind: 'dodge',
-      text: `躲开了${e.def.name}的${a.name}`,
+      text: t(`躲开了${e.def.name}的${a.name}`, `Dodged ${e.def.name}'s ${a.name}`),
       enemy: index,
       action,
     });
@@ -380,8 +391,11 @@ function resolveEnemyAction(b: Battle, e: Enemy, a: EnemyAction) {
   emit(b, {
     kind: 'attack',
     text: total
-      ? `${e.def.name}的${a.name}造成 ${total} 伤害${blocked ? `（挡下 ${blocked}）` : ''}`
-      : `${e.def.name}的${a.name}被完全挡下`,
+      ? t(
+          `${e.def.name}的${a.name}造成 ${total} 伤害${blocked ? `（挡下 ${blocked}）` : ''}`,
+          `${e.def.name}'s ${a.name} deals ${total} damage${blocked ? ` (${blocked} blocked)` : ''}`,
+        )
+      : t(`${e.def.name}的${a.name}被完全挡下`, `${e.def.name}'s ${a.name} is fully blocked`),
     enemy: index,
     action,
     amount: blocked,
@@ -398,7 +412,7 @@ function mendEnemy(b: Battle, e: Enemy, amount: number) {
   e.hp += gained;
   emit(b, {
     kind: 'heal',
-    text: `${e.def.name}回复 ${gained} 生命`,
+    text: t(`${e.def.name}回复 ${gained} 生命`, `${e.def.name} heals ${gained} HP`),
     enemy: b.enemies.indexOf(e),
     amount: gained,
   });
@@ -423,15 +437,32 @@ export function redirect(b: Battle, index: number, tick: number) {
   return guard >= 0 ? guard : index;
 }
 
+/** 咬住这个行动的符印：已经跟上它的，或者还没跟上谁、正好放在它那一格的。 */
+function huntersOf(b: Battle, e: Enemy, a: EnemyAction, at = a.at) {
+  const enemy = b.enemies.indexOf(e);
+  const action = e.actions.indexOf(a);
+  return b.seals.filter(
+    ({ hunt, prey, round, at: spot }) =>
+      hunt &&
+      round === b.round &&
+      (prey ? prey.enemy === enemy && prey.action === action : spot === at),
+  );
+}
+
 function cancelAction(b: Battle, e: Enemy, a: EnemyAction, verb: string) {
   a.state = 'cancelled';
   b.stats.cancelled++;
   emit(b, {
     kind: 'cancel',
-    text: `${verb}${e.def.name}的${a.name}`,
+    text: t(`${verb}${e.def.name}的${a.name}`, `${verb} ${e.def.name}'s ${a.name}`),
     enemy: b.enemies.indexOf(e),
     action: e.actions.indexOf(a),
   });
+  // 猎物没能出手，跟着它的符印立刻咬上去。
+  const hunters = huntersOf(b, e, a);
+  b.seals = b.seals.filter((seal) => !hunters.includes(seal));
+  for (const seal of hunters)
+    if (b.outcome === 'ongoing') fireSeal(b, seal, e.hp > 0 ? [e] : [], 1);
 }
 
 /** 取消敌人接下来最早的一个行动。 */
@@ -451,7 +482,10 @@ function reflect(b: Battle, e: Enemy, damage: number) {
   const endured = suffer(b, damage);
   emit(b, {
     kind: 'attack',
-    text: `${e.def.name}的护盾弹回 ${damage} 伤害`,
+    text: t(
+      `${e.def.name}的护盾弹回 ${damage} 伤害`,
+      `${e.def.name}'s Shield reflects ${damage} damage`,
+    ),
     enemy: b.enemies.indexOf(e),
     amount: shield - b.block,
     player: before - b.hp,
@@ -477,7 +511,9 @@ function hitEnemy(
   b.stats.damageDealt += dealt;
   emit(b, {
     kind: 'hit',
-    text: dealt ? `${e.def.name}受到 ${dealt} 伤害` : `被${e.def.name}的护盾挡下`,
+    text: dealt
+      ? t(`${e.def.name}受到 ${dealt} 伤害`, `${e.def.name} takes ${dealt} damage`)
+      : t(`被${e.def.name}的护盾挡下`, `Blocked by ${e.def.name}'s Shield`),
     enemy: index,
     amount: dealt,
     ...(source && { source }),
@@ -497,8 +533,12 @@ function hitEnemy(
   e.broken = true;
   b.stats.breaks++;
   gainBond(b, 1);
-  emit(b, { kind: 'break', text: `${e.def.name}露出破绽`, enemy: index });
-  cancelNext(b, e, '打断');
+  emit(b, {
+    kind: 'break',
+    text: t(`${e.def.name}露出破绽`, `${e.def.name} is in Break`),
+    enemy: index,
+  });
+  cancelNext(b, e, t('打断', 'Interrupted'));
   // 从下一回合起重新数。
   if (e.def.rule === 'count') e.skip = e.def.pattern.length - (b.round % e.def.pattern.length);
   if (usesCharge(b.partner)) gainCharge(b, BREAK_CHARGE);
@@ -516,13 +556,18 @@ function shiftActions(b: Battle, e: Enemy, amount: number) {
       : -Math.min(-amount, Math.max(0, Math.min(...pending.map((a) => a.at)) - b.cursor - 1));
   if (!move) return;
   for (const a of pending) {
+    for (const seal of huntersOf(b, e, a)) {
+      seal.prey = { enemy: b.enemies.indexOf(e), action: e.actions.indexOf(a) };
+      seal.at += move;
+      seal.power += seal.hunt! * Math.max(0, move);
+    }
     a.at += move;
     if (a.chargeFrom) a.chargeFrom = Math.max(1, a.chargeFrom + move);
   }
   if (move < 0) {
     emit(b, {
       kind: 'shift',
-      text: `${e.def.name}的行动提前 ${-move} 格`,
+      text: t(`${e.def.name}的行动提前 ${-move} 格`, `${e.def.name} acts ${-move} earlier`),
       enemy: b.enemies.indexOf(e),
       amount: move,
     });
@@ -532,25 +577,23 @@ function shiftActions(b: Battle, e: Enemy, amount: number) {
   b.stats.delayed += move;
   emit(b, {
     kind: 'shift',
-    text: `${e.def.name}推迟 ${move} 格`,
+    text: t(`${e.def.name}推迟 ${move} 格`, `${e.def.name} is delayed by ${move}`),
     enemy: b.enemies.indexOf(e),
     amount: move,
   });
-  for (const a of pending) if (a.at > ROUND_TICKS) cancelAction(b, e, a, '取消');
+  for (const a of pending)
+    if (a.at > ROUND_TICKS && a.state === 'pending') cancelAction(b, e, a, t('取消', 'Canceled'));
   const sting = passive(b, 'sting');
   if (sting) hitEnemy(b, e, sting * move, 0, 'passive');
   gainCharge(b, passive(b, 'harvest') * move);
 }
 
-/** 触发一枚符印。踩中的敌人受到双倍伤害；没有敌人在该时刻行动时，打最前面的敌人。 */
-function fireSeal(b: Battle, seal: Seal, stepped: boolean, rate = 1, focus?: Enemy) {
+/** 触发一枚符印。踩中的敌人受到双倍伤害；没有踩中谁时，打最前面的敌人。 */
+function fireSeal(b: Battle, seal: Seal, acting: Enemy[], rate = 1, focus?: Enemy) {
   const power = Math.round((seal.power + b.fired * passive(b, 'chain')) * rate);
-  const acting = stepped
-    ? alive(b).filter((e) => e.actions.some((a) => a.at === seal.at && a.state === 'pending'))
-    : [];
   b.fired++;
   b.stats.seals++;
-  emit(b, { kind: 'seal', text: '符印触发', amount: power });
+  emit(b, { kind: 'seal', text: t('符印触发', 'A Seal triggers'), amount: power });
   if (acting.length) {
     for (const e of acting) {
       hitEnemy(b, e, power * STEP_RATE, 1, 'seal');
@@ -564,10 +607,15 @@ function fireSeal(b: Battle, seal: Seal, stepped: boolean, rate = 1, focus?: Ene
 
 /** 指针走到某一时刻：先触发放在这里的符印。 */
 function fireSealsAt(b: Battle, tick: number) {
-  const due = b.seals.filter((seal) => seal.round === b.round && seal.at === tick);
-  if (!due.length) return;
-  b.seals = b.seals.filter((seal) => !due.includes(seal));
-  for (const seal of due) if (b.outcome === 'ongoing') fireSeal(b, seal, true);
+  const due = () => b.seals.find((seal) => seal.round === b.round && seal.at === tick);
+  // 一枚一枚来：前一枚把敌人推迟了，跟着它的那枚也就走了。
+  for (let seal = due(); seal && b.outcome === 'ongoing'; seal = due()) {
+    b.seals = b.seals.filter((other) => other !== seal);
+    const acting = alive(b).filter((e) =>
+      e.actions.some((a) => a.at === tick && a.state === 'pending'),
+    );
+    fireSeal(b, seal, acting);
+  }
 }
 
 /** 卡牌当前生效的一面与耗时；进化的回合用进化面。 */
@@ -629,13 +677,13 @@ export const isBlood = (effect: Effect) =>
 
 /** 敌人牌直接进手里，这一场里和自己的牌一样用；没有牌的敌人只被取消行动。 */
 function stealFrom(b: Battle, e: Enemy) {
-  cancelNext(b, e, '偷走');
+  cancelNext(b, e, t('偷走', 'Stole'));
   const loot = lootOf(e.def.id);
   if (!loot) return;
   b.hand.push({ uid: ++b.seq, id: loot });
   emit(b, {
     kind: 'drop',
-    text: `偷到「${cardDef(loot).name}」`,
+    text: t(`偷到「${cardDef(loot).name}」`, `Stole ${cardDef(loot).name}`),
     enemy: b.enemies.indexOf(e),
     source: 'steal',
   });
@@ -647,7 +695,11 @@ function suck(b: Battle, amount: number) {
   const gained = Math.min(amount, b.maxHp - b.hp);
   if (!gained) return;
   b.hp += gained;
-  emit(b, { kind: 'heal', text: `咬中，回复 ${gained} 生命`, amount: gained });
+  emit(b, {
+    kind: 'heal',
+    text: t(`咬中，回复 ${gained} 生命`, `The bite heals ${gained} HP`),
+    amount: gained,
+  });
 }
 
 function applyEffect(
@@ -663,13 +715,13 @@ function applyEffect(
     const paid = Math.min(effect.cost, b.hp - 1);
     b.hp -= paid;
     b.paid += paid;
-    emit(b, { kind: 'cost', text: `失去 ${paid} 生命`, amount: paid });
+    emit(b, { kind: 'cost', text: t(`失去 ${paid} 生命`, `Lost ${paid} HP`), amount: paid });
   }
   const spent = spendCharge(b, effect.spend ?? 0);
   const heal = (effect.heal ?? 0) + (effect.spendHeal ?? 0) * spent;
   if (heal) {
     b.hp = Math.min(b.maxHp, b.hp + heal);
-    emit(b, { kind: 'heal', text: `回复 ${heal} 生命`, amount: heal });
+    emit(b, { kind: 'heal', text: t(`回复 ${heal} 生命`, `Healed ${heal} HP`), amount: heal });
   }
   if (effect.bond) gainBond(b, effect.bond);
   const targets = effect.all
@@ -693,20 +745,23 @@ function applyEffect(
       gainBond(b, 1);
       emit(b, {
         kind: 'precise',
-        text: `精准防御，护盾 ${shield}`,
+        text: t(`精准防御，护盾 ${shield}`, `Perfect guard: ${shield} Shield`),
         amount: shield,
       });
       b.locked = null;
       countered = !!effect.counter;
       const riposte = (effect.riposte ?? 0) + passive(b, 'riposte');
       if (riposte) for (const e of preciseFoes(b, tick)) hitEnemy(b, e, riposte, 1, 'passive');
-    } else emit(b, { kind: 'shield', text: `护盾 ${shield}`, amount: shield });
+    } else
+      emit(b, { kind: 'shield', text: t(`护盾 ${shield}`, `${shield} Shield`), amount: shield });
   }
   if (effect.holdBlock) b.holdBlock = true;
 
   if (effect.damage && b.outcome === 'ongoing') {
-    const rate = b.counter ? COUNTER_RATE : 1;
-    if (b.counter) emit(b, { kind: 'counter', text: '反击，伤害翻倍' });
+    const clash = !!effect.clash && precise;
+    const rate = (b.counter ? COUNTER_RATE : 1) * (clash ? CLASH_RATE : 1);
+    if (b.counter || clash)
+      emit(b, { kind: 'counter', text: t('反击，伤害翻倍', 'Counter: double damage') });
     b.counter = false;
     const brave = braveBonus(b);
     b.struck = true;
@@ -751,9 +806,10 @@ function applyEffect(
     const seals = [...b.seals].sort((x, y) => x.round - y.round || x.at - y.at);
     b.seals = [];
     for (const seal of seals)
-      if (b.outcome === 'ongoing') fireSeal(b, seal, false, effect.release, targets[0]);
+      if (b.outcome === 'ongoing') fireSeal(b, seal, [], effect.release, targets[0]);
   }
-  if (effect.seal && at !== undefined) b.seals.push(...sealsFrom(b, effect, at));
+  if (effect.seal && at !== undefined)
+    for (const seal of sealsFrom(b, effect, at)) b.seals.push({ ...seal, uid: ++b.seq });
   // 咆哮与提速只影响之后的牌，放在最后。
   if (effect.rally) b.rally += effect.rally;
   if (effect.haste) b.haste += effect.haste;
@@ -768,6 +824,7 @@ export function sealsFrom(b: Battle, effect: Effect, at: number, landing = b.cur
     at: ((at + i - 1) % ROUND_TICKS) + 1,
     power: effect.seal ?? 0,
     delay: effect.sealDelay ?? 0,
+    ...(effect.sealHunt && { hunt: effect.sealHunt }),
   }));
 }
 
@@ -919,7 +976,10 @@ function perform(b: Battle, action: Action): boolean {
     b.bond -= evolveCost(b);
     b.evolved = true;
     b.stats.evolutions++;
-    emit(b, { kind: 'evolve', text: `进化为${FORM_NAMES[currentForm(b)]}` });
+    emit(b, {
+      kind: 'evolve',
+      text: t(`进化为${FORM_NAMES[currentForm(b)]}`, `Evolved to ${FORM_NAMES[currentForm(b)]}`),
+    });
     if (wears(b, 'light')) b.haste += BADGE.light;
     gainCharge(b, passive(b, 'load') + passive(b, 'endless'));
     return true;

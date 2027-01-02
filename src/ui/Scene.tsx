@@ -13,6 +13,7 @@ import type { IconName } from './icons';
 import { calm } from './replay';
 import type { Frame } from './replay';
 import { Figure, spriteSize, useScale } from './Sprite';
+import { COMMA, t } from '../lang';
 
 /** 每一章的背景：街道、荒野、裂谷；最后的首领在被侵蚀的数码世界。 */
 const PLACES = [
@@ -80,13 +81,22 @@ function Poise({ enemy, after }: { enemy: Enemy; after?: Enemy }) {
   if (enemy.broken)
     return (
       <b className="tl-broken">
-        破绽 ×1.5
-        {lootOf(enemy.def.id) && <Icon name="deck" label="现在击败会掉牌" />}
+        {t('破绽', 'Break')} ×1.5
+        {lootOf(enemy.def.id) && (
+          <Icon name="deck" label={t('现在击败会掉牌', 'Beat it now to get its card')} />
+        )}
       </b>
     );
   const left = after?.broken ? 0 : (after?.poise ?? enemy.poise);
   return (
-    <span className="tl-poise" role="img" aria-label={`韧性 ${enemy.poise}/${enemy.poiseMax}`}>
+    <span
+      className="tl-poise"
+      role="img"
+      aria-label={t(
+        `韧性 ${enemy.poise}/${enemy.poiseMax}`,
+        `Toughness ${enemy.poise}/${enemy.poiseMax}`,
+      )}
+    >
       {Array.from({ length: enemy.poiseMax }, (_, i) => (
         <i key={i} className={i < left ? 'is-on' : i < enemy.poise ? 'is-losing' : ''} />
       ))}
@@ -97,7 +107,11 @@ function Poise({ enemy, after }: { enemy: Enemy; after?: Enemy }) {
 /** 噬能：满格六点。选中的牌会用掉的先闪，会得到的亮起来。 */
 function Charge({ now, after = now }: { now: number; after?: number }) {
   return (
-    <span className="tl-charge" role="img" aria-label={`噬能 ${now}/${CHARGE_CAP}`}>
+    <span
+      className="tl-charge"
+      role="img"
+      aria-label={t(`噬能 ${now}/${CHARGE_CAP}`, `Charge ${now}/${CHARGE_CAP}`)}
+    >
       <Icon name="charge" />
       {Array.from({ length: CHARGE_CAP }, (_, i) => (
         <i
@@ -114,41 +128,49 @@ function popOf(e: BattleEvent): { who: 'ally' | number; text: string; tone: stri
   const foe = e.enemy ?? 0;
   switch (e.kind) {
     case 'hit':
-      return { who: foe, text: e.amount ? `${e.amount}` : '挡', tone: e.amount ? 'hit' : 'shield' };
+      return {
+        who: foe,
+        text: e.amount ? `${e.amount}` : t('挡', 'Block'),
+        tone: e.amount ? 'hit' : 'shield',
+      };
     case 'burn':
       return { who: foe, text: `${e.amount}`, tone: 'burn' };
     case 'break':
-      return { who: foe, text: '破绽！', tone: 'big' };
+      return { who: foe, text: t('破绽！', 'Break!'), tone: 'big' };
     case 'cancel':
-      return { who: foe, text: '打断', tone: 'good' };
+      return { who: foe, text: t('打断', 'Stopped'), tone: 'good' };
     case 'shift':
       return {
         who: foe,
-        text: `${e.amount! > 0 ? '推迟' : '提前'} ${Math.abs(e.amount!)}`,
+        text: `${e.amount! > 0 ? t('推迟', 'Delay') : t('提前', 'Early')} ${Math.abs(e.amount!)}`,
         tone: 'delay',
       };
     case 'drop':
-      return { who: foe, text: e.source === 'steal' ? '偷到！' : '掉落！', tone: 'big' };
+      return {
+        who: foe,
+        text: e.source === 'steal' ? t('偷到！', 'Stolen!') : t('掉落！', 'Dropped!'),
+        tone: 'big',
+      };
     case 'attack':
       return {
         who: 'ally',
-        text: e.player ? `－${e.player}` : '挡住',
+        text: e.player ? `－${e.player}` : t('挡住', 'Blocked'),
         tone: e.player ? 'hurt' : 'shield',
       };
     case 'dodge':
-      return { who: 'ally', text: '躲开', tone: 'shield' };
+      return { who: 'ally', text: t('躲开', 'Dodged'), tone: 'shield' };
     case 'cost':
       return { who: 'ally', text: `－${e.amount}`, tone: 'hurt' };
     case 'shield':
       return { who: 'ally', text: `＋${e.amount}`, tone: 'shield' };
     case 'precise':
-      return { who: 'ally', text: '精准！', tone: 'big' };
+      return { who: 'ally', text: t('精准！', 'Perfect!'), tone: 'big' };
     case 'counter':
-      return { who: 'ally', text: '反击 ×2', tone: 'big' };
+      return { who: 'ally', text: t('反击 ×2', 'Counter ×2'), tone: 'big' };
     case 'heal':
       return { who: e.enemy ?? 'ally', text: `＋${e.amount}`, tone: 'good' };
     case 'endure':
-      return { who: 'ally', text: '挺住！', tone: 'big' };
+      return { who: 'ally', text: t('挺住！', 'Hang on!'), tone: 'big' };
     case 'energy':
       return { who: 'ally', text: `＋${e.amount}`, tone: 'charge' };
     default:
@@ -322,28 +344,30 @@ function Foe({
   const statuses = (
     <span className="tl-statuses">
       {enemy.block > 0 && (
-        <Status icon="shield" label="护盾">
+        <Status icon="shield" label={t('护盾', 'Shield')}>
           {enemy.block}
         </Status>
       )}
       {enemy.burn > 0 && (
-        <Status icon="flame" label="灼烧">
+        <Status icon="flame" label={t('灼烧', 'Burn')}>
           {enemy.burn}
         </Status>
       )}
       {enemy.strength > 0 && (
-        <Status icon="up" label="每段伤害加值">
+        <Status icon="up" label={t('每段伤害加值', 'Bonus damage per hit')}>
           {enemy.strength}
         </Status>
       )}
       {enemy.delayed > 0 && (
-        <Status icon="delay" label="已推迟">
+        <Status icon="delay" label={t('已推迟', 'Delayed')}>
           {enemy.delayed}/{DELAY_LIMIT}
         </Status>
       )}
-      {enemy.def.rule === 'armor' && !enemy.broken && <Status>伤害减半</Status>}
-      {enemy.guarding && !enemy.broken && <Status>举盾</Status>}
-      {hidden && <Status>隐身</Status>}
+      {enemy.def.rule === 'armor' && !enemy.broken && (
+        <Status>{t('伤害减半', 'Half damage')}</Status>
+      )}
+      {enemy.guarding && !enemy.broken && <Status>{t('举盾', 'Shield up')}</Status>}
+      {hidden && <Status>{t('隐身', 'Hidden')}</Status>}
     </span>
   );
   const loss = after ? enemy.hp - Math.max(0, after.hp) : 0;
@@ -356,18 +380,21 @@ function Foe({
       className={`tl-foe is-${state}${dead ? ' is-dead' : ''}${hidden ? ' is-hidden' : ''}${enemy.broken ? ' is-broken' : ''}`}
       onClick={onTap}
       disabled={dead}
-      aria-label={`${enemy.def.name}，生命 ${Math.max(0, enemy.hp)}/${enemy.def.hp}`}
+      aria-label={`${enemy.def.name}${COMMA}${t('生命', 'HP')} ${Math.max(0, enemy.hp)}/${enemy.def.hp}`}
     >
       <span className="tl-plate">
         {!boss && !alone && aim}
         {count !== null && (
-          <b className={`tl-count${count ? '' : ' is-now'}`} aria-label={`还有 ${count} 回合开炮`}>
+          <b
+            className={`tl-count${count ? '' : ' is-now'}`}
+            aria-label={t(`还有 ${count} 回合开炮`, `Fires in ${count} turns`)}
+          >
             {count}
           </b>
         )}
         <span className={`tl-plate-name${enemy.def.rule ? ' is-elite' : ''}`}>
           <strong>
-            {enemy.def.rule && <Icon name="horns" label="精英" />}
+            {enemy.def.rule && <Icon name="horns" label={t('精英', 'Elite')} />}
             {enemy.def.name}
           </strong>
           <span>
@@ -472,7 +499,7 @@ export function Ally({
   children?: ReactNode;
 }) {
   return (
-    <div className={`tl-ally${down ? ' is-down' : ''}`} aria-label="搭档">
+    <div className={`tl-ally${down ? ' is-down' : ''}`} aria-label={t('搭档', 'Partner')}>
       <Figure id={form} body={body} flip>
         {figure}
       </Figure>
@@ -526,7 +553,7 @@ export function Scene({
     <section
       className="tl-scene"
       style={backdrop(stage)}
-      aria-label="战场"
+      aria-label={t('战场', 'Battlefield')}
       onClick={(event) => event.target === event.currentTarget && onEmpty()}
     >
       <Foes ids={b.enemies.map((enemy) => enemy.def.id)}>
@@ -567,22 +594,22 @@ export function Scene({
         }
       >
         {b.dodge > 0 && (
-          <Status icon="ghost" label="躲开接下来的攻击">
+          <Status icon="ghost" label={t('躲开接下来的攻击', 'Dodges the next attacks')}>
             ×{b.dodge}
           </Status>
         )}
         {b.counter && (
-          <Status icon="counter" label="下次攻击">
+          <Status icon="counter" label={t('下次攻击', 'Next attack')}>
             ×2
           </Status>
         )}
         {b.rally > 0 && (
-          <Status icon="up" label="每段伤害加值">
+          <Status icon="up" label={t('每段伤害加值', 'Bonus damage per hit')}>
             {b.rally}
           </Status>
         )}
         {b.haste > 0 && (
-          <Status icon="time" label="下一张牌耗时">
+          <Status icon="time" label={t('下一张牌耗时', "Next card's time")}>
             －{b.haste}
           </Status>
         )}
@@ -591,7 +618,7 @@ export function Scene({
             key={b.block}
             className={`tl-block${after && after.block !== b.block ? ' is-next' : ''}`}
           >
-            <Icon name="shield" size={14} label="护盾" />
+            <Icon name="shield" size={14} label={t('护盾', 'Shield')} />
             {block}
           </span>
         )}

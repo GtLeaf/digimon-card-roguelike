@@ -1,5 +1,6 @@
 // 途中的事件：一句话、两个选择。代价写在按钮上，选了会怎样要试过才知道。
 // says 是选完以后的一句话；没有写的，选了就继续上路。
+import { t } from '../lang';
 export interface EventOption {
   label: string;
   /** 生命的增减。 */
@@ -34,36 +35,50 @@ export interface EventDef {
   options: [EventOption, EventOption];
 }
 
-const LEAVE: EventOption = { label: '走开' };
+const LEAVE: EventOption = { label: t('走开', 'Leave') };
 
 /** 每章都帮了它，它就一路跟着长大。没帮过，之后就不会再遇到。 */
 export const NEST: EventDef[] = [
   {
     id: 'kuramon',
     figure: 'kuramon',
-    text: '一只库拉蒙倒在路边，还在动。',
-    options: [{ label: '帮它', hp: -8, help: true, says: '它看了你很久，钻进了墙缝。' }, LEAVE],
+    text: t('一只库拉蒙倒在路边，还在动。', 'A Kuramon lies by the road, still moving.'),
+    options: [
+      {
+        label: t('帮它', 'Help it'),
+        hp: -8,
+        help: true,
+        says: t(
+          '它看了你很久，钻进了墙缝。',
+          'It looks at you for a long time, then slips into a crack.',
+        ),
+      },
+      LEAVE,
+    ],
   },
   {
     id: 'keramon',
     figure: 'keramon',
-    text: '它长大了，盯着你手里的牌。',
+    text: t('它长大了，盯着你手里的牌。', 'It has grown. It is staring at your cards.'),
     options: [
       {
-        label: '喂一张',
+        label: t('喂一张', 'Feed a card'),
         pick: 'feed',
         maxHp: 8,
         help: true,
-        says: '它笑了。你觉得身体结实了一些。',
+        says: t('它笑了。你觉得身体结实了一些。', 'It smiles. You feel a little tougher.'),
       },
-      { label: '赶走它' },
+      { label: t('赶走它', 'Chase it off') },
     ],
   },
   {
     id: 'chrysalimon',
     figure: 'chrysalimon',
-    text: '它结成了蛹。有东西朝这边来了。',
-    options: [{ label: '守着它', fight: true, help: true, later: { id: 'hatch', wins: 1 } }, LEAVE],
+    text: t('它结成了蛹。有东西朝这边来了。', 'It is now a cocoon. Something is coming this way.'),
+    options: [
+      { label: t('守着它', 'Guard it'), fight: true, help: true, later: { id: 'hatch', wins: 1 } },
+      LEAVE,
+    ],
   },
 ];
 
@@ -71,59 +86,59 @@ export const EVENTS: EventDef[] = [
   {
     id: 'terminal',
     figure: 'computer',
-    text: '一台旧电脑，屏幕还亮着。',
-    options: [{ label: '接上去', hp: -6, pick: 'train' }, LEAVE],
+    text: t('一台旧电脑，屏幕还亮着。', 'An old computer. Its screen is still on.'),
+    options: [{ label: t('接上去', 'Plug in'), hp: -6, pick: 'train' }, LEAVE],
   },
   {
     id: 'bin',
     figure: 'bin',
-    text: '一个回收站，里面嗡嗡作响。',
-    options: [{ label: '丢一张', hp: -6, pick: 'remove' }, LEAVE],
+    text: t('一个回收站，里面嗡嗡作响。', 'A recycle bin. Something hums inside.'),
+    options: [{ label: t('丢一张', 'Toss a card'), hp: -6, pick: 'remove' }, LEAVE],
   },
   {
     id: 'spring',
     figure: 'spring',
-    text: '草丛里有一眼泉水，微微发光。',
+    text: t('草丛里有一眼泉水，微微发光。', 'A spring in the grass, glowing softly.'),
     options: [
-      { label: '喝一口', hp: 20 },
-      { label: '泡一张牌', pick: 'train' },
+      { label: t('喝一口', 'Drink'), hp: 20 },
+      { label: t('泡一张牌', 'Dip a card'), pick: 'train' },
     ],
   },
   {
     id: 'trader',
     figure: 'picodevimon',
-    text: '「换一张？不骗你。」',
-    options: [{ label: '交换', pick: 'trade' }, LEAVE],
+    text: t('「换一张？不骗你。」', '"Want to trade? No tricks."'),
+    options: [{ label: t('交换', 'Trade'), pick: 'trade' }, LEAVE],
   },
   {
     id: 'nap',
     figure: '',
-    text: '前面有家伙抱着一堆牌，睡得正香。',
-    options: [{ label: '叫醒', fight: true }, { label: '绕过去' }],
+    text: t('前面有家伙抱着一堆牌，睡得正香。', 'Someone is fast asleep, hugging a pile of cards.'),
+    options: [{ label: t('叫醒', 'Wake it'), fight: true }, { label: t('绕过去', 'Go around') }],
   },
   {
     id: 'gears',
     figure: 'hagurumon',
     chased: true,
-    text: '有家伙追着齿轮兽不放。',
+    text: t('有家伙追着齿轮兽不放。', 'Someone is chasing a Hagurumon.'),
     options: [
-      { label: '拦住它', fight: true, rush: true, later: { id: 'saved', wins: 1 } },
-      { label: '绕过去' },
+      { label: t('拦住它', 'Step in'), fight: true, rush: true, later: { id: 'saved', wins: 1 } },
+      { label: t('绕过去', 'Go around') },
     ],
   },
   {
     id: 'lost',
     figure: 'terriermon',
     until: 1,
-    text: '大耳兽迷路了，快哭出来了。',
+    text: t('大耳兽迷路了，快哭出来了。', 'A Terriermon is lost and close to tears.'),
     options: [
       {
-        label: '带上它',
+        label: t('带上它', 'Take it along'),
         join: true,
         later: { id: 'home', wins: 2 },
-        says: '「好耶！」它蹦蹦跳跳地跟了上来。',
+        says: t('「好耶！」它蹦蹦跳跳地跟了上来。', '"Yay!" It hops along behind you.'),
       },
-      { label: '指个方向' },
+      { label: t('指个方向', 'Point the way') },
     ],
   },
 ];
@@ -133,28 +148,28 @@ export const THANKS: EventDef[] = [
   {
     id: 'home',
     figure: 'terriermon',
-    text: '大耳兽到家了，非要谢谢你。',
+    text: t('大耳兽到家了，非要谢谢你。', 'Terriermon is home and wants to thank you.'),
     options: [
-      { label: '收下', join: true },
-      { label: '吃顿饭', hp: 20 },
+      { label: t('收下', 'Accept'), join: true },
+      { label: t('吃顿饭', 'Have a meal'), hp: 20 },
     ],
   },
   {
     id: 'saved',
     figure: 'hagurumon',
-    text: '齿轮兽追上来，高兴得直转。',
+    text: t('齿轮兽追上来，高兴得直转。', 'Hagurumon catches up, spinning with joy.'),
     options: [
-      { label: '收下', join: true },
-      { label: '打磨一张', pick: 'train' },
+      { label: t('收下', 'Accept'), join: true },
+      { label: t('打磨一张', 'Polish a card'), pick: 'train' },
     ],
   },
   {
     id: 'hatch',
     figure: 'chrysalimon',
-    text: '蛹裂开一条缝，吐出一张牌。',
+    text: t('蛹裂开一条缝，吐出一张牌。', 'The cocoon cracks and a card drops out.'),
     options: [
-      { label: '拿回来', join: true },
-      { label: '再翻翻', picks: 1 },
+      { label: t('拿回来', 'Take it'), join: true },
+      { label: t('再翻翻', 'Keep looking'), picks: 1 },
     ],
   },
 ];

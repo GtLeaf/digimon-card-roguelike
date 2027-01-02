@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { useSyncExternalStore } from 'react';
+import { t } from '../lang';
 
 interface InstallPrompt extends Event {
   prompt(): Promise<void>;
@@ -45,7 +46,10 @@ function retryPreparation() {
   automaticRetries += 1;
   change({
     status: 'preparing',
-    message: `资源下载中断，正在自动重试（${automaticRetries}/2）。`,
+    message: t(
+      `资源下载中断，正在自动重试（${automaticRetries}/2）。`,
+      `Download stopped. Trying again (${automaticRetries}/2).`,
+    ),
   });
   retryTimer = window.setTimeout(() => {
     retryTimer = undefined;
@@ -98,12 +102,21 @@ async function verifyOffline() {
       const missing = files.filter((_, index) => !cached[index]);
       change({
         status: 'error',
-        message: `还有 ${missing.length} 个资源未缓存（${missing[0]}），请在设置中重试离线准备。`,
+        message: t(
+          `还有 ${missing.length} 个资源未缓存（${missing[0]}），请在设置中重试离线准备。`,
+          `${missing.length} files are not saved yet (${missing[0]}). Try again in Settings.`,
+        ),
       });
     }
     return ready;
   } catch {
-    change({ status: 'error', message: '离线资源检查失败，请联网后重试。' });
+    change({
+      status: 'error',
+      message: t(
+        '离线资源检查失败，请联网后重试。',
+        "Couldn't check the offline files. Go online and try again.",
+      ),
+    });
     return false;
   }
 }
@@ -130,8 +143,14 @@ function register() {
             change({
               message:
                 snapshot.status === 'ready'
-                  ? '离线资源下载未完成，请联网后重试。'
-                  : '离线资源下载未完成，请在设置中重试离线准备。',
+                  ? t(
+                      '离线资源下载未完成，请联网后重试。',
+                      "The offline download didn't finish. Go online and try again.",
+                    )
+                  : t(
+                      '离线资源下载未完成，请在设置中重试离线准备。',
+                      "The offline download didn't finish. Try again in Settings.",
+                    ),
               ...(snapshot.status === 'ready' ? {} : { status: 'error' }),
             });
             if (snapshot.status !== 'ready') retryPreparation();
@@ -146,7 +165,10 @@ function register() {
     onRegisterError: () => {
       change({
         status: snapshot.status === 'ready' ? 'ready' : 'error',
-        message: '离线资源尚未准备完成，请联网后重试。',
+        message: t(
+          '离线资源尚未准备完成，请联网后重试。',
+          "The offline files aren't ready. Go online and try again.",
+        ),
       });
       if (snapshot.status !== 'ready') retryPreparation();
     },
@@ -209,8 +231,14 @@ export async function checkOffline(resetRetries = true) {
     change({
       message:
         snapshot.status === 'ready'
-          ? '暂时无法检查更新，当前离线版本仍可使用。'
-          : '离线资源尚未准备完成，请联网后重试。',
+          ? t(
+              '暂时无法检查更新，当前离线版本仍可使用。',
+              "Couldn't check for updates. You can still play offline.",
+            )
+          : t(
+              '离线资源尚未准备完成，请联网后重试。',
+              "The offline files aren't ready. Go online and try again.",
+            ),
     });
   } finally {
     change({ checking: false });
@@ -225,7 +253,14 @@ async function workerMessage(
     const channel = new MessageChannel();
     const timer = window.setTimeout(() => {
       channel.port1.close();
-      reject(new Error('暂时无法确认其他窗口状态，请稍后重试。'));
+      reject(
+        new Error(
+          t(
+            '暂时无法确认其他窗口状态，请稍后重试。',
+            "Couldn't check your other windows. Try again later.",
+          ),
+        ),
+      );
     }, 3000);
     channel.port1.onmessage = (event: MessageEvent<unknown>) => {
       clearTimeout(timer);
@@ -240,7 +275,12 @@ async function workerMessage(
         typeof value.count === 'number'
       )
         resolve({ ok: value.ok, count: value.count });
-      else reject(new Error('窗口状态无法确认，请稍后重试。'));
+      else
+        reject(
+          new Error(
+            t('窗口状态无法确认，请稍后重试。', "Couldn't check this window. Try again later."),
+          ),
+        );
     };
     worker.postMessage({ type }, [channel.port2]);
   });
@@ -249,14 +289,26 @@ async function workerMessage(
 export async function ensureSingleWindow() {
   if (!registration?.active) return;
   const { count } = await workerMessage(registration.active, 'DIGIMON_CLIENTS');
-  if (count > 1) throw new Error('请先关闭其他数码旅途窗口，再执行此操作。');
+  if (count > 1)
+    throw new Error(
+      t('请先关闭其他数码旅途窗口，再执行此操作。', "Close the game's other windows first."),
+    );
 }
 
 export async function activateUpdate() {
   const waiting = registration?.waiting;
-  if (!waiting) throw new Error('新版本尚未准备好，请重新检查更新。');
+  if (!waiting)
+    throw new Error(
+      t(
+        '新版本尚未准备好，请重新检查更新。',
+        "The new version isn't ready. Check for updates again.",
+      ),
+    );
   const result = await workerMessage(waiting, 'DIGIMON_ACTIVATE');
-  if (!result.ok) throw new Error('请先关闭其他数码旅途窗口，再更新。');
+  if (!result.ok)
+    throw new Error(
+      t('请先关闭其他数码旅途窗口，再更新。', "Close the game's other windows, then update."),
+    );
   // registerSW 的控制权切换监听负责重载，避免重复重载。
 }
 
@@ -274,18 +326,26 @@ export async function installOffline() {
     installPrompt = undefined;
     change({ canInstall: false });
   } catch {
-    change({ message: '未能打开安装窗口，请使用浏览器菜单添加到主屏幕。' });
+    change({
+      message: t(
+        '未能打开安装窗口，请使用浏览器菜单添加到主屏幕。',
+        "Couldn't open the install window. Use your browser's menu to add the game to your home screen.",
+      ),
+    });
   } finally {
     change({ installing: false });
   }
 }
 
 export async function protectStorage(): Promise<string> {
-  if (!navigator.storage?.persist) return '此浏览器不支持存储保护';
+  if (!navigator.storage?.persist)
+    return t('此浏览器不支持存储保护', "This browser can't protect saved progress");
   try {
     const granted = await navigator.storage.persist();
-    return granted ? '已开启存储保护' : '浏览器暂未授予存储保护';
+    return granted
+      ? t('已开启存储保护', 'Your progress is protected')
+      : t('浏览器暂未授予存储保护', "The browser didn't allow it this time");
   } catch {
-    return '暂时无法申请存储保护';
+    return t('暂时无法申请存储保护', "Couldn't ask for protection right now");
   }
 }

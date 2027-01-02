@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 import { BadgeRow } from './Badges';
 import { Icon } from './icons';
+import { t } from '../lang';
 
 /** 牌组现在有几张，写在牌组按钮的角上。 */
 export const DeckSize = createContext(0);
@@ -18,11 +19,11 @@ export function TopBar({
   return (
     <div className="tl-top">
       <button type="button" className="tl-tool" onClick={() => onOpen('menu')}>
-        <Icon name="menu" size={18} label="菜单" />
+        <Icon name="menu" size={18} label={t('菜单', 'Menu')} />
       </button>
       {children}
       <button type="button" className="tl-tool" onClick={() => onOpen('deck')}>
-        <Icon name="deck" size={18} label="牌组" />
+        <Icon name="deck" size={18} label={t('牌组', 'Deck')} />
         <small>{size}</small>
       </button>
       <BadgeRow />

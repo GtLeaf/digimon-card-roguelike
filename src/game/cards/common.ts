@@ -1,10 +1,11 @@
 // 通用牌：谁都抽得到。
 import type { CardDef } from '../types';
+import { t } from '../../lang';
 
 export const common: CardDef[] = [
   {
     id: 'step',
-    name: '疾步',
+    name: t('疾步', 'Dash'),
     pool: 'common',
     time: 0,
     kind: 'guard',
@@ -13,7 +14,7 @@ export const common: CardDef[] = [
   },
   {
     id: 'roar',
-    name: '咆哮',
+    name: t('咆哮', 'Roar'),
     pool: 'common',
     time: 0,
     kind: 'skill',
@@ -23,7 +24,7 @@ export const common: CardDef[] = [
   },
   {
     id: 'cannon',
-    name: '全力一击',
+    name: t('全力一击', 'All Out'),
     pool: 'common',
     time: 3,
     kind: 'attack',
@@ -33,7 +34,7 @@ export const common: CardDef[] = [
   },
   {
     id: 'flurry',
-    name: '连击',
+    name: t('连击', 'Combo'),
     pool: 'common',
     time: 2,
     kind: 'attack',
@@ -43,7 +44,7 @@ export const common: CardDef[] = [
   },
   {
     id: 'sweep',
-    name: '横扫',
+    name: t('横扫', 'Sweep'),
     pool: 'common',
     time: 1,
     kind: 'attack',
@@ -53,7 +54,7 @@ export const common: CardDef[] = [
   },
   {
     id: 'wall',
-    name: '铁壁',
+    name: t('铁壁', 'Wall'),
     pool: 'common',
     time: 3,
     kind: 'guard',
@@ -62,7 +63,7 @@ export const common: CardDef[] = [
   },
   {
     id: 'rush',
-    name: '提速',
+    name: t('提速', 'Speed Up'),
     pool: 'common',
     time: 0,
     kind: 'skill',
@@ -72,7 +73,7 @@ export const common: CardDef[] = [
   },
   {
     id: 'ram',
-    name: '破势',
+    name: t('破势', 'Shatter'),
     pool: 'common',
     time: 1,
     kind: 'attack',
@@ -82,7 +83,7 @@ export const common: CardDef[] = [
   },
   {
     id: 'mend',
-    name: '修复',
+    name: t('修复', 'Repair'),
     pool: 'common',
     time: 2,
     kind: 'skill',
@@ -92,7 +93,7 @@ export const common: CardDef[] = [
   },
   {
     id: 'brace',
-    name: '攻守一体',
+    name: t('攻守一体', 'Balance'),
     pool: 'common',
     time: 1,
     kind: 'guard',

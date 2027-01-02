@@ -102,6 +102,15 @@
     font-size: 60px;
   }
 }
+/* 英文的标题分两行，每行自己从黄到橙。 */
+.tl-logo:lang(en) {
+  font-size: 60px;
+  text-align: center;
+  white-space: pre;
+}
+.tl-logo:lang(en)::after {
+  background-size: 100% 50%;
+}
 /* 两只数码兽并排站着，一样大，选中的亮着。 */
 .tl-trio {
   display: flex;
@@ -1380,6 +1389,23 @@ span.tl-lair {
   --zoom: 1;
   --name: 14px;
 }
+/* 语言：名字在左，两种写法在右，正在用的是行动的黄色。 */
+.tl-langs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+  color: #fff;
+}
+.tl-langs > span {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.tl-langs .tl-button {
+  min-width: 76px;
+  padding-inline: 10px;
+}
 /* 开关：图标与名字在左，滑块在右；开着时是行动的黄色。 */
 .tl-switch {
   justify-content: flex-start;
@@ -1664,4 +1690,74 @@ span.tl-lair {
 }
 .tl-medals .is-dim {
   opacity: 0.55;
+}
+
+/* ---------- 英文 ---------- */
+/* 英文一句长得多：字小一号，折成两行，让出来的高度和中文差不多。 */
+.tl-note:lang(en) {
+  font-size: 12px;
+  line-height: 15px;
+}
+.tl-note.is-title:lang(en) {
+  font-size: 16px;
+  line-height: 20px;
+  text-wrap: balance;
+}
+.tl-page .tl-note:lang(en),
+.tl-sheet .tl-note:lang(en) {
+  min-height: 45px;
+}
+.tl-page .tl-note:lang(en) > span,
+.tl-sheet .tl-note:lang(en) > span {
+  display: block;
+  text-wrap: balance;
+  white-space: normal;
+}
+.tl-note:lang(en) .tl-icon {
+  display: inline;
+  vertical-align: -1px;
+}
+.tl-battle .tl-note:lang(en) {
+  height: 35px;
+  padding-top: 7px;
+  line-height: 14px;
+  white-space: normal;
+  text-wrap: balance;
+}
+.tl-perks:lang(en),
+.tl-perks:lang(en) > span {
+  font-size: 12px;
+}
+/* 隐藏形态站在角上，名字折成两行。 */
+.tl-web-secret:lang(en) strong {
+  max-width: 76px;
+  text-align: center;
+  white-space: normal;
+}
+.tl-card-main:lang(en) small {
+  word-spacing: -3px;
+}
+/* 一行摆四张时，名字小一号。 */
+.tl-tiles.is-many:lang(en) strong {
+  font-size: 12px;
+}
+.is-hint:lang(en) {
+  text-align: center;
+  text-wrap: balance;
+}
+/* 图鉴的九类牌排成两行。 */
+.tl-album > .tl-tabs:lang(en) {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.tl-album > .tl-tabs:lang(en) button {
+  min-height: 40px;
+  font-size: 14px;
+}
+@media (max-width: 380px) {
+  .tl-row:lang(en) .tl-button {
+    gap: 5px;
+    padding-inline: 6px;
+    font-size: 12px;
+  }
 }

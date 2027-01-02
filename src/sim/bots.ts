@@ -173,7 +173,10 @@ const stateKey = (b: Battle) =>
       .sort()
       .join(','),
     b.seals
-      .map((s) => `${s.round}.${s.at}.${s.power}.${s.delay}`)
+      .map(
+        (s) =>
+          `${s.round}.${s.at}.${s.power}.${s.delay}.${s.hunt ?? 0}.${s.prey ? `${s.prey.enemy}-${s.prey.action}` : ''}`,
+      )
       .sort()
       .join(','),
     b.enemies

@@ -226,14 +226,20 @@ describe('红莲骑士兽：防守反击', () => {
     expect(miss.counter).toBe(false);
   });
 
-  it('盾反只在精准时反伤；圣枪追加本回合挡下的伤害', () => {
-    const b = setup([foe([hit(1, 7)])], ['riposte', 'lance']);
+  it('盾反只在精准时反伤；圣枪迎着攻击落下时伤害翻倍', () => {
+    const b = setup([foe([hit(1, 7), hit(3, 9)])], ['riposte', 'lance']);
     play(b, 0);
     expect(b.enemies[0].hp).toBe(92);
-    expect(b.parried).toBe(7);
     play(b, 1);
-    // 圣枪 14 + 7。
-    expect(b.enemies[0].hp).toBe(71);
+    // 圣枪 16 × 2，先于同一格的攻击。
+    expect(b.enemies[0].hp).toBe(60);
+    const late = setup([foe([hit(1, 7), hit(3, 9)])], ['lance']);
+    play(late, 0);
+    expect(late.enemies[0].hp).toBe(84);
+    // 强化不算攻击。
+    const calm = setup([foe([{ at: 2, name: '强化', strength: 1 }])], ['lance']);
+    play(calm, 0);
+    expect(calm.enemies[0].hp).toBe(84);
   });
 
   it('不动之盾让护盾留到下回合', () => {
@@ -331,6 +337,66 @@ describe('沙古牙兽：符印连锁', () => {
 });
 
 describe('葛叶兽：推迟行动', () => {
+  it('饭纲跟着踩中的行动走，每推迟一格更痛，出手时咬住它', () => {
+    const b = setup([foe([hit(4, 9)])], ['izuna', 'bind']);
+    play(b, 0, 0, 4);
+    expect(b.seals).toMatchObject([{ at: 4, power: 10, hunt: 4 }]);
+    play(b, 1);
+    expect(b.seals).toMatchObject([{ at: 5, power: 14 }]);
+    end(b);
+    expect(b.enemies[0].hp).toBe(100 - CARDS.bind.damage! - 28);
+    expect(b.seals).toEqual([]);
+  });
+
+  it('饭纲跟的行动被推出时间轴或被打断，立刻咬上去', () => {
+    const out = setup([foe([hit(6, 9)])], ['izuna', 'bind']);
+    play(out, 0, 0, 6);
+    play(out, 1);
+    expect(states(out)).toEqual(['cancelled']);
+    expect(out.seals).toEqual([]);
+    expect(out.enemies[0].hp).toBe(100 - CARDS.bind.damage! - (10 + 4) * 2);
+    // 打出破绽时也一样；破绽中的敌人多受一半伤害。
+    const broken = setup([foe([hit(5, 9)], { poise: 1 })], ['izuna', 'claw']);
+    play(broken, 0, 0, 5);
+    play(broken, 1);
+    expect(states(broken)).toEqual(['cancelled']);
+    expect(broken.enemies[0].hp).toBe(100 - CARDS.claw.damage! - 30);
+    end(broken);
+    expect(broken.seals).toEqual([]);
+  });
+
+  it('饭纲只认定一个行动：别的敌人后来挪过来再挪走，它不会换', () => {
+    const b = setup([foe([hit(4, 9)]), foe([hit(5, 9)])], ['izuna', 'bind', 'bind']);
+    play(b, 0, 0, 4);
+    play(b, 1, 0);
+    expect(b.seals).toMatchObject([{ at: 5, prey: { enemy: 0, action: 0 } }]);
+    play(b, 2, 1);
+    expect(b.enemies[1].delayed).toBe(1);
+    expect(b.seals).toMatchObject([{ at: 5, power: 14 }]);
+  });
+
+  it('没踩中行动的饭纲就是一枚普通符印；咬死敌人也不会出错', () => {
+    const b = setup([foe([hit(6, 9)])], ['izuna', 'bind']);
+    play(b, 0, 0, 4);
+    play(b, 1);
+    expect(b.seals).toMatchObject([{ at: 4, power: 10 }]);
+    const dead = setup([foe([hit(5, 9), hit(6, 9)], { hp: 14 })], ['izuna', 'bind']);
+    play(dead, 0, 0, 6);
+    play(dead, 1);
+    expect(dead.outcome).toBe('won');
+  });
+
+  it('纸人的符印踩中敌人时把它推迟一格，正好在同一格的饭纲跟着走', () => {
+    const b = setup([foe([hit(3, 9)])], ['izuna', 'paper']);
+    play(b, 1, 0, 3);
+    play(b, 0, 0, 3);
+    expect(b.seals).toHaveLength(2);
+    end(b);
+    // 纸人 5 × 2，推迟后饭纲 14 × 2。
+    expect(b.enemies[0].hp).toBe(62);
+    expect(b.stats.delayed).toBe(1);
+  });
+
   it('敌人剩余的行动整体后移，移出时间轴就取消', () => {
     const b = setup([foe([hit(3, 9), hit(6, 9)])], ['bind']);
     play(b, 0);

@@ -1,21 +1,22 @@
 // 灼烧：叠起来，挑时机引爆。
 import type { CardDef } from '../types';
+import { t } from '../../lang';
 
 export const burn: CardDef[] = [
   {
     id: 'hellfire',
-    name: '地狱火',
+    name: t('地狱火', 'Hellfire'),
     pool: 'burn',
     stage: 2,
     time: 1,
     kind: 'attack',
     damage: 4,
-    burn: 4,
-    evo: { damage: 7, burn: 7 },
+    burn: 8,
+    evo: { damage: 7, burn: 12 },
   },
   {
     id: 'detonate',
-    name: '引爆',
+    name: t('引爆', 'Detonate'),
     pool: 'burn',
     stage: 2,
     time: 1,
@@ -26,7 +27,7 @@ export const burn: CardDef[] = [
   },
   {
     id: 'heatwave',
-    name: '热浪',
+    name: t('热浪', 'Heatwave'),
     pool: 'burn',
     stage: 1,
     time: 1,
@@ -38,7 +39,7 @@ export const burn: CardDef[] = [
   },
   {
     id: 'overheat',
-    name: '过载',
+    name: t('过载', 'Overload'),
     pool: 'burn',
     stage: 1,
     time: 0,
@@ -49,7 +50,7 @@ export const burn: CardDef[] = [
   },
   {
     id: 'amplify',
-    name: '助燃',
+    name: t('助燃', 'Stoke'),
     pool: 'burn',
     stage: 2,
     time: 1,
@@ -59,7 +60,7 @@ export const burn: CardDef[] = [
   },
   {
     id: 'magma',
-    name: '炎核重炮',
+    name: t('炎核重炮', 'Blaster'),
     pool: 'burn',
     stage: 2,
     base: 'fireball',
@@ -71,7 +72,7 @@ export const burn: CardDef[] = [
   },
   {
     id: 'fangs',
-    name: '焚牙',
+    name: t('焚牙', 'Firebite'),
     pool: 'burn',
     stage: 2,
     base: 'flurry',
@@ -84,7 +85,7 @@ export const burn: CardDef[] = [
   },
   {
     id: 'devour',
-    name: '吞焰',
+    name: t('吞焰', 'Eat Fire'),
     pool: 'burn',
     stage: 3,
     time: 1,
@@ -95,7 +96,7 @@ export const burn: CardDef[] = [
   },
   {
     id: 'ember',
-    name: '余烬护甲',
+    name: t('余烬护甲', 'Embers'),
     pool: 'burn',
     stage: 3,
     base: 'guard',
@@ -107,10 +108,10 @@ export const burn: CardDef[] = [
   },
   {
     id: 'doomsday',
-    name: '末日',
+    name: t('末日', 'Doom'),
     pool: 'burn',
     stage: 3,
-    base: 'rock',
+    base: 'detonate',
     time: 3,
     kind: 'attack',
     damage: 18,

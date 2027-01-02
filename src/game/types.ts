@@ -49,6 +49,8 @@ export interface Effect {
   blockDamage?: number;
   /** 伤害追加本回合已挡下伤害的倍数。 */
   parryDamage?: number;
+  /** 落在敌人攻击的时刻时伤害翻倍，和精准防御看的是同一格。 */
+  clash?: boolean;
   /** 剩余护盾留到下回合。 */
   holdBlock?: boolean;
   /** 本场每次精准防御追加的伤害。 */
@@ -76,6 +78,8 @@ export interface Effect {
   sealSpan?: number;
   /** 这枚符印触发时，把踩中它的敌人推迟的格数。 */
   sealDelay?: number;
+  /** 这枚符印会咬住踩中的行动：跟着它一起移动，每被推迟一格增加的威力。 */
+  sealHunt?: number;
   /** 场上所有符印增加的威力。 */
   sealBoost?: number;
   /** 立即触发场上全部符印，数值为威力倍率。 */
@@ -224,6 +228,12 @@ export interface Seal {
   at: number;
   power: number;
   delay: number;
+  /** 放下时的编号，预览里靠它认出挪了位置的那一枚；旧存档里的没有。 */
+  uid?: number;
+  /** 会跟着行动走的符印，每推迟一格增加的威力。 */
+  hunt?: number;
+  /** 已经跟上的行动：哪个敌人的第几个。 */
+  prey?: { enemy: number; action: number };
 }
 
 export interface BattleStats {

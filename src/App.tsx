@@ -30,6 +30,7 @@ import { Gallery } from './ui/Gallery';
 import { Help } from './ui/Help';
 import { Icon } from './ui/icons';
 import { EventPage, MapPage } from './ui/Journey';
+import { backToSettings, clearReturn, LanguageSwitch } from './ui/LanguageSwitch';
 import { Note } from './ui/Note';
 import { OfflinePanel } from './ui/OfflinePanel';
 import { BadgePage, CampPage, ResultPage, RewardPage, RoutePage, TitlePage } from './ui/pages';
@@ -44,6 +45,7 @@ import './ui/theme.css';
 import './ui/card.css';
 import './ui/battle.css';
 import './ui/pages.css';
+import { t } from './lang';
 
 /** 牌组：点一张看说明；战斗中另外写明牌都在哪里。 */
 function Deck({ session: s }: { session: Session }) {
@@ -57,13 +59,23 @@ function Deck({ session: s }: { session: Session }) {
           <CardText id={look} />
         ) : (
           <>
-            <span>{s.deck.length} 张</span>
+            <span>{t(`${s.deck.length} 张`, `${s.deck.length} cards`)}</span>
             {b && (
               <span>
-                <i>待抽 {b.draw.length}</i>
-                <i>手牌 {b.hand.length}</i>
-                <i>弃牌 {b.discard.length}</i>
-                {b.exhausted.length > 0 && <i>用尽 {b.exhausted.length}</i>}
+                <i>
+                  {t('待抽', 'Draw')} {b.draw.length}
+                </i>
+                <i>
+                  {t('手牌', 'Hand')} {b.hand.length}
+                </i>
+                <i>
+                  {t('弃牌', 'Used')} {b.discard.length}
+                </i>
+                {b.exhausted.length > 0 && (
+                  <i>
+                    {t('用尽', 'Gone')} {b.exhausted.length}
+                  </i>
+                )}
               </span>
             )}
           </>
@@ -78,7 +90,9 @@ type SheetName = 'menu' | 'deck' | 'evolution' | 'cards' | 'help' | 'settings';
 
 function Game() {
   const [save, setSave] = useState<SaveData>(loadSave);
-  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [sheet, setSheet] = useState<SheetName | null>(() =>
+    backToSettings() ? 'settings' : null,
+  );
   const [saveFailed, setSaveFailed] = useState(false);
   const [confirmQuit, setConfirmQuit] = useState(false);
   // 上一个战斗行动的经过。只用来播放，不写进存档。
@@ -87,6 +101,7 @@ function Game() {
   const [closing, setClosing] = useState(false);
   useEffect(() => setSaveFailed(!storeSave(save)), [save]);
   useEffect(preloadCards, []);
+  useEffect(clearReturn, []);
   const session = save.session;
 
   const update = (next: Session) => {
@@ -274,7 +289,7 @@ function Game() {
       <div className="tl-app" data-partner={partner}>
         {saveFailed && (
           <p className="tl-warning" role="alert">
-            进度无法保存到本机
+            {t('进度无法保存到本机', "Progress can't be saved on this device")}
           </p>
         )}
         <Worn.Provider
@@ -302,41 +317,42 @@ function Game() {
           />
         )}
         {sheet === 'help' && (
-          <Sheet title="玩法" onClose={() => open(null)}>
+          <Sheet title={t('玩法', 'Help')} onClose={() => open(null)}>
             <Help partner={partner} />
           </Sheet>
         )}
         {sheet === 'settings' && (
-          <Sheet title="设置" onClose={() => open(null)}>
+          <Sheet title={t('设置', 'Settings')} onClose={() => open(null)}>
+            <LanguageSwitch />
             <SoundSwitch />
             <OfflinePanel />
           </Sheet>
         )}
         {sheet === 'deck' && session && (
-          <Sheet title="牌组" onClose={() => open(null)}>
+          <Sheet title={t('牌组', 'Deck')} onClose={() => open(null)}>
             <Deck session={session} />
           </Sheet>
         )}
         {sheet === 'menu' && (
-          <Sheet title="菜单" onClose={() => open(null)}>
+          <Sheet title={t('菜单', 'Menu')} onClose={() => open(null)}>
             <button type="button" className="tl-button" onClick={() => open('evolution')}>
-              <Icon name="spark" size={16} /> 进化
+              <Icon name="spark" size={16} /> {t('进化', 'Evolve')}
             </button>
             <button type="button" className="tl-button" onClick={() => open('cards')}>
-              <Icon name="book" size={16} /> 图鉴
+              <Icon name="book" size={16} /> {t('图鉴', 'Cards')}
             </button>
             <button type="button" className="tl-button" onClick={() => open('help')}>
-              <Icon name="help" size={16} /> 玩法
+              <Icon name="help" size={16} /> {t('玩法', 'Help')}
             </button>
             <button type="button" className="tl-button" onClick={() => open('settings')}>
-              <Icon name="gear" size={16} /> 设置
+              <Icon name="gear" size={16} /> {t('设置', 'Settings')}
             </button>
             <button
               type="button"
               className={`tl-button ${confirmQuit ? 'is-danger' : 'is-quiet'}`}
               onClick={() => (confirmQuit ? toTitle() : setConfirmQuit(true))}
             >
-              {confirmQuit ? '确认放弃' : '放弃本局'}
+              {confirmQuit ? t('确认放弃', 'Yes, give up') : t('放弃本局', 'Give up this run')}
             </button>
           </Sheet>
         )}
@@ -356,7 +372,7 @@ class Recover extends Component<{ children: ReactNode }, { failed: boolean }> {
     return (
       <div className="tl-app">
         <div className="tl-page tl-recover">
-          <h1>这一局与当前版本不兼容</h1>
+          <h1>{t('这一局与当前版本不兼容', "This run doesn't work with this version")}</h1>
           <button
             type="button"
             className="tl-button is-main"
@@ -365,7 +381,7 @@ class Recover extends Component<{ children: ReactNode }, { failed: boolean }> {
               this.setState({ failed: false });
             }}
           >
-            回到标题
+            {t('回到标题', 'Back to title')}
           </button>
         </div>
       </div>

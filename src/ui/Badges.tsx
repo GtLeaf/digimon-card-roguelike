@@ -2,6 +2,7 @@
 import { createContext, useContext, useState } from 'react';
 import { BADGE_IDS, BADGES } from '../game/badges';
 import type { BadgeId } from '../game/badges';
+import { t } from '../lang';
 
 /** 八枚横排成一张图，由 tools/build_badges.py 画，顺序与 BADGE_IDS 相同。 */
 const SHEET = new URL(`${import.meta.env.BASE_URL}badges.png`, document.baseURI).href;
@@ -35,13 +36,16 @@ export function BadgeRow() {
   const [look, setLook] = useState<BadgeId | null>(null);
   if (!badges.length) return null;
   return (
-    <span className="tl-badges" role="group" aria-label="徽章">
+    <span className="tl-badges" role="group" aria-label={t('徽章', 'Crests')}>
       {badges.map((id) => (
         <button
           key={id}
           type="button"
           className={spent.includes(id) ? 'is-spent' : ''}
-          aria-label={`${BADGES[id].name}：${BADGES[id].text}`}
+          aria-label={t(
+            `${BADGES[id].name}：${BADGES[id].text}`,
+            `${BADGES[id].name}: ${BADGES[id].text}`,
+          )}
           aria-expanded={look === id}
           onClick={() => setLook(look === id ? null : id)}
           onBlur={() => setLook(null)}

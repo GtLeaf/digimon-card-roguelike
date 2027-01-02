@@ -10,6 +10,7 @@ import { Icon } from './icons';
 import type { IconName } from './icons';
 import { actionDamage, actsAt, describeEnemyAction, nextDamageAt, sealTiming } from './view';
 import type { Choice } from './view';
+import { t } from '../lang';
 
 const TICKS = Array.from({ length: ROUND_TICKS }, (_, i) => i + 1);
 
@@ -76,13 +77,13 @@ function Token({
       className={`tl-token ${action.damage ? 'is-attack' : 'is-buff'} ${state}${span > 1 ? ' is-charge' : ''}${moved ? ' is-moved' : ''}${urgent ? ' is-urgent' : ''}${active ? ' is-active' : ''}`}
       style={{ gridColumn: `${from + 1} / span ${span}`, '--span': span } as CSSProperties}
       onClick={onTap}
-      aria-label={`${enemy.def.name} 时刻 ${action.at} ${describeEnemyAction(enemy, action)}`}
+      aria-label={`${enemy.def.name} ${t('时刻', 'step')} ${action.at} ${describeEnemyAction(enemy, action)}`}
     >
       <span>
         {state === 'is-blocked' ? (
           <>
             <Icon name={lost ? 'ghost' : 'shield'} />
-            {lost ? '躲' : '挡'}
+            {lost ? t('躲', 'Dodge') : t('挡', 'Block')}
           </>
         ) : (
           <>
@@ -94,7 +95,7 @@ function Token({
               : actionAmount(action)}
           </>
         )}
-        {action.swift && <sup>迅</sup>}
+        {action.swift && <sup>{t('迅', 'Q')}</sup>}
       </span>
     </button>
   );
@@ -106,18 +107,22 @@ function SealMark({
   stepped,
   ghost,
   firing,
+  moved,
 }: {
   seals: Seal[];
   stepped: boolean;
   ghost: boolean;
   /** 选中的这一步会让它触发。 */
   firing: boolean;
+  /** 选中的这一步会让它跟着敌人挪过来。 */
+  moved: boolean;
 }) {
   const power = seals.reduce((total, seal) => total + seal.power, 0);
   return (
     <b
-      className={`tl-seal${stepped ? ' is-stepped' : ''}${ghost ? ' is-ghost' : ''}${firing ? ' is-firing' : ''}`}
+      className={`tl-seal${stepped ? ' is-stepped' : ''}${ghost ? ' is-ghost' : ''}${firing ? ' is-firing' : ''}${moved ? ' is-moved' : ''}`}
     >
+      {seals.some((seal) => seal.hunt) && <Icon name="fox" size={12} />}
       {stepped ? power * STEP_RATE : power}
       {seals.some((seal) => seal.delay) && '»'}
     </b>
@@ -170,26 +175,33 @@ export function Rail({
     .filter((e) => e.hp > 0)
     .flatMap((e) => e.actions.filter((a) => a.state === 'pending' && a.damage).map((a) => a.at));
   const soonest = Math.min(...upcoming);
+  /** 放好的符印；会跟着敌人走的，选中一张牌时画在走过去之后的位置。 */
+  const settled = b.seals.map((seal) => {
+    const next = seal.hunt && seal.uid ? after?.seals.find((s) => s.uid === seal.uid) : undefined;
+    return { seal: next ?? seal, from: seal };
+  });
   /** 某一格的符印；将要放下的与已有的合并显示，虚线表示还没放。 */
   const marks = (round: number, at: number) => {
     const here = (seal: Seal) => seal.round === round && seal.at === at;
     const coming = planned.filter(here);
-    const placed = b.seals.filter(here);
-    const seals = [...placed, ...coming];
+    const placed = settled.filter(({ seal }) => here(seal));
+    const seals = [...placed.map(({ seal }) => seal), ...coming];
     if (!seals.length) return null;
+    const moved = placed.some(({ seal, from }) => seal.at !== from.at);
     return (
       <button
         type="button"
         className="tl-mark"
         style={{ gridColumn: at + 1 }}
         aria-label={sealTiming(b, seals)}
-        onClick={() => onSeal(round, at)}
+        onClick={() => onSeal(round, placed[0]?.from.at ?? at)}
       >
         <SealMark
           seals={seals}
-          stepped={actsAt(b, round, at)}
+          stepped={actsAt(moved ? after! : b, round, at)}
           ghost={coming.length > 0}
-          firing={placed.some(firing)}
+          firing={placed.some(({ from }) => firing(from))}
+          moved={moved}
         />
       </button>
     );
@@ -198,7 +210,7 @@ export function Rail({
   return (
     <section
       className={`tl-rail${lanes ? ' is-lanes' : ''}`}
-      aria-label="时间轴"
+      aria-label={t('时间轴', 'Timeline')}
       style={{ '--at': b.cursor } as CSSProperties}
     >
       <span className="tl-past" aria-hidden="true" />
@@ -222,14 +234,14 @@ export function Rail({
         ) : null,
       )}
       <div className="tl-row-you">
-        <Pips time={1} label="你的时间" />
+        <Pips time={1} label={t('你的时间', 'Your time')} />
         {b.ice && (
           <span
             className="tl-ice"
             style={{ gridColumn: b.ice + 1 }}
-            aria-label={`时刻 ${b.ice} 结冰`}
+            aria-label={t(`时刻 ${b.ice} 结冰`, `Step ${b.ice} is frozen`)}
           >
-            冰
+            {t('冰', 'Ice')}
           </span>
         )}
         {TICKS.map((tick) => (
@@ -266,7 +278,7 @@ export function Rail({
       {/* 会用符印的搭档才要看下一轮：符印能放到那里去。 */}
       {PARTNERS[b.partner].abilities.includes('seal') && (
         <div className="tl-row-next">
-          <span>下轮</span>
+          <span>{t('下轮', 'Next')}</span>
           {TICKS.map((tick) => {
             const damage = nextDamageAt(b, tick);
             const seal = marks(b.round + 1, tick);
@@ -284,7 +296,11 @@ export function Rail({
       )}
       <span className="tl-playhead" aria-hidden="true" />
       {pickedTick !== undefined && (
-        <div className="tl-pick" role="group" aria-label="符印放在哪一刻">
+        <div
+          className="tl-pick"
+          role="group"
+          aria-label={t('符印放在哪一刻', 'Where to place the Seal')}
+        >
           {TICKS.map((tick) => (
             <button
               key={tick}
@@ -292,7 +308,10 @@ export function Rail({
               data-tick={tick}
               className={tick === pickedTick ? 'is-on' : ''}
               style={{ gridColumn: tick + 1 }}
-              aria-label={`${tick <= landing ? '下回合' : ''}时刻 ${tick}`}
+              aria-label={t(
+                `${tick <= landing ? '下回合' : ''}时刻 ${tick}`,
+                `Step ${tick}${tick <= landing ? ' next turn' : ''}`,
+              )}
               aria-pressed={tick === pickedTick}
               onClick={() => onPickTick(tick)}
             />

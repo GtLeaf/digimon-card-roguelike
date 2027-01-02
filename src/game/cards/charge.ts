@@ -1,10 +1,11 @@
 // 噬能：攒起来，再一口气用光。最多 6 点，跨回合保留；打出破绽时也会得到。
 import type { CardDef } from '../types';
+import { t } from '../../lang';
 
 export const charge: CardDef[] = [
   {
     id: 'trick',
-    name: '噬能戏法',
+    name: t('噬能戏法', 'Trick'),
     pool: 'charge',
     stage: 2,
     time: 0,
@@ -14,7 +15,7 @@ export const charge: CardDef[] = [
   },
   {
     id: 'finale',
-    name: '绝望收束',
+    name: t('绝望收束', 'Finale'),
     pool: 'charge',
     stage: 2,
     time: 2,
@@ -25,7 +26,7 @@ export const charge: CardDef[] = [
   },
   {
     id: 'reap',
-    name: '灵魂收割',
+    name: t('灵魂收割', 'Reaper'),
     pool: 'charge',
     stage: 1,
     time: 1,
@@ -36,7 +37,7 @@ export const charge: CardDef[] = [
   },
   {
     id: 'veil',
-    name: '魔术屏障',
+    name: t('魔术屏障', 'Barrier'),
     pool: 'charge',
     stage: 1,
     time: 1,
@@ -47,7 +48,7 @@ export const charge: CardDef[] = [
   },
   {
     id: 'feast',
-    name: '噬能饱食',
+    name: t('噬能饱食', 'Gorge'),
     pool: 'charge',
     stage: 2,
     time: 1,
@@ -59,7 +60,7 @@ export const charge: CardDef[] = [
   },
   {
     id: 'gale',
-    name: '影刃乱舞',
+    name: t('影刃乱舞', 'Blades'),
     pool: 'charge',
     stage: 2,
     base: 'sweep',
@@ -72,7 +73,7 @@ export const charge: CardDef[] = [
   },
   {
     id: 'snatch',
-    name: '偷招',
+    name: t('偷招', 'Steal'),
     pool: 'charge',
     stage: 2,
     base: 'ram',
@@ -85,7 +86,7 @@ export const charge: CardDef[] = [
   },
   {
     id: 'banquet',
-    name: '暴食掠宴',
+    name: t('暴食掠宴', 'Gluttony'),
     pool: 'charge',
     stage: 3,
     time: 2,
@@ -97,7 +98,7 @@ export const charge: CardDef[] = [
   },
   {
     id: 'deathshot',
-    name: '死亡加农',
+    name: t('死亡加农', 'Cannon'),
     pool: 'charge',
     stage: 3,
     base: 'cannon',
@@ -111,7 +112,7 @@ export const charge: CardDef[] = [
   },
   {
     id: 'darkclaw',
-    name: '暗黑之爪',
+    name: t('暗黑之爪', 'Darkclaw'),
     pool: 'charge',
     stage: 3,
     base: 'claw',

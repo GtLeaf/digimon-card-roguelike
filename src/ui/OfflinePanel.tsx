@@ -9,13 +9,14 @@ import {
   useOffline,
 } from '../pwa/offline';
 import { APP_VERSION } from '../version';
+import { t } from '../lang';
 
 export function offlineLabel(status: ReturnType<typeof useOffline>['status']) {
   return {
-    preparing: '正在准备离线资源',
-    ready: '可离线游玩',
-    error: '离线资源未就绪',
-    unavailable: '此入口不支持离线',
+    preparing: t('正在准备离线资源', 'Getting ready for offline play'),
+    ready: t('可离线游玩', 'Ready to play offline'),
+    error: t('离线资源未就绪', "Offline play isn't ready"),
+    unavailable: t('此入口不支持离线', 'No offline play here'),
   }[status];
 }
 
@@ -42,7 +43,11 @@ export function useUpdate() {
     try {
       await activateUpdate();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '更新失败，请稍后重试。');
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : t('更新失败，请稍后重试。', 'The update failed. Try again later.'),
+      );
       setUpdating(false);
     }
   };
@@ -56,10 +61,13 @@ export function UpdateNotice() {
   if (!offline.needRefresh || offline.dismissed) return null;
   return (
     <div className="tl-notice" role="status">
-      <p>有新版本{error && `：${error}`}</p>
+      <p>
+        {t('有新版本', 'New version ready')}
+        {error && `${t('：', ': ')}${error}`}
+      </p>
       <div>
         <button type="button" className="tl-button" onClick={dismissUpdate}>
-          稍后
+          {t('稍后', 'Later')}
         </button>
         <button
           type="button"
@@ -67,7 +75,7 @@ export function UpdateNotice() {
           disabled={updating}
           onClick={() => void update()}
         >
-          {updating ? '更新中' : '更新'}
+          {updating ? t('更新中', 'Updating') : t('更新', 'Update')}
         </button>
       </div>
     </div>
@@ -83,10 +91,10 @@ export function OfflinePanel() {
     /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   return (
-    <section className="tl-settings" aria-label="离线与安装">
+    <section className="tl-settings" aria-label={t('离线与安装', 'Offline and install')}>
       <p role="status">
         <strong>{offlineLabel(offline.status)}</strong>
-        {!offline.online && ' · 未联网'}
+        {!offline.online && t(' · 未联网', ' · No internet')}
         {offline.message && (
           <>
             <br />
@@ -101,7 +109,7 @@ export function OfflinePanel() {
           disabled={updating}
           onClick={() => void update()}
         >
-          {updating ? '更新中' : '更新到新版本'}
+          {updating ? t('更新中', 'Updating') : t('更新到新版本', 'Update now')}
         </button>
       )}
       {error && (
@@ -117,7 +125,11 @@ export function OfflinePanel() {
         }
         onClick={() => void checkOffline()}
       >
-        {offline.checking ? '检查中' : offline.status === 'error' ? '重试离线准备' : '检查更新'}
+        {offline.checking
+          ? t('检查中', 'Checking')
+          : offline.status === 'error'
+            ? t('重试离线准备', 'Try again')
+            : t('检查更新', 'Check for updates')}
       </button>
       {offline.canInstall && !offline.installed && (
         <button
@@ -126,7 +138,7 @@ export function OfflinePanel() {
           disabled={offline.installing || offline.status !== 'ready'}
           onClick={() => void installOffline()}
         >
-          安装到主屏幕
+          {t('安装到主屏幕', 'Add to home screen')}
         </button>
       )}
       <button
@@ -139,17 +151,20 @@ export function OfflinePanel() {
           setProtecting(false);
         }}
       >
-        保护本地进度
+        {t('保护本地进度', 'Protect progress')}
       </button>
       {storageMessage && <p role="status">{storageMessage}</p>}
       <p className="tl-muted">
         {ios && !offline.installed && (
           <>
-            Safari「分享」→「添加到主屏幕」可安装
+            {t(
+              'Safari「分享」→「添加到主屏幕」可安装',
+              'To install: Safari Share → Add to Home Screen',
+            )}
             <br />
           </>
         )}
-        版本 {APP_VERSION}
+        {t('版本', 'Version')} {APP_VERSION}
       </p>
     </section>
   );

@@ -272,6 +272,7 @@ const LEANS: [effect: keyof Effect, on: 'burn' | 'seal' | 'delay' | 'cost'][] = 
   ['sealBoost', 'seal'],
   ['sealShield', 'seal'],
   ['delayDamage', 'delay'],
+  ['sealHunt', 'delay'],
   ['delayShield', 'delay'],
   ['bloodDamage', 'cost'],
   ['bloodShield', 'cost'],

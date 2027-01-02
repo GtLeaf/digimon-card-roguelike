@@ -19,14 +19,15 @@ import { Ally, backdrop, Foes, Vitals } from './Scene';
 import { Figure } from './Sprite';
 import { hasThing, Thing } from './Thing';
 import { TopBar } from './TopBar';
+import { t } from '../lang';
 
 const STOPS: Record<StopKind, [icon: IconName, name: string, emblem: EmblemName]> = {
-  fight: ['sword', '战斗', 'sword'],
-  elite: ['horns', '精英', 'horns'],
-  event: ['help', '事件', 'help'],
-  camp: ['tent', '营地', 'tent'],
-  chest: ['chest', '宝箱', 'chest'],
-  boss: ['skull', '首领', 'horns'],
+  fight: ['sword', t('战斗', 'Fight'), 'sword'],
+  elite: ['horns', t('精英', 'Elite'), 'horns'],
+  event: ['help', t('事件', 'Event'), 'help'],
+  camp: ['tent', t('营地', 'Camp'), 'tent'],
+  chest: ['chest', t('宝箱', 'Chest'), 'chest'],
+  boss: ['skull', t('首领', 'Boss'), 'horns'],
 };
 
 export function MapPage({
@@ -68,7 +69,7 @@ export function MapPage({
     const props = {
       className: `${body ? 'tl-lair' : `tl-stop is-${kind}`} ${tone}`,
       style: body ? undefined : { left: `${x(rows[row], col)}%`, top: `${y(row)}%` },
-      'aria-label': here ? `现在在这里：${name}` : name,
+      'aria-label': here ? t(`现在在这里：${name}`, `You are here: ${name}`) : name,
     };
     return ready ? (
       <button
@@ -136,7 +137,7 @@ export function MapPage({
             onClick={() => picked !== null && onTravel(picked)}
           >
             {target && <Icon name={STOPS[target.kind][0]} size={18} />}
-            出发
+            {t('出发', 'Go')}
           </button>
         </footer>
       </section>
@@ -165,7 +166,13 @@ export function EventPage({
   const { figure, chased, text, options } = eventOf(id);
   const option = picked === null ? null : options[picked];
   const verb =
-    option?.pick && { train: '升级', trade: '换掉', remove: '移除', feed: '喂掉' }[option.pick];
+    option?.pick &&
+    {
+      train: t('升级', 'Upgrade'),
+      trade: t('换掉', 'Trade'),
+      remove: t('移除', 'Remove'),
+      feed: t('喂掉', 'Feed'),
+    }[option.pick];
   // 追着它的走在前面，它在后面躲着。
   const foes = figure ? [...(chased ? stopOf(s).foes : []), figure] : stopOf(s).foes;
   const form = evolvedForm(s.partner, s.route, 0);
@@ -200,7 +207,7 @@ export function EventPage({
           <Note tone="title">{said === null ? text : options[said].says}</Note>
         )}
         {said === null && (
-          <div className="tl-options" role="group" aria-label="怎么做">
+          <div className="tl-options" role="group" aria-label={t('怎么做', 'What to do')}>
             {options.map((item, i) => (
               <button
                 key={item.label}
@@ -215,26 +222,30 @@ export function EventPage({
                 <small>
                   {!!item.hp && (
                     <>
-                      <Icon name="heart" label="生命" />
+                      <Icon name="heart" label={t('生命', 'HP')} />
                       {item.hp > 0 ? `＋${eventHeal(s, item)}` : `－${-item.hp}`}
                     </>
                   )}
                   {item.pick === 'train' && (
                     <>
-                      <Icon name="star" label="升级一张牌" />
+                      <Icon name="star" label={t('升级一张牌', 'Upgrade a card')} />
                       ＋1
                     </>
                   )}
                   {(item.pick === 'remove' || item.pick === 'feed') && (
                     <>
-                      <Icon name="deck" label="拿掉一张牌" />
+                      <Icon name="deck" label={t('拿掉一张牌', 'Lose a card')} />
                       －1
                     </>
                   )}
                   {item.pick === 'trade' && cardDef(gift!).name}
                   {item.join && cardDef(gift!).name}
                   {item.fight &&
-                    (item.rush ? `${rushRounds(s)} 回合内` : <Icon name="horns" label="精英" />)}
+                    (item.rush ? (
+                      t(`${rushRounds(s)} 回合内`, `In ${rushRounds(s)} turns`)
+                    ) : (
+                      <Icon name="horns" label={t('精英', 'Elite')} />
+                    ))}
                 </small>
               </button>
             ))}
@@ -251,14 +262,18 @@ export function EventPage({
               else onChoose(picked!);
             }}
           >
-            {said !== null ? '继续' : (option?.label ?? '选一个')}
+            {said !== null ? t('继续', 'Continue') : (option?.label ?? t('选一个', 'Choose one'))}
           </button>
         </footer>
       </section>
       {/* 挑完就收起来，别盖住后面的那句话。 */}
       {choosing && said === null && option && verb && (
         <PickSheet
-          title={option.pick === 'trade' ? `「${cardDef(gift!).name}」换掉哪一张` : `${verb}哪一张`}
+          title={
+            option.pick === 'trade'
+              ? t(`「${cardDef(gift!).name}」换掉哪一张`, `Trade what for ${cardDef(gift!).name}?`)
+              : t(`${verb}哪一张`, `${verb} which card?`)
+          }
           deck={s.deck.filter(option.pick === 'train' ? upgradable : movable)}
           upgrade={option.pick === 'train'}
           tag={option.pick === 'train' ? undefined : verb}

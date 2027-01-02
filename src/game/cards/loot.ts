@@ -1,10 +1,11 @@
 // 敌人牌：在破绽时击败它才掉落，摆在这一场的奖励里。大多和自己的牌一样反复用，最强的两张每场一次。
 import type { CardDef } from '../types';
+import { t } from '../../lang';
 
 export const loot: CardDef[] = [
   {
     id: 'club',
-    name: '重击',
+    name: t('重击', 'Clobber'),
     pool: 'loot',
     from: 'goblimon',
     time: 1,
@@ -15,7 +16,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'vanish',
-    name: '隐身',
+    name: t('隐身', 'Vanish'),
     pool: 'loot',
     from: 'bakemon',
     time: 3,
@@ -26,7 +27,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'scale',
-    name: '鳞甲硬化',
+    name: t('鳞甲硬化', 'Scales'),
     pool: 'loot',
     from: 'monodramon',
     time: 1,
@@ -37,7 +38,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'nibble',
-    name: '啃咬',
+    name: t('啃咬', 'Nibble'),
     pool: 'loot',
     from: 'kuramon',
     time: 0,
@@ -48,7 +49,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'bastion',
-    name: '举盾',
+    name: t('举盾', 'Cover'),
     pool: 'loot',
     from: 'knightmon',
     time: 2,
@@ -59,7 +60,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'windup',
-    name: '上紧发条',
+    name: t('上紧发条', 'Wind Up'),
     pool: 'loot',
     from: 'hagurumon',
     time: 0,
@@ -71,7 +72,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'web',
-    name: '毒丝',
+    name: t('毒丝', 'Web'),
     pool: 'loot',
     from: 'dokugumon',
     time: 1,
@@ -83,7 +84,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'spore',
-    name: '毒孢子',
+    name: t('毒孢子', 'Spores'),
     pool: 'loot',
     from: 'mushmon',
     time: 1,
@@ -95,7 +96,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'chime',
-    name: '报时',
+    name: t('报时', 'Chime'),
     pool: 'loot',
     from: 'clockmon',
     time: 0,
@@ -107,7 +108,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'boulder',
-    name: '滚石',
+    name: t('滚石', 'Boulder'),
     pool: 'loot',
     from: 'gotsumon',
     time: 2,
@@ -119,7 +120,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'zap',
-    name: '电击',
+    name: t('电击', 'Shock'),
     pool: 'loot',
     from: 'betamon',
     time: 0,
@@ -130,7 +131,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'icearrow',
-    name: '冰箭',
+    name: t('冰箭', 'Ice Bolt'),
     pool: 'loot',
     from: 'seadramon',
     time: 2,
@@ -142,7 +143,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'lullaby',
-    name: '催眠曲',
+    name: t('催眠曲', 'Lullaby'),
     pool: 'loot',
     from: 'gekomon',
     time: 1,
@@ -153,7 +154,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'leap',
-    name: '跃进',
+    name: t('跃进', 'Leap'),
     pool: 'loot',
     from: 'knightchessmonblack',
     time: 1,
@@ -164,7 +165,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'prayer',
-    name: '祷告',
+    name: t('祷告', 'Prayer'),
     pool: 'loot',
     from: 'bishopchessmon',
     time: 2,
@@ -175,7 +176,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'glare',
-    name: '红瞳',
+    name: t('红瞳', 'Red Eye'),
     pool: 'loot',
     from: 'devidramon',
     time: 1,
@@ -186,7 +187,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'deathclaw',
-    name: '死亡之爪',
+    name: t('死亡之爪', 'Doomclaw'),
     pool: 'loot',
     from: 'devimon',
     time: 2,
@@ -197,7 +198,7 @@ export const loot: CardDef[] = [
   },
   {
     id: 'overlord',
-    name: '霸王拳',
+    name: t('霸王拳', 'Pummel'),
     pool: 'loot',
     from: 'ogremon',
     time: 3,

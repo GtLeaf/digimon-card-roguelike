@@ -2,11 +2,12 @@
 // 不是每条路都到究极体：幻影兽停在完全体，换来便宜的进化。
 import { repeat } from './deck';
 import type { PartnerFile } from './deck';
+import { t } from '../../lang';
 
 export const impmon: PartnerFile = {
   partner: {
     id: 'impmon',
-    name: '小妖兽',
+    name: t('小妖兽', 'Impmon'),
     forms: ['impmon'],
     abilities: ['charge', 'delay', 'burn'],
     deck: [
@@ -26,7 +27,7 @@ export const impmon: PartnerFile = {
       forms: ['sorcerymon'],
       tier: 1,
       after: 'fight',
-      tag: '噬能与推迟',
+      tag: t('噬能与推迟', 'Charge and Delay'),
       abilities: ['charge', 'delay'],
       next: ['phantom', 'matador'],
     },
@@ -35,7 +36,7 @@ export const impmon: PartnerFile = {
       forms: ['devimon'],
       tier: 1,
       after: 'fight',
-      tag: '噬能与吸血',
+      tag: t('噬能与吸血', 'Charge and Drain'),
       abilities: ['charge', 'blood'],
       swap: { from: 'fireball', to: 'fang' },
       next: ['matador', 'vamdemon'],
@@ -46,11 +47,21 @@ export const impmon: PartnerFile = {
       forms: ['phantomon'],
       tier: 2,
       after: 'boss',
-      tag: '推迟攒噬能',
-      goal: { stat: 'cancelled', count: 7, text: (count) => `取消 ${count} 次敌方行动` },
+      tag: t('推迟攒噬能', 'Charge from Delay'),
+      goal: {
+        stat: 'cancelled',
+        count: 7,
+        text: (count) => t(`取消 ${count} 次敌方行动`, `Cancel ${count} enemy moves`),
+      },
       abilities: ['charge', 'delay'],
       core: ['bind', 'finale'],
-      perks: [{ kind: 'harvest', power: [2], text: (power) => `每推迟一格，噬能＋${power}` }],
+      perks: [
+        {
+          kind: 'harvest',
+          power: [2],
+          text: (power) => t(`每推迟一格，噬能＋${power}`, `+${power} Charge per step delayed`),
+        },
+      ],
       cost: 4,
       cap: 2,
     },
@@ -59,15 +70,31 @@ export const impmon: PartnerFile = {
       forms: ['matadormon', 'beelzebumon'],
       tier: 2,
       after: 'boss',
-      tag: '噬能连击',
-      goal: { stat: 'spent', count: 37, text: (count) => `消耗 ${count} 噬能` },
+      tag: t('噬能连击', 'Charge combos'),
+      goal: {
+        stat: 'spent',
+        count: 37,
+        text: (count) => t(`消耗 ${count} 噬能`, `Use ${count} Charge`),
+      },
       abilities: ['charge'],
       keeps: ['blood'],
       core: ['trick', 'finale'],
       cost: 4,
       perks: [
-        { kind: 'load', power: [3, 0], text: (power) => `进化时噬能＋${power}` },
-        { kind: 'twin', power: [0, 0.5], text: () => '首次耗噬能的攻击，再补半伤一轮' },
+        {
+          kind: 'load',
+          power: [3, 0],
+          text: (power) => t(`进化时噬能＋${power}`, `+${power} Charge on evolving`),
+        },
+        {
+          kind: 'twin',
+          power: [0, 0.5],
+          text: () =>
+            t(
+              '首次耗噬能的攻击，再补半伤一轮',
+              'First attack that uses Charge strikes again at half damage',
+            ),
+        },
       ],
     },
     {
@@ -75,11 +102,21 @@ export const impmon: PartnerFile = {
       forms: ['vamdemon', 'belialvamdemon'],
       tier: 2,
       after: 'boss',
-      tag: '付血与吸血',
-      goal: { stat: 'bloodCards', count: 7, text: (count) => `打出 ${count} 张吸血牌` },
+      tag: t('付血与吸血', 'Pay HP and drain it'),
+      goal: {
+        stat: 'bloodCards',
+        count: 7,
+        text: (count) => t(`打出 ${count} 张吸血牌`, `Play ${count} Drain cards`),
+      },
       abilities: ['blood'],
       core: ['torrent', 'nightraid'],
-      perks: [{ kind: 'leech', power: [4, 5], text: (power) => `每咬中一个敌人，多回复 ${power}` }],
+      perks: [
+        {
+          kind: 'leech',
+          power: [4, 5],
+          text: (power) => t(`每咬中一个敌人，多回复 ${power}`, `+${power} HP per enemy bitten`),
+        },
+      ],
     },
     // 隐藏路线：第一战攒满羁绊才会出现，一步到位。
     {
@@ -88,28 +125,33 @@ export const impmon: PartnerFile = {
       tier: 1,
       after: 'fight',
       secret: true,
-      tag: '噬能不减',
-      goal: { stat: 'rushBond', count: 8, text: () => '第一战 3 回合内攒满羁绊' },
+      tag: t('噬能不减', 'Endless Charge'),
+      goal: {
+        stat: 'rushBond',
+        count: 8,
+        text: () => t('第一战 3 回合内攒满羁绊', 'Full Bond in 3 turns in fight 1'),
+      },
       abilities: ['charge', 'burn'],
       core: ['trick', 'finale'],
       perks: [
         {
           kind: 'endless',
           power: [6],
-          text: () => '进化时噬能攒满，用了也不减少',
+          text: () =>
+            t('进化时噬能攒满，用了也不减少', 'Evolving fills Charge and it never runs down'),
         },
       ],
     },
   ],
   names: {
-    impmon: '小妖兽',
-    sorcerymon: '术士兽',
-    devimon: '恶魔兽',
-    phantomon: '幻影兽',
-    matadormon: '斗牛士兽',
-    vamdemon: '吸血魔兽',
-    beelzebumon: '别西卜兽',
-    belialvamdemon: '贝利亚吸血魔兽',
-    beelzebumonblaster: '别西卜兽疾风形态',
+    impmon: t('小妖兽', 'Impmon'),
+    sorcerymon: t('术士兽', 'Sorcerymon'),
+    devimon: t('恶魔兽', 'Devimon'),
+    phantomon: t('幻影兽', 'Phantomon'),
+    matadormon: t('斗牛士兽', 'Matadormon'),
+    vamdemon: t('吸血魔兽', 'Myotismon'),
+    beelzebumon: t('别西卜兽', 'Beelzemon'),
+    belialvamdemon: t('贝利亚吸血魔兽', 'MaloMyotismon'),
+    beelzebumonblaster: t('别西卜兽疾风形态', 'Beelzemon: Blast Mode'),
   },
 };

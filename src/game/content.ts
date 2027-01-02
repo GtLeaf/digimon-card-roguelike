@@ -28,6 +28,7 @@ import type {
   RouteDef,
   RouteId,
 } from './types';
+import { CLAUSE, t } from '../lang';
 
 export const PLAYER_MAX_HP = 70;
 
@@ -74,7 +75,7 @@ export function cardDef(id: string): CardDef {
   let def = upgradedCards.get(id);
   if (!def) {
     const base = CARDS[baseId(id)];
-    def = { ...raise(base), id, name: `${base.name}＋`, evo: raise(base.evo) };
+    def = { ...raise(base), id, name: `${base.name}${PLUS}`, evo: raise(base.evo) };
     // 没有可提高的数值时（提速、错位），附带少量护盾。
     if (UPGRADED_FIELDS.every((key) => !base[key]))
       def = { ...def, shield: 3, evo: { ...def.evo, shield: 5 } };
@@ -90,14 +91,22 @@ export const upgradable = (id: string) => !isUpgraded(id) && movable(id);
 /** 敌人掉落的牌；首领没有。 */
 export const lootOf = (enemy: string) => cards.find((card) => card.from === enemy)?.id;
 
-export const STAGE_NAMES = ['成长期', '成熟期', '完全体', '究极体'];
+/** 升级过的牌名后面、还会再涨的数字后面跟的符号。 */
+export const PLUS = t('＋', '+');
+
+export const STAGE_NAMES = [
+  t('成长期', 'Rookie'),
+  t('成熟期', 'Champion'),
+  t('完全体', 'Ultimate'),
+  t('究极体', 'Mega'),
+];
 export const ABILITY_NAMES: Record<Ability, string> = {
-  counter: '反击',
-  burn: '灼烧',
-  seal: '符印',
-  delay: '推迟',
-  charge: '噬能',
-  blood: '吸血',
+  counter: t('反击', 'Counter'),
+  burn: t('灼烧', 'Burn'),
+  seal: t('符印', 'Seal'),
+  delay: t('推迟', 'Delay'),
+  charge: t('噬能', 'Charge'),
+  blood: t('吸血', 'Drain'),
 };
 export const ABILITIES = Object.keys(ABILITY_NAMES) as Ability[];
 
@@ -132,7 +141,7 @@ export const passiveText = (route: RouteId, tier: number) =>
     .map(({ kind, text }) => [passiveValue(route, tier, kind), text] as const)
     .filter(([power]) => power)
     .map(([power, text]) => text(power))
-    .join('，');
+    .join(CLAUSE);
 /** 该阶段进化后的形态编号。 */
 export const evolvedForm = (partner: PartnerId, route: RouteId | null, tier: number) => {
   const { forms } = PARTNERS[partner];

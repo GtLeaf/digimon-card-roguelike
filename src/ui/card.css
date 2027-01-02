@@ -194,6 +194,11 @@
   line-height: var(--strip);
   white-space: nowrap;
 }
+/* 英文的同伴名字太长，字挨紧一些。 */
+.tl-card strong.is-tight {
+  padding-left: 1px;
+  letter-spacing: -1px;
+}
 .tl-part {
   display: inline-flex;
   align-items: center;

@@ -1,10 +1,11 @@
 // 推迟：把敌人的行动往后推。
 import type { CardDef } from '../types';
+import { t } from '../../lang';
 
 export const delay: CardDef[] = [
   {
     id: 'bind',
-    name: '缚咒',
+    name: t('缚咒', 'Bind'),
     pool: 'delay',
     stage: 2,
     time: 1,
@@ -16,7 +17,7 @@ export const delay: CardDef[] = [
   },
   {
     id: 'ambush',
-    name: '伏击',
+    name: t('伏击', 'Ambush'),
     pool: 'delay',
     stage: 2,
     time: 1,
@@ -27,7 +28,7 @@ export const delay: CardDef[] = [
   },
   {
     id: 'snare',
-    name: '绊符',
+    name: t('绊符', 'Trip'),
     pool: 'delay',
     stage: 1,
     time: 1,
@@ -37,7 +38,7 @@ export const delay: CardDef[] = [
   },
   {
     id: 'mirage',
-    name: '错位',
+    name: t('错位', 'Shift'),
     pool: 'delay',
     stage: 1,
     time: 0,
@@ -47,7 +48,7 @@ export const delay: CardDef[] = [
   },
   {
     id: 'mist',
-    name: '迷雾',
+    name: t('迷雾', 'Mist'),
     pool: 'delay',
     stage: 2,
     time: 2,
@@ -59,7 +60,7 @@ export const delay: CardDef[] = [
   },
   {
     id: 'pipefox',
-    name: '管狐',
+    name: t('管狐', 'Pipe Fox'),
     only: 'renamon',
     pool: 'delay',
     stage: 2,
@@ -72,7 +73,7 @@ export const delay: CardDef[] = [
   },
   {
     id: 'slumber',
-    name: '沉睡咒',
+    name: t('沉睡咒', 'Slumber'),
     pool: 'delay',
     stage: 2,
     base: 'shade',
@@ -83,7 +84,7 @@ export const delay: CardDef[] = [
   },
   {
     id: 'drain',
-    name: '摄魂',
+    name: t('摄魂', 'Soulgrab'),
     pool: 'delay',
     stage: 3,
     time: 1,
@@ -94,20 +95,19 @@ export const delay: CardDef[] = [
   },
   {
     id: 'izuna',
-    name: '饭纲',
+    name: t('饭纲', 'Izuna'),
     pool: 'delay',
     stage: 3,
     base: 'charm',
     time: 2,
-    kind: 'attack',
-    damage: 12,
-    impact: 2,
-    delayDamage: 4,
-    evo: { damage: 18, delayDamage: 6 },
+    kind: 'skill',
+    seal: 10,
+    sealHunt: 4,
+    evo: { seal: 14, sealHunt: 5 },
   },
   {
     id: 'barrier',
-    name: '胎藏界',
+    name: t('胎藏界', 'Taizokai'),
     pool: 'delay',
     stage: 3,
     base: 'block',

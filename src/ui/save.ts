@@ -6,7 +6,7 @@ import { isEvent } from '../game/events';
 import { LAST_STOP } from '../game/journey';
 import { giftOf, OLD_STOPS, stopOf, stretch, unlockedForms } from '../game/session';
 import type { Session } from '../game/session';
-import type { BattleStats, PartnerId, RouteId } from '../game/types';
+import type { BattleStats, Enemy, EnemyActionDef, PartnerId, RouteId } from '../game/types';
 
 const SAVE_KEY = 'digimon-journey-v2';
 /** 存档结构或卡牌、敌人编号变动时递增；旧结构的进行中对局会被放弃，战绩保留。 */
@@ -82,6 +82,25 @@ function validSession(value: unknown): value is Session {
   );
 }
 
+/** 敌人和招式的名字跟着对局存下来了：读档时照现在的语言重新写上，改过译名也一样。 */
+function rename(e: Enemy): Enemy {
+  const { name, trait, pattern } = ENEMIES[e.def.id];
+  const names = new Map(
+    e.def.pattern.flatMap((turn, i) =>
+      turn.map((a, k) => [a.name, pattern[i]?.[k]?.name ?? a.name] as const),
+    ),
+  );
+  const relabel = <T extends EnemyActionDef>(a: T): T => ({
+    ...a,
+    name: names.get(a.name) ?? a.name,
+  });
+  return {
+    ...e,
+    def: { ...e.def, name, trait, pattern: e.def.pattern.map((turn) => turn.map(relabel)) },
+    actions: e.actions.map(relabel),
+  };
+}
+
 /** 旧对局里还没有的几项补上，旧地图换成新的，正在玩的一局更新后照样能接着打。 */
 function complete(saved: Session): Session {
   const s = saved.map.length === OLD_STOPS ? stretch(saved) : saved;
@@ -109,6 +128,7 @@ function complete(saved: Session): Session {
       locked: battle.locked ?? null,
       ice: battle.ice ?? null,
       stats: fill(battle.stats),
+      enemies: battle.enemies.map(rename),
     },
   };
 }

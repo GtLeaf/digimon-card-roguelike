@@ -32,6 +32,7 @@ import { backdrop } from './Scene';
 import { Sheet, Turner } from './Sheet';
 import { crisp, Figure, spriteSize } from './Sprite';
 import { cardsAt, chaptersOf } from './view';
+import { AND, t } from '../lang';
 
 /** 路线还能接着选的，画成网。 */
 const branches = (partner: PartnerId) => PARTNERS[partner].routes.some((id) => ROUTES[id].next);
@@ -56,7 +57,7 @@ const AIR = 210;
 
 /** 一回合进化要花的羁绊，和战斗里的羁绊槽是同一个样子。 */
 const Cost = ({ count = RULES.evolveCost }: { count?: number }) => (
-  <span className="tl-bond" role="img" aria-label={`花 ${count} 格羁绊`}>
+  <span className="tl-bond" role="img" aria-label={t(`花 ${count} 格羁绊`, `Costs ${count} Bond`)}>
     {Array.from({ length: count }, (_, i) => (
       <i key={i} className="is-full" />
     ))}
@@ -113,7 +114,7 @@ export function Evolution({
   const { open, now } = run ? openForms(run) : { open: [forms[0].id, ...found], now: null };
   /** 从没走到过的不说是谁，只留条件当目标。 */
   const known = (id: string) => open.includes(id) || found.includes(id);
-  const nameOf = (id: string) => (known(id) ? FORM_NAMES[id] : '？？？');
+  const nameOf = (id: string) => (known(id) ? FORM_NAMES[id] : t('？？？', '???'));
   /** 走过的变青；已经走不到的暗下去。 */
   const taken = (route: RouteId | null) =>
     !run?.route || !route
@@ -128,7 +129,7 @@ export function Evolution({
     <button
       type="button"
       className={`tl-node${open.includes(id) ? '' : ' is-shadow'}${taken(route)}${id === now ? ' is-now' : ''}`}
-      aria-label={`${nameOf(id)}${open.includes(id) ? '' : '，还没开放'}`}
+      aria-label={`${nameOf(id)}${open.includes(id) ? '' : t('，还没开放', ', not open yet')}`}
       onClick={() => setLook(id)}
     >
       <Figure id={id} scale={size} flip />
@@ -151,13 +152,13 @@ export function Evolution({
     // 点开哪个形态，它的特殊牌上画的就是哪条路线的数码兽。
     <Wearer value={{ partner, route: forms[at]?.route ?? null, found }}>
       <Sheet
-        title="进化"
+        title={t('进化', 'Evolve')}
         page
         partner={partner}
         covered={card !== null}
         onClose={look ? () => setLook(null) : onClose}
         head={
-          <nav className="tl-tabs" aria-label="搭档">
+          <nav className="tl-tabs" aria-label={t('搭档', 'Partner')}>
             {PARTNER_IDS.map((id) => (
               <button
                 key={id}
@@ -265,7 +266,7 @@ function Form({
         </span>
       </div>
       <h2>
-        {known ? FORM_NAMES[id] : '？？？'}
+        {known ? FORM_NAMES[id] : t('？？？', '???')}
         <small>
           {STAGE_NAMES[route && ROUTES[route].secret ? until : tier]}{' '}
           {tier > 0 && chaptersOf(partner, form)}
@@ -280,7 +281,14 @@ function Form({
         />
       )}
       {cards.length > 0 && (
-        <h3>{tier ? `新开放的${pools.map(poolName).join('、')}牌` : '开局的牌'}</h3>
+        <h3>
+          {tier
+            ? t(
+                `新开放的${pools.map(poolName).join(AND)}牌`,
+                `New ${pools.map(poolName).join(AND)} cards`,
+              )
+            : t('开局的牌', 'Starting cards')}
+        </h3>
       )}
       <div
         className="tl-opens"
@@ -294,7 +302,9 @@ function Form({
             id={card}
             size="tile"
             unmet={!seen.includes(card)}
-            aria-label={seen.includes(card) ? undefined : '还没见过的牌'}
+            aria-label={
+              seen.includes(card) ? undefined : t('还没见过的牌', "A card you haven't seen")
+            }
             onClick={() => onCard(card)}
           />
         ))}
@@ -304,15 +314,16 @@ function Form({
   );
 }
 
+const abilityNames = (ids: Ability[]) => ids.map((id) => ABILITY_NAMES[id]).join(AND);
 const poolName = (pool: Pool) => ABILITY_NAMES[pool as keyof typeof ABILITY_NAMES];
 
 /** 怎样才算做到一次。 */
 const HINTS: Partial<Record<Goal['stat'], string>> = {
-  precise: '护盾和攻击落在同一格',
-  bloodCards: '要付生命，或咬中能回复的牌都算',
-  cancelled: '打出破绽，或推出时间轴',
-  spent: '带「－」的噬能牌会用掉',
-  rushBond: '精准和破绽都能多攒',
+  precise: t('护盾和攻击落在同一格', "your Shield lands on the attack's step"),
+  bloodCards: t('要付生命，或咬中能回复的牌都算', 'cards that cost HP or heal when they hit'),
+  cancelled: t('打出破绽，或推出时间轴', 'cause a Break or push moves off the timeline'),
+  spent: t('带「－」的噬能牌会用掉', 'Charge cards marked "－" use it up'),
+  rushBond: t('精准和破绽都能多攒', 'Perfect guards and Breaks give extra'),
 };
 /** 怎么变成它。 */
 function How({ form: { id, tier, route }, run }: { form: FormDef; run: Session | null }) {
@@ -321,24 +332,40 @@ function How({ form: { id, tier, route }, run }: { form: FormDef; run: Session |
       <p>
         {tier ? (
           <>
-            <Cost /> 花 {RULES.evolveCost} 格羁绊，进化一回合
+            <Cost />{' '}
+            {t(
+              `花 ${RULES.evolveCost} 格羁绊，进化一回合`,
+              `Spend ${RULES.evolveCost} Bond to evolve for a turn`,
+            )}
           </>
         ) : (
-          '平时的样子'
+          t('平时的样子', 'Its everyday form')
         )}
       </p>
     );
   const { goal, after, forms } = ROUTES[route];
-  if (id !== forms[0]) return <p>到了{CHAPTER_LABELS[tier - 1]}就开放</p>;
-  if (!goal) return <p>{after === 'fight' ? '打完第一场就能选' : '打败第一章的首领就能选'}</p>;
+  if (id !== forms[0])
+    return (
+      <p>{t(`到了${CHAPTER_LABELS[tier - 1]}就开放`, `Opens in ${CHAPTER_LABELS[tier - 1]}`)}</p>
+    );
+  if (!goal)
+    return (
+      <p>
+        {after === 'fight'
+          ? t('打完第一场就能选', 'Opens after the first fight')
+          : t('打败第一章的首领就能选', 'Opens after the Chapter 1 boss')}
+      </p>
+    );
   return (
     <>
       <GoalBar id={route} done={run ? progress(run, route) : undefined} />
       <p className="is-hint">
-        {after === 'fight' ? '第一场' : '第一章'}里，
+        {after === 'fight' ? t('第一场里，', 'In fight 1: ') : t('第一章里，', 'In Chapter 1: ')}
         {HINTS[goal.stat] ?? (
           <>
-            带 <Icon name={GOAL_ICONS[goal.stat]} /> 的牌都算
+            {t('带 ', 'any card with ')}
+            <Icon name={GOAL_ICONS[goal.stat]} />
+            {t(' 的牌都算', ' counts')}
           </>
         )}
       </p>
@@ -370,37 +397,44 @@ export function Perks({
     <p className="tl-perks">
       {text && (
         <>
-          <Icon name="spark" label="进化时" />
+          <Icon name="spark" label={t('进化时', 'When evolved')} />
           {text}
         </>
       )}
       {cost && (
         <span>
           <Icon name="spark" />
-          只花 {cost} 格羁绊
+          {t(`只花 ${cost} 格羁绊`, `Only ${cost} Bond`)}
         </span>
       )}
       {early && (
         <span>
-          <Icon name="shield" />早 1 格也算精准
+          <Icon name="shield" />
+          {t('早 1 格也算精准', '1 step early counts')}
         </span>
       )}
       {swap && (
         <span>
           <Icon name="deck" />
-          {cardDef(swap.from).name}换成{cardDef(swap.to).name}
+          {t(
+            `${cardDef(swap.from).name}换成${cardDef(swap.to).name}`,
+            `${cardDef(swap.from).name} becomes ${cardDef(swap.to).name}`,
+          )}
         </span>
       )}
       {more.length > 0 && (
         <span>
           <Icon name="deck" />
-          {text && '也'}抽{more.map((ability) => ABILITY_NAMES[ability]).join('、')}牌
+          {t(
+            `${text && '也'}抽${abilityNames(more)}牌`,
+            `${text ? 'Also finds' : 'Finds'} ${abilityNames(more)} cards`,
+          )}
         </span>
       )}
       {kept.length > 0 && (
         <span>
-          <Icon name="deck" />会{kept.map((ability) => ABILITY_NAMES[ability]).join('、')}
-          的，照旧能抽
+          <Icon name="deck" />
+          {t(`会${abilityNames(kept)}的，照旧能抽`, `Keeps ${abilityNames(kept)} if you have it`)}
         </span>
       )}
     </p>

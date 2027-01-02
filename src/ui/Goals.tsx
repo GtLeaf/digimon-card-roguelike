@@ -9,6 +9,7 @@ import { Head } from './Card';
 import { Icon } from './icons';
 import type { IconName } from './icons';
 import { playSound } from './sound';
+import { COMMA, t } from '../lang';
 
 export const GOAL_ICONS: Record<Goal['stat'], IconName> = {
   precise: 'shield',
@@ -33,7 +34,7 @@ export function GoalMeter({ id, done, fresh }: { id: RouteId; done: number; fres
     <span
       className={`tl-meter is-${stat}`}
       role="img"
-      aria-label={`${text(count)}，${done}/${count}`}
+      aria-label={`${text(count)}${COMMA}${done}/${count}`}
     >
       <Icon name={GOAL_ICONS[stat]} />
       {count > MAX_DOTS ? (
@@ -59,7 +60,7 @@ export function GoalBar({ id, done }: { id: RouteId; done?: number }) {
     <span
       className={`tl-need${done === count ? ' is-full' : ''}`}
       role="img"
-      aria-label={done === undefined ? text(count) : `${text(count)}，${done}/${count}`}
+      aria-label={done === undefined ? text(count) : `${text(count)}${COMMA}${done}/${count}`}
     >
       <span>
         <Icon name={GOAL_ICONS[stat]} />
@@ -85,7 +86,7 @@ function GoalChip({ id, done, fresh }: { id: RouteId; done: number; fresh?: bool
     <span
       className={`tl-goal${done >= goal.count ? ' is-full' : ''}`}
       role="img"
-      aria-label={`${FORM_NAMES[forms[0]]}：${goal.text(goal.count)}，${done}/${goal.count}`}
+      aria-label={`${FORM_NAMES[forms[0]]}${t('：', ': ')}${goal.text(goal.count)}${COMMA}${done}/${goal.count}`}
     >
       <Head id={forms[0]} size={20} />
       <GoalMeter id={id} done={done} fresh={fresh} />
@@ -154,7 +155,7 @@ export function GoalPop({
   const shown = open ? routes : risen;
   if (!shown.length) return null;
   return (
-    <span className="tl-goals is-pop" role="group" aria-label="进化条件">
+    <span className="tl-goals is-pop" role="group" aria-label={t('进化条件', 'Evolution goals')}>
       {shown.map((id) => (
         <GoalChip key={id} id={id} done={growth(records, id, now)} fresh={risen.includes(id)} />
       ))}

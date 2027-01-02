@@ -1,11 +1,12 @@
 // 基尔兽：等敌人出手，再还手或引爆。
 import { repeat } from './deck';
 import type { PartnerFile } from './deck';
+import { t } from '../../lang';
 
 export const guilmon: PartnerFile = {
   partner: {
     id: 'guilmon',
-    name: '基尔兽',
+    name: t('基尔兽', 'Guilmon'),
     forms: ['guilmon', 'growlmon'],
     abilities: ['burn', 'counter'],
     deck: [
@@ -23,11 +24,21 @@ export const guilmon: PartnerFile = {
       forms: ['wargrowlmon', 'dukemon'],
       tier: 2,
       after: 'boss',
-      tag: '防守反击',
-      goal: { stat: 'precise', count: 13, text: (count) => `精准防御 ${count} 次` },
+      tag: t('防守反击', 'Guard and counter'),
+      goal: {
+        stat: 'precise',
+        count: 13,
+        text: (count) => t(`精准防御 ${count} 次`, `${count} Perfect guards`),
+      },
       abilities: ['counter'],
       core: ['aegis', 'verdict'],
-      perks: [{ kind: 'riposte', power: [4, 6], text: (power) => `精准防御时反伤 ${power}` }],
+      perks: [
+        {
+          kind: 'riposte',
+          power: [4, 6],
+          text: (power) => t(`精准防御时反伤 ${power}`, `Perfect: reflect ${power}`),
+        },
+      ],
       early: true,
     },
     {
@@ -35,19 +46,29 @@ export const guilmon: PartnerFile = {
       forms: ['blackwargrowlmon', 'megidramon'],
       tier: 2,
       after: 'boss',
-      tag: '灼烧引爆',
-      goal: { stat: 'burnCards', count: 14, text: (count) => `打出 ${count} 张灼烧牌` },
+      tag: t('灼烧引爆', 'Burn and blast'),
+      goal: {
+        stat: 'burnCards',
+        count: 14,
+        text: (count) => t(`打出 ${count} 张灼烧牌`, `Play ${count} Burn cards`),
+      },
       abilities: ['burn'],
       core: ['hellfire', 'detonate'],
-      perks: [{ kind: 'kindle', power: [5, 8], text: (power) => `施加灼烧＋${power}` }],
+      perks: [
+        {
+          kind: 'kindle',
+          power: [5, 8],
+          text: (power) => t(`施加灼烧＋${power}`, `Your Burns get +${power}`),
+        },
+      ],
     },
   ],
   names: {
-    guilmon: '基尔兽',
-    growlmon: '古拉兽',
-    wargrowlmon: '大古拉兽',
-    blackwargrowlmon: '黑大古拉兽',
-    dukemon: '红莲骑士兽',
-    megidramon: '灭世魔龙兽',
+    guilmon: t('基尔兽', 'Guilmon'),
+    growlmon: t('古拉兽', 'Growlmon'),
+    wargrowlmon: t('大古拉兽', 'WarGrowlmon'),
+    blackwargrowlmon: t('黑大古拉兽', 'BlackWarGrowlmon'),
+    dukemon: t('红莲骑士兽', 'Gallantmon'),
+    megidramon: t('灭世魔龙兽', 'Megidramon'),
   },
 };

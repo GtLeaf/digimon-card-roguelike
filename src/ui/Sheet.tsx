@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { PartnerId } from '../game/types';
 import { Icon } from './icons';
+import { t } from '../lang';
 
 export function Sheet({
   title,
@@ -54,7 +55,7 @@ export function Sheet({
             </span>
           )}
           <button type="button" className="tl-tool" onClick={onClose}>
-            <Icon name="close" size={16} label="关闭" />
+            <Icon name="close" size={16} label={t('关闭', 'Close')} />
           </button>
         </header>
         <div className="tl-sheet-body">{children}</div>
@@ -74,11 +75,11 @@ export function Turner({
   return (
     <footer className="tl-turner">
       <button type="button" className="tl-button" onClick={() => onTurn(-1)}>
-        <Icon name="next" size={16} label="往前翻" />
+        <Icon name="next" size={16} label={t('往前翻', 'Previous')} />
       </button>
       {children}
       <button type="button" className="tl-button" onClick={() => onTurn(1)}>
-        <Icon name="next" size={16} label="往后翻" />
+        <Icon name="next" size={16} label={t('往后翻', 'Next')} />
       </button>
     </footer>
   );

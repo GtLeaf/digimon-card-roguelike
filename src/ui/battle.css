@@ -824,6 +824,7 @@
 }
 .tl-seal {
   min-width: 22px;
+  white-space: nowrap;
   padding: 0 3px;
   background: #e9dcff;
   color: #5b25a8;
@@ -864,6 +865,15 @@
     transform: scale(2);
   }
 }
+/* 跟着敌人的行动挪过去，和那个行动一起滑。 */
+.tl-seal .tl-icon {
+  display: inline-block;
+  margin-right: 2px;
+  vertical-align: -1px;
+}
+.tl-seal.is-moved {
+  animation: tl-slide 0.25s steps(5);
+}
 /* 选中的这一步会让时间走到这里：马上要触发的符印跳动。 */
 .tl-seal.is-firing {
   background: #fff;
@@ -892,6 +902,10 @@
 .tl-row-next .tl-mark {
   padding: 0 8px;
   color: inherit;
+}
+/* 下轮那一行还要写伤害，放不下狐狸；轮到那一回合再画。 */
+.tl-row-next .tl-seal .tl-icon {
+  display: none;
 }
 .tl-row-next .tl-seal {
   font-size: 12px;

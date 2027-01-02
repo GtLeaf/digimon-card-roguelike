@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Icon } from './icons';
 import { setSound, soundOn } from './sound';
+import { t } from '../lang';
 
 export function SoundSwitch() {
   const [on, setOn] = useState(soundOn);
@@ -16,7 +17,7 @@ export function SoundSwitch() {
         setOn(!on);
       }}
     >
-      <Icon name={on ? 'sound' : 'mute'} size={18} /> 音效
+      <Icon name={on ? 'sound' : 'mute'} size={18} /> {t('音效', 'Sound')}
       <i />
     </button>
   );

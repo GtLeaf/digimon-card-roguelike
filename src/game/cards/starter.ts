@@ -1,10 +1,11 @@
 // 起始牌：每位搭档开局的牌组只用这些。
 import type { CardDef } from '../types';
+import { t } from '../../lang';
 
 export const starter: CardDef[] = [
   {
     id: 'claw',
-    name: '利爪',
+    name: t('利爪', 'Claw'),
     pool: 'starter',
     time: 1,
     kind: 'attack',
@@ -13,7 +14,7 @@ export const starter: CardDef[] = [
   },
   {
     id: 'guard',
-    name: '防御',
+    name: t('防御', 'Guard'),
     pool: 'starter',
     time: 1,
     kind: 'guard',
@@ -22,7 +23,7 @@ export const starter: CardDef[] = [
   },
   {
     id: 'block',
-    name: '架挡',
+    name: t('架挡', 'Brace'),
     pool: 'starter',
     time: 2,
     kind: 'guard',
@@ -31,7 +32,7 @@ export const starter: CardDef[] = [
   },
   {
     id: 'fireball',
-    name: '火球',
+    name: t('火球', 'Fireball'),
     pool: 'starter',
     time: 2,
     kind: 'attack',
@@ -41,7 +42,7 @@ export const starter: CardDef[] = [
   },
   {
     id: 'rock',
-    name: '岩石粉碎',
+    name: t('岩石粉碎', 'Smash'),
     pool: 'starter',
     time: 2,
     kind: 'attack',
@@ -51,7 +52,7 @@ export const starter: CardDef[] = [
   },
   {
     id: 'charm',
-    name: '符咒',
+    name: t('符咒', 'Talisman'),
     pool: 'starter',
     time: 2,
     kind: 'skill',
@@ -60,7 +61,7 @@ export const starter: CardDef[] = [
   },
   {
     id: 'shade',
-    name: '狐影',
+    name: t('狐影', 'Fox Step'),
     pool: 'starter',
     time: 1,
     kind: 'skill',
@@ -70,7 +71,7 @@ export const starter: CardDef[] = [
   },
   {
     id: 'prank',
-    name: '恶作剧',
+    name: t('恶作剧', 'Prank'),
     pool: 'starter',
     time: 1,
     kind: 'skill',
@@ -80,7 +81,7 @@ export const starter: CardDef[] = [
   },
   {
     id: 'night',
-    name: '暗夜之火',
+    name: t('暗夜之火', 'Badaboom'),
     pool: 'starter',
     time: 1,
     kind: 'attack',

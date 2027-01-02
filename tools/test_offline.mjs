@@ -31,6 +31,8 @@ for (const icon of appManifest.icons) assert(manifest.includes(icon.src));
 
 await rm(versionB, { recursive: true, force: true });
 await cp(versionA, versionB, { recursive: true, force: true });
+/** 照中文的按钮来点。 */
+const LOCALE = 'zh-CN';
 const titleA = '数码旅途 · 时间轴卡牌冒险';
 const titleB = '数码旅途 · 离线更新验收';
 await writeFile(join(versionB, 'index.html'), (await readFile(join(versionB, 'index.html'), 'utf8')).replace(titleA, titleB));
@@ -87,7 +89,7 @@ const browser = await chromium.launch(process.env.PWA_BROWSER_CHANNEL ? { channe
 await mkdir(screenshots, { recursive: true });
 const results = [];
 const errors = [];
-const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: LOCALE });
 const ready = '可离线游玩';
 function watch(page) { page.on('pageerror', (error) => errors.push(error.message)); }
 const hand = (page) => page.locator('.tl-hand .tl-card');
@@ -252,7 +254,7 @@ try {
   // 首次下载不完整不能宣称就绪，联网重试后才可以离线使用。
   failAsset = true;
   const requestsBeforeFailure = noticesRequests;
-  const fresh = await browser.newContext();
+  const fresh = await browser.newContext({ locale: LOCALE });
   try {
     const first = await fresh.newPage();
     watch(first);
@@ -273,7 +275,7 @@ try {
 
   // 关闭整个浏览器进程，保留独立测试资料目录，再在断网下重新启动。
   const profile = await mkdtemp(join(root, 'profile-'));
-  const options = { ...(process.env.PWA_BROWSER_CHANNEL ? { channel: process.env.PWA_BROWSER_CHANNEL } : {}), headless: true, viewport: { width: 390, height: 844 } };
+  const options = { ...(process.env.PWA_BROWSER_CHANNEL ? { channel: process.env.PWA_BROWSER_CHANNEL } : {}), headless: true, locale: LOCALE, viewport: { width: 390, height: 844 } };
   let cold = await chromium.launchPersistentContext(profile, options);
   try {
     let first = await cold.newPage();
